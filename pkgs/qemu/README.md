@@ -36,8 +36,9 @@ The source, one copy for all hosts:
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`):
 
-1. It installs the build packages, with the `-static` packages of the
-   libraries.
+1. It runs `apk upgrade` and installs the build packages, with the
+   `-static` packages of the libraries. The Alpine packages are not
+   pinned: `components.txt` records them.
 2. It downloads the release tarball, and checks its SHA-256 and its
    signature by `CEACC9E15534EBABB82D3FA03353C9CEF108B584` (the release
    key of QEMU, `keys/`).

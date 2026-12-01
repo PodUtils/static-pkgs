@@ -12,6 +12,10 @@ SHA-256 of each file and the build provenance.
 | --- | --- | --- | --- | --- |
 | [qemu](pkgs/qemu/README.md) | 11.1.3 | linux-amd64, linux-arm64 | `qemu-system-x86_64`, `qemu-system-aarch64`, `qemu-img`, `share/qemu` | GPL-2.0-only (recipe: MIT) |
 
+Only `qemu` builds today (issue #1): `release.yml` offers no other
+package, and `scripts/pkg.py` accepts only `qemu` as the owner of the
+files of the package in `linked.txt`.
+
 ## Releases
 
 A release is the tag `NAME-VERSION`, or `NAME-VERSION.N` (N >= 1) for a
