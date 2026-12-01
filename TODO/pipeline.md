@@ -1,0 +1,208 @@
+Pipeline generalization, Sigstore attestation, OCI publication, and
+static musl package recipe entries for `static-pkgs` (`GitHub #1`).
+
+# T-001: Remove qemu hardcodes from pkg.py and release.yml and share ld -Map linked.txt helper (GitHub #1)
+
+**Source:** GitHub #1
+**Category:** feature
+**Milestone:** M0
+**Priority:** P1
+**Effort:** M
+**Status:** open
+
+## Problem
+
+Three parts of the build and release pipeline hardcode `qemu`, preventing
+any second package recipe from building:
+
+* `.github/workflows/release.yml:29` limits `inputs.package` to
+  `options: [qemu]`.
+* `scripts/pkg.py:29`, `scripts/pkg.py:150`, and `scripts/pkg.py:236`
+  hardcode owner `qemu` instead of using the package's own `p["name"]`.
+* `pkgs/qemu/build.sh` embeds the GNU `ld -Map` to `linked.txt` generator
+  locally instead of calling a shared script under `scripts/`.
+
+## Premise
+
+* Read: `GitHub #1`, `scripts/pkg.py:29`, `scripts/pkg.py:150`,
+  `scripts/pkg.py:236`, `.github/workflows/release.yml`, and
+  `pkgs/qemu/build.sh`.
+* `scripts/build.sh` and `scripts/assemble.sh` already accept arbitrary
+  package names.
+
+## Approach
+
+1. Update `scripts/pkg.py` so `[[exception]]` owner validation and
+   `linked()` accept `p["name"]` (matching `^[a-z0-9-]+$`) rather than
+   literal `qemu`. Add a unit self-test verifying a non-`qemu` package
+   name.
+2. Update `.github/workflows/release.yml` so `inputs.package` accepts any
+   validated recipe directory under `pkgs/` (or `all`) dynamically while
+   keeping `check-static.sh`, `SHA256SUMS`, and input sanitization.
+3. Extract the `ld -Map` to `linked.txt` writer from `pkgs/qemu/build.sh`
+   into a shared POSIX helper script under `scripts/` and call it from
+   `pkgs/qemu/build.sh`.
+4. Update `PODCRATES_TAG` in `.github/workflows/lint.yml` and
+   `.github/workflows/release.yml` to `v0.86.0` with refreshed SHA-256
+   pins if needed.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+for f in $(git ls-files '*.sh'); do sh -n "$f"; done
+shellcheck -s sh $(git ls-files '*.sh')
+```
+
+# T-002: Switch release attestation to SHA256SUMS.sigstore.json and emit release-index.json (GitHub #1)
+
+**Source:** GitHub #1
+**Category:** feature
+**Milestone:** M1
+**Priority:** P1
+**Effort:** M
+**Status:** open
+
+## Problem
+
+Under the owner's ruling of 2026-12-01 (`docs/decisions.md`), releases
+must replace `NAME-RELEASE.attestation.jsonl` with
+`SHA256SUMS.sigstore.json` (a Sigstore bundle of `SHA256SUMS` verifiable
+by `pod-release` of `PodUtils/podcrates`) and emit `release-index.json`
+(`release-index.v1`, matching
+`PodUtils/podcrates:scripts/release-index.py` and
+`PodUtils/podcrates:schemas/release-index.v1.schema.json`) so
+`pod-release`, `pods`, and `podinit` can verify and consume assets
+uniformly.
+
+## Premise
+
+* Read: `GitHub #1`, `AGENTS.md`, `README.md`, `scripts/assemble.sh`,
+  and `.github/workflows/release.yml`.
+* Existing release `qemu-11.1.3` stays immutable and keeps its original
+  `.attestation.jsonl`.
+
+## Approach
+
+1. Update `.github/workflows/release.yml` publish job to sign
+   `SHA256SUMS` with `cosign sign-blob --bundle SHA256SUMS.sigstore.json`
+   using OIDC (`id-token: write`) and attach `SHA256SUMS.sigstore.json`
+   instead of `$TAG.attestation.jsonl`.
+2. Generate `release-index.json` (`release-index.v1`) during assembly
+   using `PodUtils/podcrates:scripts/release-index.py` (pinned by SHA-256)
+   and include it in `SHA256SUMS` and the release assets.
+3. Update `scripts/assemble.sh`, `README.md`, and `AGENTS.md` to reflect
+   the new release asset set and `pod-release` verification command.
+4. Verify with a dry run of `.github/workflows/release.yml` and
+   `pod-release` schema validation.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+for f in $(git ls-files '*.sh'); do sh -n "$f"; done
+shellcheck -s sh $(git ls-files '*.sh')
+```
+
+## Start condition
+
+`T-001` is done.
+
+# T-003: Publish static package archives and digests to ghcr.io/podutils/static-pkgs (GitHub #1)
+
+**Source:** GitHub #1
+**Category:** feature
+**Milestone:** M1
+**Priority:** P2
+**Effort:** M
+**Status:** open
+
+## Problem
+
+Under the owner's ruling of 2026-11-19 (`PodUtils/podcrates#236`,
+`docs/decisions.md`), every `PodUtils` release workflow must also publish
+release binaries and assets to `ghcr.io/podutils/<REPO>`. Currently
+`.github/workflows/release.yml` publishes only to GitHub Releases.
+
+## Premise
+
+* Read: `GitHub #1`, `.github/workflows/release.yml`, and
+  `docs/decisions.md` ("ghcr.io").
+* `PodUtils/podcrates` documents the OCI push and digest-summary pattern
+  used across `PodUtils` releases.
+
+## Approach
+
+1. Add an OCI publication step/job to `.github/workflows/release.yml`
+   (with scoped `packages: write` permission only on the publish job)
+   pushing each package's release archives and checksums to
+   `ghcr.io/podutils/static-pkgs` tagged by `NAME-RELEASE`.
+2. Record each published OCI digest beside the asset SHA-256 in the
+   release notes and `release-index.json`.
+3. Verify the dry-run build path produces OCI payloads without pushing
+   and passes `check-workflows.py`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+for f in $(git ls-files '*.sh'); do sh -n "$f"; done
+shellcheck -s sh $(git ls-files '*.sh')
+```
+
+## Start condition
+
+`T-002` is done.
+
+# T-004: Add digest-pinned static musl devbox tool recipes for x86_64 and aarch64 (GitHub #1)
+
+**Source:** GitHub #1
+**Category:** feature
+**Milestone:** M2
+**Priority:** P2
+**Effort:** L
+**Status:** open
+
+## Problem
+
+Distroless, immutable, and rootless `T4`/`T6` hosts provisioned by
+`podinit` and `pods` require zero-distro-dependency static musl devbox
+binaries pinned by SHA-256 (`GitHub #1`): `tmux`, `ripgrep` (`rg`),
+`fd`, `jq`, `git` (with `git-remote-https` static TLS), `age` (`age` +
+`age-keygen`), `busybox`, `socat`, and `bubblewrap` (`bwrap`), built for
+both `linux-amd64` and `linux-arm64`.
+
+## Premise
+
+* Read: `GitHub #1`, `pkgs/qemu/pkg.toml`, `pkgs/qemu/build.sh`,
+  `pkgs/qemu/check.sh`, and `AGENTS.md`, section 3.
+* Every recipe must pin its build container by digest, upstream source by
+  commit or tarball SHA-256 (plus upstream GPG/minisign key when signed),
+  pass `check-static.sh` (no `PT_INTERP`, no `DT_NEEDED`), pass
+  `scripts/pkg.py linked` copyleft source audits, and execute `--version`
+  inside a `scratch` container.
+
+## Approach
+
+1. Add recipes under `pkgs/` starting with simple tools (`jq`, `age`,
+   `busybox`, `socat`, `bubblewrap`), then Rust tools (`ripgrep`, `fd`),
+   then C tools with dependencies (`tmux`, `git` with static TLS).
+2. Each recipe ships `pkg.toml`, `build.sh` (calling the shared `ld -Map`
+   helper from `T-001`), `check.sh` (including `--version` in a `scratch`
+   container and `check-static.sh`), `README.md`, and `keys/` when
+   upstream signs releases.
+3. Prove each recipe with `scripts/pkg.py check`, `shellcheck -s sh`, and
+   `release.yml` (`dry_run: true`) on both `amd64` and `arm64`, then
+   publish and update `README.md` package table.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+for f in $(git ls-files '*.sh'); do sh -n "$f"; done
+shellcheck -s sh $(git ls-files '*.sh')
+```
+
+## Start condition
+
+`T-001` is done.

@@ -104,6 +104,17 @@ CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh \
   sh pkgs/qemu/check.sh out/qemu-amd64/dist 11.1.3 amd64
 ```
 
+## Documents
+
+* [AGENTS.md](AGENTS.md)
+* [docs/HANDOFF.md](docs/HANDOFF.md)
+* [docs/decisions.md](docs/decisions.md)
+* [docs/hosted-sessions.md](docs/hosted-sessions.md)
+* [docs/maintenance.md](docs/maintenance.md)
+* [TODO/PROGRESS.md](TODO/PROGRESS.md)
+* [TODO/ROADMAP.md](TODO/ROADMAP.md)
+* [SECURITY.md](SECURITY.md)
+
 ## Licence
 
 The files of this repository are 0BSD (`LICENSE`). Each package keeps its

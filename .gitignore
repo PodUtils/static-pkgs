@@ -1,4 +1,8 @@
 # Scratch of agents and of local builds. Never committed.
 /.work/
 /out/
+/.claude/worktrees
 __pycache__/
+*.swp
+*.swo
+.DS_Store
