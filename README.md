@@ -1,10 +1,10 @@
 # static-pkgs
 
-Static binaries and packages for the projects of PodUtils. Each package
-has a recipe in `pkgs/NAME/`. A workflow builds it in a container that is
-pinned by digest, checks that each binary is static, and publishes a
-GitHub release with the binaries, the exact source of each part, the
-SHA-256 of each file and the build provenance.
+The static tools that the projects of PodUtils pin by SHA-256. Each
+package has a recipe in `pkgs/NAME/`. A workflow builds it in a container
+that is pinned by digest, checks that each binary is static, and
+publishes a GitHub release with the binaries, the exact source of each
+part, the SHA-256 of each file and the build provenance.
 
 ## Packages
 
@@ -33,6 +33,11 @@ rebuild of the same version. A release never changes. Its files:
 * `SHA256SUMS`: the SHA-256 of each file above.
 * `NAME-RELEASE.attestation.jsonl`: the build provenance (SLSA) of each
   file of `SHA256SUMS`, signed for `release.yml` of this repository.
+
+A ruling of the owner (2026-12-01) replaces the `.attestation.jsonl` with
+`SHA256SUMS.sigstore.json`: a sigstore bundle of `SHA256SUMS`, which
+`pod-release` of podcrates verifies. This change is open work (issue #1).
+The current releases still ship the `.attestation.jsonl`.
 
 ## Pin an asset
 
