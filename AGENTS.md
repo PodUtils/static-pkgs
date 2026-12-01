@@ -14,8 +14,8 @@ consumer pins each asset by its SHA-256.
 
 The release `qemu-11.1.3` is in use today: the service `static-pkgs-qemu`
 of `pod-services` in podcrates pins its assets for the store of podvm, and
-`guest.yml` of podcrates fetches them. Another project of PodUtils asks
-for a package by a COORD issue. podcrates coordinates the sessions of
+the guest workflow of podcrates fetches them. Another project of PodUtils
+asks for a package by a COORD issue. podcrates coordinates the sessions of
 PodUtils by COORD issues (section 5).
 
 The attestation of a release (the owner, 2026-12-01): a release attests
