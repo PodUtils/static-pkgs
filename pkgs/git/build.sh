@@ -29,12 +29,12 @@ retry() {
     done
 }
 
-# One value of the [[dep]] NAME of pkg.toml that scripts/pkg.py env does
-# not give (signature, signer).
+# The value DEP_NAME_KEY of scripts/pkg.py env for the [[dep]] NAME and
+# the key KEY (signature, signer).
 dep_get() {
-    python3 -I -c 'import sys, tomllib
-p = tomllib.load(open(sys.argv[1], "rb"))
-print([d for d in p["dep"] if d["name"] == sys.argv[2]][0][sys.argv[3]])' /recipe/pkg.toml "$1" "$2"
+    v=DEP_$(echo "$1" | tr 'a-z-' 'A-Z_')_$(echo "$2" | tr 'a-z-' 'A-Z_')
+    case $v in *[!A-Z0-9_]*) die "no variable $v" ;; esac
+    eval "printf '%s\\n' \"\${$v:?}\""
 }
 
 # Check that the signature SIG of the file DATA is by the key SIGNER

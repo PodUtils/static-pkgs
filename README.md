@@ -15,11 +15,15 @@ for its release.
 
 | Package | Release | Contents | Licence (recipe) |
 | --- | --- | --- | --- |
+| [age](pkgs/age/README.md) | none (1.4.0) | `bin/age`, `bin/age-keygen` | BSD-3-Clause (0BSD) |
 | [bubblewrap](pkgs/bubblewrap/README.md) | none (0.13.1) | `bin/bwrap` | LGPL-2.0-or-later (0BSD) |
 | [busybox](pkgs/busybox/README.md) | none (1.38.0) | `bin/busybox` | GPL-2.0-only (0BSD) |
+| [fd](pkgs/fd/README.md) | none (10.5.2) | `bin/fd` | MIT OR Apache-2.0 (0BSD) |
+| [git](pkgs/git/README.md) | none (2.56.1) | `bin/git`, `libexec/git-core` (with `git-remote-https`, Mbed TLS) | GPL-2.0-only (0BSD) |
 | [jq](pkgs/jq/README.md) | none (1.8.2) | `bin/jq` | MIT (0BSD) |
 | [node](pkgs/node/README.md) | `node-26.14.0` | `bin/node` (V8 14.6: JSPI, memory64, SIMD) | MIT (0BSD) |
 | [qemu](pkgs/qemu/README.md) | `qemu-11.1.3.1` | `qemu-system-GUEST` (6 guests), `qemu-TARGET` (9 user-mode targets), `qemu-img`, `share/qemu` | GPL-2.0-only (MIT) |
+| [ripgrep](pkgs/ripgrep/README.md) | none (16.0.0) | `bin/rg` | Unlicense OR MIT (0BSD) |
 | [socat](pkgs/socat/README.md) | none (1.8.1.3) | `bin/socat` | GPL-2.0-only (0BSD) |
 | [tmux](pkgs/tmux/README.md) | none (3.8) | `bin/tmux` | ISC (0BSD) |
 
