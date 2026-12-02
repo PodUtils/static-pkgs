@@ -1,0 +1,75 @@
+#!/bin/sh
+# The OCI image of a release on ghcr.io (T-003): one FROM scratch image
+# for each host, under one index ghcr.io/podutils/static-pkgs:NAME-RELEASE.
+# The root of each image holds each archive PART-RELEASE-linux-ARCH.tar.gz
+# of the release, unpacked (./bin/..., ./share/..., ./libexec/...).
+#
+#   sh scripts/image.sh context ASSETS NAME RELEASE CTX
+#   sh scripts/image.sh compare ASSETS NAME RELEASE ARCH ROOT
+#
+# context: write CTX/Dockerfile and CTX/rootfs-ARCH for each host of
+# pkgs/NAME/pkg.toml from the assets in ASSETS (checked by SHA256SUMS).
+# compare: ROOT (the files of the image of ARCH) holds the same files with
+# the same bytes and modes as the archives of ARCH. Exit 1 on a difference.
+set -eu
+die() { echo "image: $*" >&2; exit 1; }
+[ "$#" -ge 5 ] || die "usage: image.sh context|compare ASSETS NAME RELEASE ..."
+cmd=$1 assets=$2 name=$3 release=$4
+root=$(cd "$(dirname "$0")/.." && pwd)
+pkgdir=$root/pkgs/$name
+tag=$(python3 -I "$root/scripts/pkg.py" release "$pkgdir" "$release")
+(cd "$assets" && sha256sum -c --quiet SHA256SUMS) || die "$assets does not match SHA256SUMS"
+
+# Unpack each archive of ARCH into DIR. Two archives must not give the same
+# file.
+unpack() {
+    n=0
+    for a in "$assets"/*-"$release"-linux-"$1".tar.gz; do
+        [ -f "$a" ] || continue
+        for m in $(tar -tzf "$a" | grep -v '/$'); do
+            [ ! -e "$2/$m" ] || die "two archives give $m"
+        done
+        tar -xzf "$a" -C "$2" --no-same-owner
+        n=$((n + 1))
+    done
+    [ "$n" -gt 0 ] || die "no archive *-$release-linux-$1.tar.gz in $assets"
+}
+
+case $cmd in
+    context)
+        [ "$#" -eq 5 ] || die "usage: image.sh context ASSETS NAME RELEASE CTX"
+        ctx=$5
+        mkdir -p "$ctx"
+        [ -z "$(find "$ctx" -mindepth 1 -maxdepth 1)" ] || die "$ctx is not empty"
+        for h in $(python3 -I "$root/scripts/pkg.py" get "$pkgdir" hosts); do
+            mkdir "$ctx/rootfs-$h"
+            unpack "$h" "$ctx/rootfs-$h"
+            echo "rootfs-$h: $(find "$ctx/rootfs-$h" -type f | wc -l) files"
+        done
+        # No RUN: buildx makes the image of each host with no emulation.
+        cat > "$ctx/Dockerfile" <<EOF
+FROM scratch
+ARG TARGETARCH
+COPY rootfs-\${TARGETARCH}/ /
+ENV PATH=/bin
+LABEL org.opencontainers.image.title="$tag"
+EOF
+        ;;
+    compare)
+        [ "$#" -eq 6 ] || die "usage: image.sh compare ASSETS NAME RELEASE ARCH ROOT"
+        arch=$5 got=$6
+        want=$(mktemp -d)
+        unpack "$arch" "$want"
+        # Each regular file with its SHA-256, then each executable file.
+        list() { (cd "$1" && find . -type f -exec sha256sum {} + | sort -k 2 && find . -type f -perm -u+x | sort); }
+        list "$want" > "$want.list"
+        list "$got" > "$want.got"
+        if ! diff "$want.list" "$want.got"; then
+            rm -rf "$want" "$want.list" "$want.got"
+            die "the image of $arch is not the archives of $arch (above: < archives, > image)"
+        fi
+        echo "the image of $arch holds the $(find "$want" -type f | wc -l) files of the archives of $arch, byte for byte"
+        rm -rf "$want" "$want.list" "$want.got"
+        ;;
+    *) die "no command $cmd" ;;
+esac

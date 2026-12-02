@@ -109,7 +109,15 @@ EOF
     cat "$out/SHA256SUMS"
     echo '```'
     echo
-    echo "Check a file: \`sha256sum -c --ignore-missing SHA256SUMS\` and \`gh attestation verify FILE --repo $repo\`."
+    echo "Check the signature of SHA256SUMS (the keyless signature of \`release.yml\` at the tag), then each file:"
+    echo
+    echo '```sh'
+    echo "cosign verify-blob --bundle SHA256SUMS.sigstore.json \\"
+    echo "  --certificate-identity https://github.com/$repo/.github/workflows/release.yml@refs/tags/$tag \\"
+    echo "  --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS"
+    echo "sha256sum -c --ignore-missing SHA256SUMS"
+    echo '```'
+    echo
     echo "Release: \`$tag\`."
 } > "$notes"
 rm -f "$out.sources"

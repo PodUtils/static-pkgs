@@ -8,3 +8,4 @@ the rules.
 | --- | --- | --- | --- | --- |
 | #1 | report | Generalize build/release pipeline beyond qemu and add attested static musl devbox tool recipes | open | T-001, T-002, T-003, T-004 |
 | #2 | coord | COORD-001: static qemu-user, qemu-system guests, qboot and static Node.js for COORD-277 (to podvm) | closed | T-005, T-006 |
+| #3 | coord | COORD-002: release-index.v1 and pod-release: accept the tags NAME-VERSION of static-pkgs (to podcrates) | open | T-002 |

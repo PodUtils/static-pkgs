@@ -35,6 +35,7 @@ and superseded rulings. `AGENTS.md` holds the short session rules.
 | 2026-11-20 | static-pkgs | Dedicated repository `PodUtils/static-pkgs` builds and publishes static binaries and packages that `PodUtils` projects need when no upstream publishes them in the required pinned static form with copyleft sources. First release: `qemu-11.1.3`. |
 | 2026-12-01 | static-pkgs: scope and signatures | The scope of `PodUtils/static-pkgs` widens to all static tools that `PodUtils` projects pin by SHA-256 (`AGENTS.md`, section 1). Release attestation transitions from `NAME-RELEASE.attestation.jsonl` to a Sigstore bundle of `SHA256SUMS` (`SHA256SUMS.sigstore.json`), verified by `pod-release` of `PodUtils/podcrates` (`GitHub #1`, `T-002`). |
 | 2026-12-02 | Publish | The owner told the session to publish `qemu-11.1.3.1` and `node-26.14.0` after their dry runs passed (Q1 of `TODO/PROGRESS.md`). A session runs `release.yml` with `dry_run: false` only on a ruling of the owner. |
+| 2026-12-02 | Work until done | The owner told the session to do `T-002` to `T-004` and not to stop until the owner says so or each task is done. A package of `T-004` is published (`release.yml`, `dry_run: false`) when its dry run passes. |
 
 ## Calls made without a ruling
 

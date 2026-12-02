@@ -80,7 +80,7 @@ each `linked.txt`.
 **Milestone:** M1
 **Priority:** P1
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -115,6 +115,23 @@ uniformly.
 4. Verify with a dry run of `.github/workflows/release.yml` and
    `pod-release` schema validation.
 
+## Decision
+
+* 2026-12-02: `pod-release` checks the signer
+  `.../release.yml@refs/tags/TAG` (`Index::signed_as`, `Identity`). A run
+  of `workflow_dispatch` on `main` has the identity of `refs/heads/main`.
+  The run on `main` with `dry_run: false` therefore pushes the tag and
+  starts `release.yml` on the tag (`assets_run`: its own run id), as the
+  release workflow of podcrates does. The run on the tag downloads the
+  assets of that run, checks them against `SHA256SUMS`, signs
+  `SHA256SUMS` with cosign, and makes the release. The run on the tag
+  builds nothing again.
+* 2026-12-02: `release-index.py`, the schema `release-index.v1` and
+  `valid_tag` of `pod-release` (podcrates v0.87.0) accept only a tag that
+  starts with `v` or a digit. The tags of static-pkgs are `NAME-VERSION`.
+  COORD-002 (`#3`) asks podcrates to accept them. Until then a release
+  has `SHA256SUMS.sigstore.json` and no `release-index.json`.
+
 ## Prove
 
 ```sh
@@ -134,7 +151,7 @@ shellcheck -s sh $(git ls-files '*.sh')
 **Milestone:** M1
 **Priority:** P2
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -161,6 +178,18 @@ release binaries and assets to `ghcr.io/podutils/<REPO>`. Currently
 3. Verify the dry-run build path produces OCI payloads without pushing
    and passes `check-workflows.py`.
 
+## Decision
+
+* 2026-12-02: one image index for each release,
+  `ghcr.io/podutils/static-pkgs:NAME-RELEASE`, with one `FROM scratch`
+  image for each host. The root of each image holds the files of the
+  archives of its host (`scripts/image.sh`). The job `image` of each run on
+  `main` builds the images to files and compares them with the archives.
+  The job `push` of the run on the tag pushes the index, compares each
+  platform pulled by digest, attests its provenance in the registry, and
+  writes the digests into the body of the release. `release-index.json`
+  has no field for a digest: the body of the release holds them.
+
 ## Prove
 
 ```sh
@@ -180,7 +209,7 @@ shellcheck -s sh $(git ls-files '*.sh')
 **Milestone:** M2
 **Priority:** P2
 **Effort:** L
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -213,6 +242,14 @@ both `linux-amd64` and `linux-arm64`.
 3. Prove each recipe with `scripts/pkg.py check`, `shellcheck -s sh`, and
    `release.yml` (`dry_run: true`) on both `amd64` and `arm64`, then
    publish and update `README.md` package table.
+
+## Decision
+
+* 2026-12-02: two workers write the recipes in parallel, each in a local
+  worktree (`docs/hosted-sessions.md`): one does `jq`, `busybox`,
+  `socat`, `bubblewrap` and `tmux`; one does `age`, `ripgrep`, `fd` and
+  `git`. The lead merges each recipe after its local build and check,
+  runs the dry run of `release.yml` on both hosts, and publishes it.
 
 ## Prove
 

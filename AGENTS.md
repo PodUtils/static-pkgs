@@ -20,9 +20,11 @@ coordinates the sessions of `PodUtils` by COORD issues (section 5).
 
 The attestation of a release (the owner, 2026-12-01): a release attests
 `SHA256SUMS` by a Sigstore bundle, `SHA256SUMS.sigstore.json`, the form
-that `pod-release` of `podcrates` verifies. This change is open work
-(issue #1, `T-002`). The current releases still ship
-`NAME-RELEASE.attestation.jsonl`.
+that `pod-release` of `podcrates` verifies. `release.yml` signs it at the
+tag `NAME-RELEASE`: the run on `main` pushes the tag and starts the run on
+the tag, which signs and publishes (`README.md`, "Make a release"). The
+first three releases ship `NAME-RELEASE.attestation.jsonl` in its place.
+`release-index.json` waits for COORD-002 (issue #3, `T-002`).
 
 `TODO/PROGRESS.md` holds the current state and work order (`T-001` to
 `T-004`). Never edit sibling repositories from a `static-pkgs` session.

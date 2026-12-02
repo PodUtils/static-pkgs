@@ -31,13 +31,29 @@ rebuild of the same version. A release never changes. Its files:
   (`scripts/pkg.py sources`), and the workflow fails when a file of the
   link with a copyleft licence has no source asset.
 * `SHA256SUMS`: the SHA-256 of each file above.
-* `NAME-RELEASE.attestation.jsonl`: the build provenance (SLSA) of each
-  file of `SHA256SUMS`, signed for `release.yml` of this repository.
+* `SHA256SUMS.sigstore.json`: the keyless cosign signature (a Sigstore
+  bundle) of `SHA256SUMS` by `release.yml` of this repository at the tag.
+  The first three releases (`qemu-11.1.3`, `qemu-11.1.3.1`,
+  `node-26.14.0`) have `NAME-RELEASE.attestation.jsonl` (build
+  provenance) in its place.
 
-A ruling of the owner (2026-12-01) replaces the `.attestation.jsonl` with
-`SHA256SUMS.sigstore.json`: a sigstore bundle of `SHA256SUMS`, which
-`pod-release` of podcrates verifies. This change is open work (issue #1).
-The current releases still ship the `.attestation.jsonl`.
+Each release after 2026-12-02 also has the image
+`ghcr.io/podutils/static-pkgs:NAME-RELEASE`: one `FROM scratch` image for
+each host with the files of its archives at `/` (`PATH=/bin`). The body of
+the release gives the digest of the index and of each platform.
+
+`release-index.json` (`pod-release` of podcrates) waits for podcrates to
+accept the tags `NAME-VERSION` (COORD-002, issue #3).
+
+### Make a release
+
+1. Run `release.yml` with `dry_run: true` on `main`. Each host builds and
+   checks, and the image job compares the image with the archives.
+2. Run it with `dry_run: false` on `main` (the owner, or a session on a
+   ruling of the owner). The run builds again, then pushes the tag
+   `NAME-RELEASE` and starts `release.yml` on the tag with the id of the
+   run. The run on the tag signs `SHA256SUMS`, makes the release, and
+   pushes the image.
 
 ## Pin an asset
 
@@ -52,14 +68,21 @@ echo "$sum  qemu-img.tar.gz" | sha256sum -c -
 tar -xzf qemu-img.tar.gz ./bin/qemu-img
 ```
 
-Read the SHA-256 from `SHA256SUMS` of the release once, check the
-provenance once, and write the value into the pin of the consumer:
+Read the SHA-256 from `SHA256SUMS` of the release once, check its
+signature once, and write the value into the pin of the consumer. For a
+release with `SHA256SUMS.sigstore.json` (TAG is the release):
 
 ```sh
-gh release download qemu-11.1.3 -R PodUtils/static-pkgs -p SHA256SUMS -p 'qemu-img-*'
+gh release download TAG -R PodUtils/static-pkgs -p SHA256SUMS -p SHA256SUMS.sigstore.json -p 'NAME-*'
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity https://github.com/PodUtils/static-pkgs/.github/workflows/release.yml@refs/tags/TAG \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-gh attestation verify qemu-img-11.1.3-linux-amd64.tar.gz -R PodUtils/static-pkgs
 ```
+
+For a release with `NAME-RELEASE.attestation.jsonl`, check the
+provenance of a file in place of the signature:
+`gh attestation verify FILE -R PodUtils/static-pkgs`.
 
 ## Layout
 
@@ -74,6 +97,7 @@ pkgs/NAME/keys/        the public keys of the signers of upstream
 scripts/pkg.py         reads and checks each pkg.toml
 scripts/build.sh       runs build.script in the pinned container
 scripts/assemble.sh    the assets of each host, SHA256SUMS, the notes
+scripts/image.sh       the FROM scratch image of a release, and its check
 .github/workflows/     release.yml (build and publish), lint.yml
 ```
 
