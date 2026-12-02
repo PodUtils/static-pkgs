@@ -80,7 +80,7 @@ each `linked.txt`.
 **Milestone:** M1
 **Priority:** P1
 **Effort:** M
-**Status:** partial
+**Status:** blocked
 
 ## Problem
 
@@ -152,6 +152,17 @@ shellcheck -s sh $(git ls-files '*.sh')
 ## Start condition
 
 `T-001` is done.
+
+## Blocker
+
+PodUtils/podcrates must accept the tags `NAME-VERSION` in
+`scripts/release-index.py`, the schema `release-index.v1` and
+`pod-release` (COORD-002, `#3`). Then pin `release-index.py` and
+`pod-release` at the new tag of podcrates, write `release-index.json`
+before `SHA256SUMS` in the run on `main`, and check each release with
+`pod-release verify --repo PodUtils/static-pkgs --tag TAG` in the run on
+the tag. The signature part is done: each release after `node-26.14.0`
+has `SHA256SUMS.sigstore.json`.
 
 # T-003: Publish static package archives and digests to ghcr.io/podutils/static-pkgs (GitHub #1)
 
@@ -230,7 +241,7 @@ digests into the body of the release. The image pulls with no login, and
 **Milestone:** M2
 **Priority:** P2
 **Effort:** L
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -283,3 +294,26 @@ shellcheck -s sh $(git ls-files '*.sh')
 ## Start condition
 
 `T-001` is done.
+
+## Done
+
+2026-12-02, commit `55dbf17`. Each recipe passed its local build and check
+on linux-amd64, then the dry run of `release.yml` on both hosts: each
+binary passes `check-static.sh`, reports its version, passes a functional
+test and runs in a `scratch` container; each `linked.txt` has 0 faults;
+the image of each host holds the files of its archives. The releases
+`jq-1.8.2`, `busybox-1.38.0`, `socat-1.8.1.3`, `bubblewrap-0.13.1`,
+`tmux-3.8`, `age-1.4.0`, `ripgrep-16.0.0`, `fd-10.5.2` and `git-2.56.1`
+are published with `SHA256SUMS.sigstore.json` and the image
+`ghcr.io/podutils/static-pkgs:TAG`. For each release, sigstore-python
+(`sigstore verify identity`, identity `release.yml@refs/tags/TAG`) gives
+`OK: SHA256SUMS` on a download, and the image pulled by digest runs the
+tool with `--network none`. The run of `busybox-1.38.0` on `main` failed
+once (busybox.net did not answer for 11 minutes); a re-run of the failed
+jobs passed.
+
+* git links Mbed TLS 3.6.8 (Apache-2.0 OR GPL-2.0-or-later), not
+  OpenSSL 3 (Apache-2.0 only), so that the static git (GPL-2.0-only)
+  holds no part with a licence that is not compatible with GPL-2.0.
+* ripgrep and fd build from the crate of crates.io (SHA-256), with the
+  commit of `.cargo_vcs_info.json` checked against the tag.

@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 6 entries: 0 open, 2 partial, 0 blocked, 4 done.
+`TODO/INDEX.md` holds 6 entries: 0 open, 0 partial, 1 blocked, 5 done.
 
 ## State
 
@@ -10,7 +10,13 @@
   for `PodUtils/podvm#718`. COORD-001 (`#2`) gives their SHA-256.
 - Agent tooling, `scripts/session-start.sh`, `.github/workflows/issue-sync.yml`,
   `docs/`, and `TODO/` work record are initialized.
-- Open GitHub issue `#1` mapped to `T-001` to `T-004`.
+- The devbox tools of `T-004` are published, each with
+  `SHA256SUMS.sigstore.json` and the image
+  `ghcr.io/podutils/static-pkgs:TAG`: `jq-1.8.2`, `busybox-1.38.0`,
+  `socat-1.8.1.3`, `bubblewrap-0.13.1`, `tmux-3.8`, `age-1.4.0`,
+  `ripgrep-16.0.0`, `fd-10.5.2`, `git-2.56.1`.
+- Open GitHub issue `#1` mapped to `T-001` to `T-004`: only `T-002`
+  (`release-index.json`) is not done; it waits for COORD-002 (`#3`).
 - `PodUtils/podcrates` watcher and issue-sync pin: `v0.86.0` (`22d1a7557c982b8eb5bef5b8c0e030f5ac54f6ef`).
 
 ## Work order
@@ -23,11 +29,11 @@
    (`PodUtils/podvm#718`).
 3. `T-006` (done): Add a fully static Node.js with JSPI, release `node-26.14.0`
    (`PodUtils/podvm#718`).
-4. `T-002` (partial; `release-index.json` waits for COORD-002): Switch release attestation to `SHA256SUMS.sigstore.json` and
+4. `T-002` (blocked on COORD-002 of podcrates; the signature is done): Switch release attestation to `SHA256SUMS.sigstore.json` and
    emit `release-index.json` (`GitHub #1`).
 5. `T-003` (done): Publish release archives and digests to
    `ghcr.io/podutils/static-pkgs` (`GitHub #1`).
-6. `T-004` (partial): Add digest-pinned static musl recipes for `tmux`, `ripgrep`,
+6. `T-004` (done): Add digest-pinned static musl recipes for `tmux`, `ripgrep`,
    `fd`, `jq`, `git`, `age`, `busybox`, `socat`, and `bubblewrap`
    (`GitHub #1`).
 
