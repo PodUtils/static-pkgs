@@ -132,6 +132,15 @@ uniformly.
   COORD-002 (`#3`) asks podcrates to accept them. Until then a release
   has `SHA256SUMS.sigstore.json` and no `release-index.json`.
 
+* 2026-12-02: the first signed release is `jq-1.8.2`. The run 46903621829
+  on `main` built, assembled, checked the image and pushed the tag. The
+  run 46903932110 on the tag checked the run of the assets, signed
+  `SHA256SUMS`, and published `SHA256SUMS.sigstore.json` with the release.
+  The check of the bundle passes with the identity
+  `release.yml@refs/tags/jq-1.8.2`, and fails on a changed copy and on the
+  identity of `main`. sigstore-python (`sigstore verify identity`) on a
+  download gives `OK: SHA256SUMS`.
+
 ## Prove
 
 ```sh
@@ -151,7 +160,7 @@ shellcheck -s sh $(git ls-files '*.sh')
 **Milestone:** M1
 **Priority:** P2
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -201,6 +210,18 @@ shellcheck -s sh $(git ls-files '*.sh')
 ## Start condition
 
 `T-002` is done.
+
+## Done
+
+2026-12-02, commit `ec1e520`. The dry run 46898886960 of `qemu` built the
+images of both hosts to files: each holds the 132 files of its archives,
+byte for byte. The run 46903932110 on the tag `jq-1.8.2` pushed
+`ghcr.io/podutils/static-pkgs:jq-1.8.2` (index
+`sha256:d3bbc4afa16cd06c9dcfe9847d6319a338266cf1c1769799fce0f550f2152b37`),
+compared each platform pulled by digest with its archives, attested the
+provenance in the registry (`gh attestation verify` passes), and wrote the
+digests into the body of the release. The image pulls with no login, and
+`docker run --network none IMAGE@DIGEST jq --version` gives `jq-1.8.2`.
 
 # T-004: Add digest-pinned static musl devbox tool recipes for x86_64 and aarch64 (GitHub #1)
 

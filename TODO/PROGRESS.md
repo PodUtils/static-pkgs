@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 6 entries: 0 open, 3 partial, 0 blocked, 3 done.
+`TODO/INDEX.md` holds 6 entries: 0 open, 2 partial, 0 blocked, 4 done.
 
 ## State
 
@@ -25,7 +25,7 @@
    (`PodUtils/podvm#718`).
 4. `T-002` (partial; `release-index.json` waits for COORD-002): Switch release attestation to `SHA256SUMS.sigstore.json` and
    emit `release-index.json` (`GitHub #1`).
-5. `T-003` (partial): Publish release archives and digests to
+5. `T-003` (done): Publish release archives and digests to
    `ghcr.io/podutils/static-pkgs` (`GitHub #1`).
 6. `T-004` (partial): Add digest-pinned static musl recipes for `tmux`, `ripgrep`,
    `fd`, `jq`, `git`, `age`, `busybox`, `socat`, and `bubblewrap`
