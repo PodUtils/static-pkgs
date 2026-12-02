@@ -1,0 +1,35 @@
+# The static jq of PodUtils: a JSON processor for the hosts of podinit
+# and pods. scripts/pkg.py reads this file. Each pin is exact: the image by
+# its digest, the git source by its commit, the tarball by its SHA-256 and
+# its signature by the release key of jq.
+name = "jq"
+version = "1.8.2"
+summary = "jq, the command-line JSON processor, with the built-in Oniguruma, fully static with musl"
+licence = "MIT"
+licence-note = "jq is MIT. The tarball also holds Oniguruma (BSD-2-Clause, vendor/oniguruma), decNumber (ICU) and dtoa.c of David M. Gay (a permissive notice); COPYING of the source gives each notice. None asks for the source of a static link. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/jqlang/jq.git"
+ref = "jq-1.8.2"
+commit = "34f7186b86743a083a589741b6cea95293524108"
+tarball = "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz"
+tarball-sha256 = "71b8d6e8f5fe81f6c6d0d110e3892251f6ce76ed095abd315e26e6e1193af3af"
+signature = "https://raw.githubusercontent.com/jqlang/jq/5c001b18d7237cce1fdba63608732163f978dd23/sig/v1.8.2/jq-1.8.2.tar.gz.asc"
+signer = "93079A9511EFC0B7D6CDBFB5B0DA60FB454BAF18"
+note = "jq keeps the signature of each release in sig/ of its repository; the URL names a commit of master that holds sig/v1.8.2/. The key is sig/jq-release-new.key of the repository. The build checks the SHA-256 and the signature of the tarball, the tag, that each file of the commit has the same bytes in the tarball, and that each file of the submodule vendor/oniguruma (at the commit of the gitlink) has the same bytes in vendor/oniguruma of the tarball."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a, crtbeginS.o and crtendS.o of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
