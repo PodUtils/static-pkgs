@@ -1,0 +1,45 @@
+# The static bubblewrap of PodUtils: the sandbox tool bwrap for the hosts
+# of podinit and pods. scripts/pkg.py reads this file. Each pin is exact:
+# the image by its digest, the git source by its commit, each tarball by
+# its SHA-256, and the tarball of libcap by its signature.
+name = "bubblewrap"
+version = "0.13.1"
+summary = "bubblewrap (bwrap), the sandbox of unprivileged user namespaces, with libcap, fully static with musl"
+licence = "LGPL-2.0-or-later"
+licence-note = "bubblewrap is LGPL-2.0-or-later (COPYING of the source). libcap is BSD-3-Clause OR GPL-2.0-only. The source tarball of each is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/containers/bubblewrap.git"
+ref = "v0.13.1"
+commit = "362936aea0d5c6e70f7af75d2d44b5a914cb4ba2"
+tarball = "https://github.com/containers/bubblewrap/releases/download/v0.13.1/bubblewrap-0.13.1.tar.xz"
+tarball-sha256 = "0e85c8702248b8dd64144f594147553650cdd0e4c951690345faace79c217c4d"
+note = "bubblewrap signs no tarball. The SHA-256 is the digest of the asset of the GitHub release. The build checks it, the tag, and that each file of the commit has the same bytes in the tarball (meson dist: the tarball is the commit)."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# libcap is a library of the link: the build compiles it from this pinned
+# tarball, and the tarball is a source asset.
+[[dep]]
+name = "libcap"
+version = "2.78"
+tarball = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz"
+tarball-sha256 = "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11"
+signature = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.sign"
+signer = "38A644698C69787344E954CE29EE848AE2CCF3F4"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "kernel.org signs the tar that xz holds (libcap-2.78.tar.sign). The signer is Andrew G. Morgan, the maintainer of libcap; the key is keys/29EE848AE2CCF3F4.asc of https://git.kernel.org/pub/scm/docs/kernel/pgpkeys.git."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a, crtbeginS.o and crtendS.o of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
