@@ -94,7 +94,7 @@ if grep -v -e '^Only in ' -e "^Files /work/tree/tools/nix/v8.nix and $tree/tools
     die "the tarball and the commit $PKG_SOURCE_COMMIT differ (above)"
 fi
 say "$PKG_SOURCE_REF is $PKG_SOURCE_COMMIT; each file of it in $name has the same bytes ($(grep -c "^Only in /work/tree" /work/tree.diff || true) files only in the commit)"
-SOURCE_DATE_EPOCH=$(git -C /work/git log -1 --format=%ct)
+SOURCE_DATE_EPOCH=$(git -C /work/git log -1 --format=%ct "$PKG_SOURCE_COMMIT")
 export SOURCE_DATE_EPOCH
 rm -rf /work/git /work/tree
 
