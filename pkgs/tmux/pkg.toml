@@ -1,0 +1,55 @@
+# The static tmux of PodUtils: the terminal multiplexer for the hosts of
+# podinit and pods. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, each tarball by its
+# SHA-256, and the tarballs of libevent and ncurses by their signatures.
+name = "tmux"
+version = "3.8"
+summary = "tmux, the terminal multiplexer, with libevent and ncurses (built-in entries for common terminals), fully static with musl"
+licence = "ISC"
+licence-note = "tmux is ISC (COPYING of the source); some files of compat/ are BSD. libevent is BSD-3-Clause; ncurses is X11-distribute-modifications-variant (an MIT-style licence). The source tarball of each is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/tmux/tmux.git"
+ref = "3.8"
+commit = "7f2a35ad3321f9ba57a1062ca73b1f3ff26aca53"
+tarball = "https://github.com/tmux/tmux/releases/download/3.8/tmux-3.8.tar.gz"
+tarball-sha256 = "e79c699c7e949dccd0a4a125e17b8d1261e311b16979dbc8eb34542f3966d82e"
+note = "tmux signs no tarball. The SHA-256 is the digest of the asset of the GitHub release. The build checks it, the tag, and that each file of the commit has the same bytes in the tarball (the tarball adds the files of autotools)."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# The libraries of the link: the build compiles each from its pinned,
+# signed tarball, and each tarball is a source asset.
+[[dep]]
+name = "libevent"
+version = "2.1.13"
+tarball = "https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz"
+tarball-sha256 = "f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c"
+signature = "https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz.asc"
+signer = "2133BC600AB133E1D826D173FE43009C4607B1FB"
+licence = "BSD-3-Clause"
+note = "The signer is Nick Mathewson, who made the release 2.1.13-stable; a subkey signs. The Tor Project lists the key (support.torproject.org, verify little-t-tor); the key comes from keys.openpgp.org."
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses; the key is https://invisible-island.net/public/dickey@invisible-island.net-rsa3072.asc."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a, crtbeginS.o and crtendS.o of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
