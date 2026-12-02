@@ -48,12 +48,12 @@ download() {
     say "$1: SHA-256 $2"
 }
 
-# The value KEY of the [[dep]] NAME of pkg.toml. scripts/pkg.py env gives
-# no signature and no signer of a dep: the build reads them here.
+# The value DEP_NAME_KEY of scripts/pkg.py env for the [[dep]] NAME and
+# the key KEY (signature, signer).
 dep_get() {
-    python3 -I -c 'import sys, tomllib
-p = tomllib.load(open(sys.argv[1], "rb"))
-print(next(d for d in p["dep"] if d["name"] == sys.argv[2])[sys.argv[3]])' /recipe/pkg.toml "$1" "$2"
+    v=DEP_$(echo "$1" | tr 'a-z-' 'A-Z_')_$(echo "$2" | tr 'a-z-' 'A-Z_')
+    case $v in *[!A-Z0-9_]*) die "no variable $v" ;; esac
+    eval "printf '%s\\n' \"\${$v:?}\""
 }
 
 # Download the signed tarball of the dep NAME (URL, SHA256, ASSET), check

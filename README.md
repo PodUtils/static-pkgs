@@ -4,17 +4,24 @@ The static tools that the projects of PodUtils pin by SHA-256. Each
 package has a recipe in `pkgs/NAME/`. A workflow builds it in a container
 that is pinned by digest, checks that each binary is static, and
 publishes a GitHub release with the binaries, the exact source of each
-part, the SHA-256 of each file and the build provenance.
+part, the SHA-256 of each file and its signature, and an image on
+ghcr.io.
 
 ## Packages
 
-| Package | Version | Hosts | Contents | Licence |
-| --- | --- | --- | --- | --- |
-| [qemu](pkgs/qemu/README.md) | 11.1.3 | linux-amd64, linux-arm64 | `qemu-system-x86_64`, `qemu-system-aarch64`, `qemu-img`, `share/qemu` | GPL-2.0-only (recipe: MIT) |
+Each package builds for `linux-amd64` and `linux-arm64`. The column
+Release gives the last published release; "none" is a recipe that waits
+for its release.
 
-Only `qemu` builds today (issue #1): `release.yml` offers no other
-package, and `scripts/pkg.py` accepts only `qemu` as the owner of the
-files of the package in `linked.txt`.
+| Package | Release | Contents | Licence (recipe) |
+| --- | --- | --- | --- |
+| [bubblewrap](pkgs/bubblewrap/README.md) | none (0.13.1) | `bin/bwrap` | LGPL-2.0-or-later (0BSD) |
+| [busybox](pkgs/busybox/README.md) | none (1.38.0) | `bin/busybox` | GPL-2.0-only (0BSD) |
+| [jq](pkgs/jq/README.md) | none (1.8.2) | `bin/jq` | MIT (0BSD) |
+| [node](pkgs/node/README.md) | `node-26.14.0` | `bin/node` (V8 14.6: JSPI, memory64, SIMD) | MIT (0BSD) |
+| [qemu](pkgs/qemu/README.md) | `qemu-11.1.3.1` | `qemu-system-GUEST` (6 guests), `qemu-TARGET` (9 user-mode targets), `qemu-img`, `share/qemu` | GPL-2.0-only (MIT) |
+| [socat](pkgs/socat/README.md) | none (1.8.1.3) | `bin/socat` | GPL-2.0-only (0BSD) |
+| [tmux](pkgs/tmux/README.md) | none (3.8) | `bin/tmux` | ISC (0BSD) |
 
 ## Releases
 

@@ -24,7 +24,8 @@ PKG_SOURCE_SIGNER when [source] has them (with sums, the signature signs
 the file of SHA-256 lines at the URL sums, and that file gives the
 SHA-256 of the tarball), and for each [[dep]] DEP_NAME_VERSION, DEP_NAME_ASSET
 (its source asset), and DEP_NAME_REPO, DEP_NAME_REF, DEP_NAME_COMMIT (a git
-dep) or DEP_NAME_TARBALL, DEP_NAME_TARBALL_SHA256 (a tarball dep).
+dep) or DEP_NAME_TARBALL, DEP_NAME_TARBALL_SHA256 (a tarball dep), and
+DEP_NAME_SIGNATURE, DEP_NAME_SIGNER when the dep has them.
 sources: one line PART<TAB>ASSET for each source asset of a release.
 linked: check the file LINKED (NAME-RELEASE-linux-ARCH.linked.txt of the
 build: one line FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE for each
@@ -56,7 +57,7 @@ SOURCE_EXTRA = ("tarball", "tarball-sha256", "sums", "signature", "signer")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 FPR = re.compile(r"^[0-9A-F]{40}$")
 URL = re.compile(r"^https://\S+$")
-DEP_KEYS = ("version", "repo", "ref", "commit", "tarball", "tarball-sha256")
+DEP_KEYS = ("version", "repo", "ref", "commit", "tarball", "tarball-sha256", "signature", "signer")
 # A licence that asks for the source of a static link.
 COPYLEFT = re.compile(r"(^|[^A-Za-z])(A?GPL|LGPL|MPL|EPL|EUPL|CDDL|OSL|CC-BY-SA)", re.IGNORECASE)
 

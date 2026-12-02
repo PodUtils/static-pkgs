@@ -46,18 +46,11 @@ download() {
     say "$1: SHA-256 $2"
 }
 
-# The value KEY of the [[dep]] NAME of pkg.toml. scripts/pkg.py env gives
-# no signature and no signer of a dep: the build reads them here.
-dep_get() {
-    python3 -I -c 'import sys, tomllib
-p = tomllib.load(open(sys.argv[1], "rb"))
-print(next(d for d in p["dep"] if d["name"] == sys.argv[2])[sys.argv[3]])' /recipe/pkg.toml "$1" "$2"
-}
-
 : "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}"
 : "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
 : "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}"
 : "${DEP_LIBCAP_VERSION:?}" "${DEP_LIBCAP_TARBALL:?}" "${DEP_LIBCAP_TARBALL_SHA256:?}" "${DEP_LIBCAP_ASSET:?}"
+: "${DEP_LIBCAP_SIGNATURE:?}" "${DEP_LIBCAP_SIGNER:?}"
 case $(uname -m) in
     x86_64) arch=amd64 ;;
     aarch64) arch=arm64 ;;
@@ -106,8 +99,8 @@ rm -rf /work/git /work/tree
 
 # libcap: the SHA-256 of pkg.toml, and the signature of the tar in the xz
 # (kernel.org signs the tar).
-cap_sig_url=$(dep_get libcap signature)
-cap_signer=$(dep_get libcap signer)
+cap_sig_url=$DEP_LIBCAP_SIGNATURE
+cap_signer=$DEP_LIBCAP_SIGNER
 cap_sig=$(basename "$cap_sig_url")
 download "$DEP_LIBCAP_TARBALL" "$DEP_LIBCAP_TARBALL_SHA256" "/out/source/$DEP_LIBCAP_ASSET"
 retry curl -qfsSL --max-time 60 -o "/out/source/$cap_sig" "$cap_sig_url"
