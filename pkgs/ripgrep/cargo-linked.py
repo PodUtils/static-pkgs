@@ -18,10 +18,16 @@ licence is the one of Cargo.toml of the crate. OTHER gets each other file
 
 The objects that rustc writes for the final link (the codegen units of
 the binary, symbols.o in a temporary directory that -C save-temps keeps)
-belong to the main crate. Exit 1 when a file of TARGET has no crate.
+belong to the main crate. A copy of an rlib in a temporary directory of
+rustc (the native libraries of a crate at a link with LTO) belongs to the
+crate of the rlib of the same name. With LTO, the code of each rlib of the
+target is in the object of the binary, and ld does not load the rlib:
+ROWS gets each rlib of the target that cargo built, also when the map does
+not name it. Exit 1 when a file of TARGET has no crate.
 """
 
 import json
+import os
 import sys
 
 if len(sys.argv) != 10:
@@ -48,9 +54,14 @@ for line in open(messages, encoding="utf-8"):
         out_dirs[m["out_dir"].rstrip("/") + "/"] = m["package_id"]
 
 
+by_name = {os.path.basename(f): pid for f, pid in files.items()}
+
+
 def package_of(path: str) -> str | None:
     if path in files:
         return files[path]
+    if path.startswith(target) and "/rustc" in path and os.path.basename(path) in by_name:
+        return by_name[os.path.basename(path)]
     for d, pid in out_dirs.items():
         if path.startswith(d):
             return pid
@@ -63,8 +74,16 @@ def package_of(path: str) -> str | None:
     return None
 
 
+# The rlibs of the target (TARGET/TRIPLE/...), not of the host (the build
+# scripts and the proc macros in TARGET/release/ or TARGET/debug/).
+paths = open(inputs, encoding="utf-8").read().split()
+for f in sorted(files):
+    if f.startswith(target) and f.endswith(".rlib") and f[len(target):].split("/")[0] not in ("release", "debug"):
+        if f not in paths:
+            paths.append(f)
+
 rows, other, bad = [], [], []
-for path in open(inputs, encoding="utf-8").read().split():
+for path in paths:
     pid = package_of(path)
     if pid is None:
         if path.startswith(target):
