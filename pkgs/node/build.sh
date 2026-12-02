@@ -77,7 +77,9 @@ tar -xJf "/out/source/$name" -C "$src"
 
 # The tag is the commit, and each file of the commit that is in the
 # tarball has the same bytes. The tarball of upstream leaves out some
-# files of the commit (tests, tools of the repository).
+# files of the commit (tests, tools of the repository). One file differs:
+# `make tar` of upstream removes fileset.gitTracked from tools/nix/v8.nix
+# (a tarball has no git). The build does not read it.
 git init -q /work/git
 git -C /work/git remote add origin "$PKG_SOURCE_REPO"
 retry git -C /work/git fetch -q --depth=1 origin "refs/tags/$PKG_SOURCE_REF:refs/tags/$PKG_SOURCE_REF"
@@ -88,7 +90,7 @@ git -C /work/git archive "$PKG_SOURCE_COMMIT" | tar -x -C /work/tree
 rc=0
 diff -rq --no-dereference /work/tree "$tree" > /work/tree.diff || rc=$?
 [ "$rc" -le 1 ] || die "diff of the commit and the tarball failed with exit $rc"
-if grep -v '^Only in ' /work/tree.diff; then
+if grep -v -e '^Only in ' -e "^Files /work/tree/tools/nix/v8.nix and $tree/tools/nix/v8.nix differ\$" /work/tree.diff; then
     die "the tarball and the commit $PKG_SOURCE_COMMIT differ (above)"
 fi
 say "$PKG_SOURCE_REF is $PKG_SOURCE_COMMIT; each file of it in $name has the same bytes ($(grep -c "^Only in /work/tree" /work/tree.diff || true) files only in the commit)"
