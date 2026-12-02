@@ -175,6 +175,14 @@ jobs:
       - name: The assets, SHA256SUMS and the notes
         run: |
           set -eu
+          # One artifact (a package of one host) comes with no directory
+          # out-ARCH: put it into the directory of its host.
+          if [ -d "$RUNNER_TEMP/in/dist" ]; then
+            hosts=$(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts)
+            [ "$(echo "$hosts" | wc -l)" = 1 ] || { echo "one artifact for the hosts $hosts"; exit 1; }
+            mkdir "$RUNNER_TEMP/in/out-$hosts"
+            mv "$RUNNER_TEMP/in/dist" "$RUNNER_TEMP/in/source" "$RUNNER_TEMP/in/out-$hosts/"
+          fi
           sh scripts/assemble.sh "$PACKAGE" "$RELEASE" "$RUNNER_TEMP/in" "$RUNNER_TEMP/assets" "$RUNNER_TEMP/notes.md"
           (cd "$RUNNER_TEMP/assets" && sha256sum -c SHA256SUMS)
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
@@ -216,7 +224,11 @@ jobs:
           docker buildx build --platform "$hosts" --provenance=false --sbom=false \
             --output "type=local,dest=$RUNNER_TEMP/fs" "$RUNNER_TEMP/ctx"
           for h in $(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts); do
-            sh scripts/image.sh compare "$RUNNER_TEMP/in/assets" "$PACKAGE" "$RELEASE" "$h" "$RUNNER_TEMP/fs/linux_$h"
+            # One platform: buildx writes its files into dest, with no
+            # directory linux_ARCH.
+            d=$RUNNER_TEMP/fs/linux_$h
+            case $hosts in *,*) ;; *) d=$RUNNER_TEMP/fs ;; esac
+            sh scripts/image.sh compare "$RUNNER_TEMP/in/assets" "$PACKAGE" "$RELEASE" "$h" "$d"
           done
 
   tag:
