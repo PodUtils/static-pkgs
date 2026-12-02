@@ -6,11 +6,10 @@
 container (`scripts/pkg.py`, `scripts/build.sh`, `scripts/assemble.sh`,
 `scripts/link-inputs.py`, `.github/workflows/release.yml`; `T-001` is
 done). `qemu-11.1.3` is published and pinned by `PodUtils/podcrates`.
-The packages `qemu` (16 binaries: 6 system emulators, 9 user-mode
-emulators, `qemu-img`; release `qemu-11.1.3.1`, `T-005`) and `node`
-(Node.js 26.14.0, `T-006`) pass their dry runs (46835667231 and
-46836608510). They are not published: the owner must answer Q1 of
-`TODO/PROGRESS.md`. Agent tooling, `scripts/session-start.sh`
+The releases `qemu-11.1.3.1` (16 binaries: 6 system emulators, 9
+user-mode emulators, `qemu-img`; `T-005`) and `node-26.14.0` (Node.js
+26.14.0, V8 14.6 with JSPI; `T-006`) are published for
+`PodUtils/podvm#718`. Agent tooling, `scripts/session-start.sh`
 (pinned to `PodUtils/podcrates` `v0.86.0`), `.github/workflows/issue-sync.yml`,
 `docs/`, and `TODO/` are initialized and verified.
 
@@ -19,7 +18,6 @@ emulators, `qemu-img`; release `qemu-11.1.3.1`, `T-005`) and `node`
 | Issue | Kind | Subject | Entries |
 | --- | --- | --- | --- |
 | #1 | report | Generalize build/release pipeline beyond qemu and add attested static musl devbox tool recipes | `T-001` to `T-004` |
-| #2 | coord | COORD-001: the answer to `PodUtils/podvm#718` (to podvm) | `T-005`, `T-006` |
 
 ## First steps for a new session
 
@@ -32,11 +30,9 @@ emulators, `qemu-img`; release `qemu-11.1.3.1`, `T-005`) and `node`
 3. Verify existing checks pass: `python3 -I scripts/pkg.py check` and
    `shellcheck -s sh $(git ls-files '*.sh')`.
 4. Read `.work/watch.log` and `.work/runs.log`.
-5. Read Q1 in `TODO/PROGRESS.md`. When the owner allows it, publish
-   `qemu-11.1.3.1` and `node-26.14.0` (`release.yml`, `dry_run: false`),
-   and amend the body of issue #2. Then do `T-002`
-   (`SHA256SUMS.sigstore.json` + `release-index.json`), `T-003`
-   (`ghcr.io/podutils/static-pkgs`), and `T-004` (devbox tool recipes).
+5. Do `T-002` (`SHA256SUMS.sigstore.json` + `release-index.json`),
+   `T-003` (`ghcr.io/podutils/static-pkgs`), and `T-004` (devbox tool
+   recipes).
 
 ## Upstream assets in PodUtils/podcrates (v0.86.0)
 
@@ -49,14 +45,14 @@ emulators, `qemu-img`; release `qemu-11.1.3.1`, `T-005`) and `node`
 
 ## Open blockers and questions
 
-* Q1 (`TODO/PROGRESS.md`): the permission check of the session refused
-  the dispatch of `release.yml` with `dry_run: false`. `T-005` and the
-  `T-006` wait for the owner.
-* The session cannot amend `PodUtils/podvm#718` (no write access to
-  podvm). Issue #2 (COORD-001) holds the answer.
-* `runs.py` of the watchers logs `HTTP 403` for
-  `repos/PodUtils/static-pkgs/actions/runs` in a cloud session. Query a
-  run with `gh api` instead.
+* A session runs `release.yml` with `dry_run: false` only on a ruling of
+  the owner (`docs/decisions.md`, "Publish", 2026-12-02).
+* `gh release download` uses GraphQL, which a cloud session cannot use.
+  Download a release asset with `curl` from
+  `https://github.com/PodUtils/static-pkgs/releases/download/TAG/NAME`.
+* `runs.py` of the watchers reads runs through `forge.web.pkgforge.dev`.
+  Some of its polls get `HTTP 403`; the next polls pass. To query one run
+  at once, use `gh api`.
 * `pod-todo` is not installed in the cloud session; `pod-todo check` did
   not run. `issue-sync.yml` passes on each push.
 

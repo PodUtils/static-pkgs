@@ -10,7 +10,7 @@ static Node.js with JSPI.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** blocked
+**Status:** done
 
 ## Problem
 
@@ -77,13 +77,15 @@ shellcheck -s sh pkgs/qemu/build.sh pkgs/qemu/check.sh
 gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu -f release=11.1.3.1 -f dry_run=true
 ```
 
-## Blocker
+## Done
 
-The owner must act (Q1 in `TODO/PROGRESS.md`). The permission check of
-the session of 2026-12-02 refused the dispatch of `release.yml` with
-`dry_run: false`: a published release is public and never changes. The
-release `qemu-11.1.3.1` starts when the owner runs the publish, or
-allows a session to run it.
+2026-12-02, commit `a672660`. The owner told the session to publish
+(Q1). The run 46859795287 of `release.yml` (`qemu` `11.1.3.1`,
+`dry_run: false`) passes build, check, assemble and publish on both
+hosts. The release `qemu-11.1.3.1` has 46 assets; `SHA256SUMS` gives
+each asset but itself and the attestation. A download of
+`qemu-riscv64`, `qemu-system-s390x` and `qemu-img` (linux-amd64) matches
+`SHA256SUMS`; each binary is static-pie and reports 11.1.3.
 
 # T-006: Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718)
 
@@ -92,7 +94,7 @@ allows a session to run it.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** M
-**Status:** blocked
+**Status:** done
 
 ## Problem
 
@@ -162,9 +164,16 @@ shellcheck -s sh pkgs/node/build.sh pkgs/node/check.sh
 gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=node -f release=26.14.0 -f dry_run=true
 ```
 
-## Blocker
+## Done
 
-The owner must act (Q1 in `TODO/PROGRESS.md`). The release
-`node-26.14.0` starts when the owner runs the publish of `release.yml`
-(`package=node`, `release=26.14.0`, `dry_run=false`), or allows a session
-to run it.
+2026-12-02, commit `a672660`. The owner told the session to publish
+(Q1). The run 46859799431 of `release.yml` (`node` `26.14.0`,
+`dry_run: false`) passes build, check, assemble and publish on both
+hosts. The release `node-26.14.0` has 13 assets; `SHA256SUMS` gives each
+asset but itself and the attestation. The downloaded
+`node-26.14.0-linux-amd64.tar.gz` matches `SHA256SUMS`; `bin/node` is
+static-pie (build id `4a41ba5746008ddceda15e2d49c4dd19c92017ad`, the
+same as the local build and the dry run), reports `v26.14.0`, and
+`features.mjs` gives `v8 14.6.202.34-node.58`, `simd yes`,
+`memory64 yes`, `jspi yes`. The `features.txt` of both hosts give the
+same lines.
