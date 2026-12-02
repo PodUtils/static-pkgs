@@ -69,9 +69,10 @@ The source, one copy for all hosts:
    --disable-db-install`, and the terminfo directories above.
 7. It runs `./configure --enable-static` and `make` of tmux.
 8. It strips `tmux`, checks that it is static and that it reports
-   `tmux 3.8`, attaches a client with `TERM=xterm-256color` from a pane
-   (the build container has no terminfo database: the client uses the
-   fallback), and writes the archive.
+   `tmux 3.8`, and writes the archive. It moves the terminfo directories
+   of the container away, and attaches a client with
+   `TERM=xterm-256color` from a pane: the client uses the fallback in the
+   library, as on a host with no terminfo database.
 9. It reads the map that GNU ld writes for the link of `tmux`
    (`scripts/link-inputs.py`), and writes `linked.txt`.
 
