@@ -1,0 +1,55 @@
+# The static erofs-utils of PodUtils: mkfs.erofs, fsck.erofs and
+# dump.erofs for the rootless disk image of podvm (COORD-163 of
+# podcrates). scripts/pkg.py reads this file. Each pin is exact: the image
+# by its digest, the git source by its commit and the signature of its
+# tag, each tarball by its SHA-256, and the tarball of zstd by its
+# signature.
+name = "erofs-utils"
+version = "1.9.4"
+summary = "erofs-utils (mkfs.erofs, fsck.erofs, dump.erofs) with lz4 and zstd, no selinux, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "erofs-utils is GPL-2.0-or-later; the files of lib/ and include/ are GPL-2.0-or-later OR Apache-2.0 (COPYING and LICENSES/ of the source). lz4 (lib/, BSD-2-Clause) and zstd (BSD-3-Clause OR GPL-2.0-only) come from the pinned tarballs of [[dep]]. The git archive of the pinned commit of erofs-utils and the tarball of each dep are source assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.kernel.org/pub/scm/linux/kernel/git/xiang/erofs-utils.git"
+ref = "v1.9.4"
+commit = "f36cadb5c563995ab3aa8572a60ed6b721b9557d"
+signer = "43403A6C3512F58FBCDCD3C5517667E5996EE6AA"
+note = "Upstream publishes no release tarball; github.com/erofs/erofs-utils is a mirror. The tag v1.9.4 is the tag object 20ca6747ae03043895a3120c1ea3c863a573213a, signed by Gao Xiang, the maintainer (signer; keys/, from pgpkeys.git of kernel.org). The build checks the signature of the tag and that the tag is the commit. The source asset erofs-utils-VERSION.tar.xz is the git archive of the commit; the build makes configure from configure.ac with autoreconf."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# The compression libraries. The build compiles each from its tarball of
+# upstream, and checks the SHA-256 and, when upstream signs it, the
+# signature (keys/SIGNER.asc).
+[[dep]]
+name = "lz4"
+version = "1.11.1"
+tarball = "https://github.com/lz4/lz4/releases/download/v1.11.1/lz4-1.11.1.tar.gz"
+tarball-sha256 = "683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7"
+licence = "BSD-2-Clause"
+note = "Upstream signs no tarball; the SHA-256 is the one of lz4-1.11.1.tar.gz.sha256 of the release. The build links lib/ only (BSD-2-Clause); the programs of lz4 (GPL-2.0-or-later) are not in the link."
+
+[[dep]]
+name = "zstd"
+version = "1.6.0"
+tarball = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz"
+tarball-sha256 = "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+signature = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz.sig"
+signer = "4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The signer is the Zstandard Release Signing Key (signing@zstd.net); the key comes from keyserver.ubuntu.com. github.com/facebook/zstd moved to github.com/meta/zstd. The build links lib/ only."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
