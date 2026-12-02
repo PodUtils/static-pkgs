@@ -4,7 +4,8 @@
 # LICENSE.hermeticbuild): its Dockerfile, build and
 # tools/package-qemu-artifacts.sh in one script of POSIX sh.
 #
-# In: /recipe (this directory, read-only), the PKG_* and DEP_* values of
+# In: /recipe (this directory, read-only), /scripts (scripts/ of the
+# repository, read-only), the PKG_* and DEP_* values of
 # scripts/pkg.py env, PKG_OUT_OWNER (UID:GID of the files of /out).
 # Out: /out/dist (the assets of this host) and /out/source (the source of
 # each part that the binaries hold, the same bytes on each host):
@@ -95,6 +96,19 @@ static_elf() {
 # A file with no owner stops the build. /work/subprojects.added holds the
 # subprojects that configure fetched.
 
+# The binaries of the targets of pkg.toml, one in each line, and qemu-img:
+# NAME-softmmu gives qemu-system-NAME, NAME-linux-user gives qemu-NAME.
+binaries() {
+    for t in $(echo "$PKG_TARGETS" | tr , ' '); do
+        case $t in
+            *-softmmu) echo "qemu-system-${t%-softmmu}" ;;
+            *-linux-user) echo "qemu-${t%-linux-user}" ;;
+            *) die "no binary of the target $t" ;;
+        esac
+    done
+    echo qemu-img
+}
+
 # The source asset of a dep.
 dep_asset() {
     case $1 in
@@ -111,29 +125,7 @@ dep_asset() {
 link_inputs() {
     map=/work/maps/$1.map
     [ -f "$map" ] || die "no map of the link of $1"
-    python3 -I - "$map" /work/out/qemu <<'EOF'
-import os
-import re
-import sys
-
-mapfile, base = sys.argv[1], sys.argv[2]
-files = set()
-for line in open(mapfile, encoding="utf-8", errors="replace"):
-    if not line.startswith("LOAD "):
-        continue
-    name = line[5:].strip()
-    # A temporary object of LTO at the link (ccXXXXXX.ltrans0.ltrans.o,
-    # ccXXXXXX.debug.temp.o): it comes from the other LOAD files.
-    if name == "linker stubs" or (re.fullmatch(r"/tmp/cc\w+\.[\w.]+\.o", name) and not os.path.exists(name)):
-        continue
-    path = os.path.realpath(os.path.join(base, name))
-    if not os.path.isfile(path):
-        sys.exit(f"linked: {mapfile}: LOAD {name} names no file")
-    files.add(path)
-if not files:
-    sys.exit(f"linked: {mapfile} has no LOAD line")
-print("\n".join(sorted(files)))
-EOF
+    python3 -I /scripts/link-inputs.py "$map" /work/out/qemu
 }
 
 # The list of the inputs of the links of each target, with no repeat.
@@ -293,7 +285,7 @@ cd /work/out/qemu
     --disable-gtk --disable-sdl --disable-vnc --disable-opengl --enable-curses \
     --disable-spice --disable-pa --disable-jack --disable-oss --disable-alsa \
     --disable-brlapi --disable-dbus-display --enable-linux-aio \
-    --enable-linux-io-uring --enable-system --enable-kvm --disable-linux-user \
+    --enable-linux-io-uring --enable-system --enable-kvm --enable-linux-user \
     --enable-tools --enable-slirp --extra-ldflags=-Wl,-Map=/work/maps/
 make -j"$(nproc)"
 make -j"$(nproc)" install
@@ -317,7 +309,8 @@ fi
 
 suffix=$PKG_RELEASE-linux-$PKG_ARCH
 version_re=$(echo "$PKG_VERSION" | sed 's/\./\\./g')
-for name in qemu-system-x86_64 qemu-system-aarch64 qemu-img; do
+names=$(binaries)
+for name in $names; do
     stage=/work/stage/$name
     mkdir -p "$stage/bin"
     cp "$dst/bin/$name" "$stage/bin/$name"
@@ -334,7 +327,8 @@ mkdir -p /work/stage/data/share
 cp -a "$dst/share/qemu" /work/stage/data/share/qemu
 archive /work/stage/data "/out/dist/qemu-data-$suffix.tar.gz"
 
-linked_list qemu-system-x86_64 qemu-system-aarch64 qemu-img > "/out/dist/qemu-$suffix.linked.txt"
+# shellcheck disable=SC2086 # names is a list of words.
+linked_list $names > "/out/dist/qemu-$suffix.linked.txt"
 
 # Each package of the build, with its version and its licence.
 {

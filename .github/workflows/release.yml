@@ -22,11 +22,9 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: "The package: a directory of pkgs/"
+        description: "The package: the name of a directory of pkgs/ (qemu, node)"
         required: true
-        type: choice
-        options:
-          - qemu
+        type: string
       release:
         description: "VERSION of pkgs/NAME/pkg.toml, or VERSION.N (N >= 1) for a rebuild"
         required: true
@@ -49,7 +47,7 @@ env:
   RELEASE: ${{ inputs.release }}
   DRY_RUN: ${{ inputs.dry_run }}
   # scripts/check-static.sh of PodUtils/podcrates at a tag.
-  PODCRATES_TAG: v0.79.0
+  PODCRATES_TAG: v0.86.0
   CHECK_STATIC_SHA256: a7209385c2f083973b820d88dc5777d34955794fc4a4a5a9d9dba0048d777df3
 
 jobs:
@@ -70,8 +68,9 @@ jobs:
         run: |
           set -eu
           case $PACKAGE in
-            ''|*[!a-z0-9-]*) echo "the package '$PACKAGE' is not a name of pkgs/"; exit 1 ;;
+            ''|-*|*[!a-z0-9-]*) echo "the package '$PACKAGE' is not a name of pkgs/"; exit 1 ;;
           esac
+          [ -f "pkgs/$PACKAGE/pkg.toml" ] || { echo "no package pkgs/$PACKAGE/pkg.toml"; exit 1; }
           python3 -I scripts/pkg.py check
           tag=$(python3 -I scripts/pkg.py release "pkgs/$PACKAGE" "$RELEASE")
           rc=0
@@ -96,7 +95,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
+    timeout-minutes: 300
     permissions:
       contents: read
     env:

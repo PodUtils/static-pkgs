@@ -26,9 +26,9 @@ dep) or DEP_NAME_TARBALL, DEP_NAME_TARBALL_SHA256 (a tarball dep).
 sources: one line PART<TAB>ASSET for each source asset of a release.
 linked: check the file LINKED (NAME-RELEASE-linux-ARCH.linked.txt of the
 build: one line FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE for each
-input file of the static link; OWNER is qemu, dep:NAME or apk:NAME). Each
-file with a copyleft licence must name a source asset of SOURCEDIR, or
-match an [[exception]] of pkg.toml.
+input file of the static link; OWNER is the name of the package, dep:NAME
+or apk:NAME). Each file with a copyleft licence must name a source asset
+of SOURCEDIR, or match an [[exception]] of pkg.toml.
 
 Exit 1 with one line for each fault, 2 for a usage error or a file that
 cannot be read.
@@ -147,7 +147,8 @@ def faults(pkgdir: Path) -> list[str]:
             out.append(f"{where}: dep {dep.get('name')!r} is given twice")
         seen.add(dep.get("name"))
     for i, exc in enumerate(p.get("exception", [])):
-        need(exc, "owner", re.compile(r"^(qemu|dep:[a-z0-9-]+|apk:[A-Za-z0-9._+-]+)$"), f"exception[{i}].")
+        own = re.escape(str(p.get("name", "")))
+        need(exc, "owner", re.compile(rf"^({own}|dep:[a-z0-9-]+|apk:[A-Za-z0-9._+-]+)$"), f"exception[{i}].")
         need(exc, "reason", None, f"exception[{i}].")
     # Each value that goes to the shell of the container.
     for key, value in flat(p):
@@ -233,7 +234,7 @@ def linked(p: dict, path: Path, sourcedir: Path) -> list[str]:
             out.append(f"{path}:{n}: not 5 fields")
             continue
         file, owner, _, licence, source = cols
-        if owner == "qemu":
+        if owner == p["name"]:
             licence = p["licence"]
         elif owner.startswith("dep:") and owner[4:] in deps:
             licence = deps[owner[4:]]["licence"]

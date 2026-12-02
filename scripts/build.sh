@@ -5,8 +5,9 @@
 #
 # RELEASE is the version of pkgs/NAME/pkg.toml, or VERSION.N for a
 # rebuild. The container (build.image, pinned by digest) runs
-# pkgs/NAME/<build.script> with pkgs/NAME read-only at /recipe and OUTDIR
-# at /out, and the values of `scripts/pkg.py env`. The assets go to
+# pkgs/NAME/<build.script> with pkgs/NAME read-only at /recipe, scripts/
+# read-only at /scripts (the shared helpers, as link-inputs.py), OUTDIR at
+# /out, and the values of `scripts/pkg.py env`. The assets go to
 # OUTDIR/dist, the source archives to OUTDIR/source.
 #
 # STATIC_PKGS_DOCKER_ARGS: more words for `docker run`, split at blanks
@@ -35,7 +36,7 @@ sed 's/^/build: /' "$envfile"
 
 # shellcheck disable=SC2086 # STATIC_PKGS_DOCKER_ARGS is a list of words.
 docker run --rm --platform "linux/$arch" --env-file "$envfile" \
-    -v "$pkgdir:/recipe:ro" -v "$out:/out" ${STATIC_PKGS_DOCKER_ARGS:-} \
+    -v "$pkgdir:/recipe:ro" -v "$root/scripts:/scripts:ro" -v "$out:/out" ${STATIC_PKGS_DOCKER_ARGS:-} \
     "$image" /bin/sh "/recipe/$script"
 rm -f "$envfile"
 ls -l "$out/dist" "$out/source"

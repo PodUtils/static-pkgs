@@ -1,0 +1,117 @@
+The packages that `PodUtils/podvm` asks for by its issue
+`PodUtils/podvm#718` (COORD-277 of podvm, to static-pkgs): static
+user-mode emulators, more system emulators with their firmware, and a
+static Node.js with JSPI.
+
+# T-005: Add qemu-user for nine targets and qemu-system for riscv64, loongarch64, ppc64 and s390x to qemu (PodUtils/podvm#718)
+
+**Source:** PodUtils/podvm#718
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** S
+**Status:** partial
+
+## Problem
+
+podvm asks for these static binaries for the hosts `linux-amd64` and
+`linux-arm64` (`PodUtils/podvm#718`, asks 1 and 2):
+
+* The user-mode emulators `qemu-aarch64`, `qemu-arm`, `qemu-riscv64`,
+  `qemu-loongarch64`, `qemu-ppc64le`, `qemu-ppc64`, `qemu-s390x`,
+  `qemu-i386`, `qemu-x86_64`. podvm uses them in its emulate tier (which
+  needs a static program) and in a rung that registers qemu-user in
+  binfmt_misc in its own user namespace with the `F` flag (Linux 6.7 and
+  later; measured by podvm on Linux 6.18 on 2026-12-02).
+* The system emulators `qemu-system-riscv64`, `qemu-system-loongarch64`,
+  `qemu-system-ppc64`, `qemu-system-s390x` beside `x86_64` and `aarch64`,
+  with their firmware in `share/qemu`.
+* `qboot.rom` for x86_64: a PVM guest resets under SeaBIOS, and boots
+  under qboot.
+
+podvm pins each asset by its URL and SHA-256.
+
+## Premise
+
+* Read: `pkgs/qemu/build.sh`, `pkgs/qemu/check.sh`, `pkgs/qemu/pkg.toml`,
+  and the assets of the release `qemu-11.1.3`.
+* Measured on 2026-12-02: `qemu-data-11.1.3-linux-amd64.tar.gz` already
+  holds `qboot.rom`, `opensbi-riscv64-generic-fw_dynamic.bin`,
+  `edk2-loongarch64-code.fd`, `slof.bin`, `skiboot.lid` and
+  `s390-ccw.img`: the build installs each firmware of QEMU.
+* Not measured: the build time of 15 targets on the runners. The run of
+  `qemu-11.1.3` (2 targets) took 35 minutes at most.
+
+## Approach
+
+1. Add the 4 system targets and the 9 `NAME-linux-user` targets to
+   `targets` of `pkgs/qemu/pkg.toml`. Configure QEMU with
+   `--enable-linux-user`.
+2. Derive the binaries from the targets in `build.sh` and `check.sh`:
+   `NAME-softmmu` gives `qemu-system-NAME`, `NAME-linux-user` gives
+   `qemu-NAME`. Each binary gets its archive, the static check, the
+   version check and its lines in `linked.txt`.
+3. In `check.sh`, check the new firmware files, boot each new system
+   emulator (and `q35` with `qboot.rom`) until the time limit, and run the
+   static `qemu-img` under the user-mode emulator of the host.
+4. Release `qemu-11.1.3.1` from `release.yml`: a dry run first, then the
+   release.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+shellcheck -s sh pkgs/qemu/build.sh pkgs/qemu/check.sh
+gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu -f release=11.1.3.1 -f dry_run=true
+```
+
+# T-006: Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718)
+
+**Source:** PodUtils/podvm#718
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** M
+**Status:** open
+
+## Problem
+
+podvm asks for a static Node.js 24 or later (musl, `--fully-static`) for
+`linux-amd64` and `linux-arm64`, with JSPI (`--experimental-wasm-jspi`
+on 24, on by default later) (`PodUtils/podvm#718`, ask 3). It runs the
+`unkernel` rung of podvm: Linux 7.3 on wasm64 with an AArch64 JIT
+(`PodUtils/podos` takes the kernel bundle). The release records the V8
+version and which wasm features (JSPI, memory64, SIMD) the binary has.
+
+## Premise
+
+* Read on 2026-12-02: `https://nodejs.org/dist/index.json`. Node.js
+  26.14.0 (LTS, 2026-11-30) has V8 14.6.202.34. Node.js 24 has V8 13.6.
+* From the V8 feature status, not measured here: JSPI is on by default
+  from V8 13.7, memory64 from V8 13.3, SIMD from V8 9.1. The check of the
+  package measures each feature with the binary.
+* A second package needs `T-001` (the `qemu` hardcodes of
+  `scripts/pkg.py` and `release.yml`).
+* Not measured: the build time of Node.js on the runners (4 CPUs).
+
+## Approach
+
+1. Add `pkgs/node/` with the release tarball of Node.js 26.14.0, pinned
+   by its SHA-256 and checked against `SHASUMS256.txt` signed by the
+   release key of upstream (`pkgs/node/keys/`).
+2. Build in the pinned Alpine image with `./configure --fully-static`
+   and the bundled dependencies of Node.js; write `linked.txt` from the
+   map of GNU ld (`scripts/link-inputs.py`).
+3. In `check.sh`: the static check, `--version`, `process.versions.v8`,
+   and a WebAssembly module for each feature (JSPI, memory64, SIMD) with
+   no flag. Write the V8 version and the features into an asset
+   `node-RELEASE-linux-ARCH.features.txt`.
+4. Release `node-26.14.0` from `release.yml`: a dry run first.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+shellcheck -s sh pkgs/node/build.sh pkgs/node/check.sh
+gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=node -f release=26.14.0 -f dry_run=true
+```

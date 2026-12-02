@@ -8,7 +8,7 @@ static musl package recipe entries for `static-pkgs` (`GitHub #1`).
 **Milestone:** M0
 **Priority:** P1
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -45,6 +45,18 @@ any second package recipe from building:
 4. Update `PODCRATES_TAG` in `.github/workflows/lint.yml` and
    `.github/workflows/release.yml` to `v0.86.0` with refreshed SHA-256
    pins if needed.
+
+## Decision
+
+* 2026-12-02: `scripts/pkg.py` takes the name of the package as the owner
+  of its own files. `scripts/pkg_test.py` tests it, and `lint.yml` runs
+  it. `release.yml` takes the package as a string, and its job plan
+  checks that `pkgs/NAME/pkg.toml` exists. `scripts/link-inputs.py` reads
+  the map of GNU ld; `scripts/build.sh` mounts `scripts/` read-only at
+  `/scripts` in the container. Both workflows pin `PodUtils/podcrates`
+  `v0.86.0`; `check-static.sh` has the same SHA-256 as at `v0.79.0`.
+* Open: the proof of the helper in the container (the dry run of
+  `T-005`).
 
 ## Prove
 

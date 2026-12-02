@@ -27,19 +27,21 @@ entries.
 
 ## Entries
 
-**4 entries: 4 open, 0 partial, 0 blocked, 0 done.**
+**6 entries: 4 open, 2 partial, 0 blocked, 0 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 2 | 0 | 0 | 0 | 2 |
+| P1 | 2 | 2 | 0 | 0 | 4 |
 | P2 | 2 | 0 | 0 | 0 | 2 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 4 | 0 | 0 | 0 | 4 |
+| **All** | 4 | 2 | 0 | 0 | 6 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T-001](pipeline.md) | P1 | M | M0 | feature | open | Remove qemu hardcodes from pkg.py and release.yml and share ld -Map linked.txt helper (GitHub #1) |
+| [T-001](pipeline.md) | P1 | M | M0 | feature | partial | Remove qemu hardcodes from pkg.py and release.yml and share ld -Map linked.txt helper (GitHub #1) |
 | [T-002](pipeline.md) | P1 | M | M1 | feature | open | Switch release attestation to SHA256SUMS.sigstore.json and emit release-index.json (GitHub #1) |
 | [T-003](pipeline.md) | P2 | M | M1 | feature | open | Publish static package archives and digests to ghcr.io/podutils/static-pkgs (GitHub #1) |
 | [T-004](pipeline.md) | P2 | L | M2 | feature | open | Add digest-pinned static musl devbox tool recipes for x86_64 and aarch64 (GitHub #1) |
+| [T-005](podvm.md) | P1 | S | M2 | feature | partial | Add qemu-user for nine targets and qemu-system for riscv64, loongarch64, ppc64 and s390x to qemu (PodUtils/podvm#718) |
+| [T-006](podvm.md) | P1 | M | M2 | feature | open | Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718) |

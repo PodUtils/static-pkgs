@@ -4,6 +4,9 @@ QEMU 11.1.3, static-pie with musl, for a Linux host (amd64, arm64). It is
 the emulator of podvm's guests: QEMU 11.1.0 and later can migrate an NVMe
 disk (upstream commit `9d378cab537d`, "hw/nvme: add basic live migration
 support"), which a warm start of a guest with its root disk on NVMe needs.
+The user-mode emulators run the binaries of another architecture: the
+emulate tier of podvm and its rung of binfmt_misc in a user namespace
+(the `F` flag).
 
 ## Assets
 
@@ -14,10 +17,12 @@ For each host ARCH (`amd64`, `arm64`) and release RELEASE (`11.1.3`, or
 | --- | --- |
 | `qemu-system-x86_64-RELEASE-linux-ARCH.tar.gz` | `./bin/qemu-system-x86_64` |
 | `qemu-system-aarch64-RELEASE-linux-ARCH.tar.gz` | `./bin/qemu-system-aarch64` |
+| `qemu-system-GUEST-RELEASE-linux-ARCH.tar.gz` | `./bin/qemu-system-GUEST`, GUEST: `riscv64`, `loongarch64`, `ppc64`, `s390x` (from `11.1.3.1`) |
+| `qemu-TARGET-RELEASE-linux-ARCH.tar.gz` | `./bin/qemu-TARGET`, the user-mode emulator, TARGET: `aarch64`, `arm`, `riscv64`, `loongarch64`, `ppc64le`, `ppc64`, `s390x`, `i386`, `x86_64` (from `11.1.3.1`) |
 | `qemu-img-RELEASE-linux-ARCH.tar.gz` | `./bin/qemu-img` |
-| `qemu-data-RELEASE-linux-ARCH.tar.gz` | `./share/qemu/...` (SeaBIOS, edk2, the option ROMs, the keymaps) |
+| `qemu-data-RELEASE-linux-ARCH.tar.gz` | `./share/qemu/...` (SeaBIOS, qboot, edk2, OpenSBI, SLOF, skiboot, s390-ccw, the option ROMs, the keymaps) |
 | `qemu-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build, its version and licence |
-| `qemu-RELEASE-linux-ARCH.linked.txt` | each input file of the static link of the three binaries, its owner, its licence and its source asset |
+| `qemu-RELEASE-linux-ARCH.linked.txt` | each input file of the static link of each binary, its owner, its licence and its source asset |
 
 Unpack the binary archives and the data archive into one directory: each
 emulator finds its data at `bin/../share/qemu` with no `-L`.
@@ -51,9 +56,10 @@ The source, one copy for all hosts:
    by its SHA-256, with no libmount) and libaio 0.3.113 (commit
    `1b18bfafc6a2f7b9fa2c6be77a95afed8b7be448`). meson downloads nothing
    (`--wrap-mode=nodownload`).
-5. It configures QEMU with `--static`, the targets `x86_64-softmmu` and
-   `aarch64-softmmu`, KVM, curses, linux-aio, io_uring, slirp and the
-   tools, and with no GUI, audio, VNC, SPICE, docs or guest agent.
+5. It configures QEMU with `--static`, the targets of `pkg.toml`
+   (`NAME-softmmu` and `NAME-linux-user`), KVM, curses, linux-aio,
+   io_uring, slirp and the tools, and with no GUI, audio, VNC, SPICE, docs
+   or guest agent.
 6. It strips each binary, checks that it is static and that it reports
    the version 11.1.3, and writes the archives.
 7. It reads the map that GNU ld writes for the link of each binary
@@ -67,9 +73,13 @@ on each run.
 
 `check.sh` runs on the runner after the build: the member of each
 archive, `check-static.sh` of podcrates on each binary, `--version`, KVM
-in `-accel help` of the emulator of the host, a boot of each emulator
-with the firmware of the data archive (SeaBIOS on `q35`, edk2 on `virt`),
-and `scripts/pkg.py linked` on `linked.txt` (below).
+in `-accel help` of the emulator of the host, a run of the static
+`qemu-img` under the user-mode emulator of the host (`qemu-x86_64` or
+`qemu-aarch64`), a boot of each system emulator with the firmware of the
+data archive (SeaBIOS and qboot on `q35`, edk2 on `aarch64` and
+`loongarch64` `virt`, OpenSBI on `riscv64` `virt`, SLOF on `pseries`,
+s390-ccw on `s390-ccw-virtio`), and `scripts/pkg.py linked` on
+`linked.txt` (below).
 
 ## The source of the copyleft libraries
 
