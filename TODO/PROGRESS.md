@@ -22,7 +22,7 @@
 2. `T-005` (blocked on Q1): Add qemu-user for nine targets and qemu-system for riscv64,
    loongarch64, ppc64 and s390x to `qemu`, release `qemu-11.1.3.1`
    (`PodUtils/podvm#718`).
-3. `T-006`: Add a fully static Node.js with JSPI, release `node-26.14.0`
+3. `T-006` (blocked on Q1): Add a fully static Node.js with JSPI, release `node-26.14.0`
    (`PodUtils/podvm#718`).
 4. `T-002`: Switch release attestation to `SHA256SUMS.sigstore.json` and
    emit `release-index.json` (`GitHub #1`).
@@ -38,4 +38,6 @@
   `dry_run: false` after a dry run passes? The permission check of the
   session of 2026-12-02 refused it. Recommendation: allow it for a
   release that a dry run of the same commit proved; or run
-  `gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu -f release=11.1.3.1 -f dry_run=false`.
+  `gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu -f release=11.1.3.1 -f dry_run=false`
+  and
+  `gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=node -f release=26.14.0 -f dry_run=false`.

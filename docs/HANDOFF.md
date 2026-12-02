@@ -8,10 +8,9 @@ container (`scripts/pkg.py`, `scripts/build.sh`, `scripts/assemble.sh`,
 done). `qemu-11.1.3` is published and pinned by `PodUtils/podcrates`.
 The packages `qemu` (16 binaries: 6 system emulators, 9 user-mode
 emulators, `qemu-img`; release `qemu-11.1.3.1`, `T-005`) and `node`
-(Node.js 26.14.0, `T-006`) pass their builds and checks (`T-005`: dry
-run 46835667231; `T-006`: a local build on `linux-amd64`, dry run
-46836608510 runs). They are not published:
-the owner must answer Q1 of `TODO/PROGRESS.md`. Agent tooling, `scripts/session-start.sh`
+(Node.js 26.14.0, `T-006`) pass their dry runs (46835667231 and
+46836608510). They are not published: the owner must answer Q1 of
+`TODO/PROGRESS.md`. Agent tooling, `scripts/session-start.sh`
 (pinned to `PodUtils/podcrates` `v0.86.0`), `.github/workflows/issue-sync.yml`,
 `docs/`, and `TODO/` are initialized and verified.
 
@@ -52,7 +51,7 @@ the owner must answer Q1 of `TODO/PROGRESS.md`. Agent tooling, `scripts/session-
 
 * Q1 (`TODO/PROGRESS.md`): the permission check of the session refused
   the dispatch of `release.yml` with `dry_run: false`. `T-005` and the
-  publish of `T-006` wait for the owner.
+  `T-006` wait for the owner.
 * The session cannot amend `PodUtils/podvm#718` (no write access to
   podvm). Issue #2 (COORD-001) holds the answer.
 * `runs.py` of the watchers logs `HTTP 403` for

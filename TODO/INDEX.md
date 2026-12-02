@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**6 entries: 3 open, 1 partial, 1 blocked, 1 done.**
+**6 entries: 3 open, 0 partial, 2 blocked, 1 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 1 | 1 | 1 | 1 | 4 |
+| P1 | 1 | 0 | 2 | 1 | 4 |
 | P2 | 2 | 0 | 0 | 0 | 2 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 3 | 1 | 1 | 1 | 6 |
+| **All** | 3 | 0 | 2 | 1 | 6 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -44,4 +44,4 @@ entries.
 | [T-003](pipeline.md) | P2 | M | M1 | feature | open | Publish static package archives and digests to ghcr.io/podutils/static-pkgs (GitHub #1) |
 | [T-004](pipeline.md) | P2 | L | M2 | feature | open | Add digest-pinned static musl devbox tool recipes for x86_64 and aarch64 (GitHub #1) |
 | [T-005](podvm.md) | P1 | S | M2 | feature | blocked | Add qemu-user for nine targets and qemu-system for riscv64, loongarch64, ppc64 and s390x to qemu (PodUtils/podvm#718) |
-| [T-006](podvm.md) | P1 | M | M2 | feature | partial | Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718) |
+| [T-006](podvm.md) | P1 | M | M2 | feature | blocked | Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718) |

@@ -92,7 +92,7 @@ allows a session to run it.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** M
-**Status:** partial
+**Status:** blocked
 
 ## Problem
 
@@ -146,6 +146,13 @@ version and which wasm features (JSPI, memory64, SIMD) the binary has.
   `memory64 yes`, `jspi yes` with no flag. `linked.txt` has 38 files of
   the tarball, 8 of musl and 5 of the runtime of GCC (the
   `[[exception]]` entries), and 0 faults.
+* 2026-12-02: the dry run 46836608510 of `release.yml` at commit
+  `1ab6132` passes on both hosts (build and check: 84 minutes on amd64,
+  90 minutes on arm64) and in assemble. On each host `node` is
+  static-pie, reports `v26.14.0`, and gives `v8 14.6.202.34-node.58`,
+  `simd yes`, `memory64 yes`, `jspi yes`; `linked.txt` has 0 faults. The
+  binary of amd64 has the same build id as the local build
+  (`4a41ba5746008ddceda15e2d49c4dd19c92017ad`).
 
 ## Prove
 
@@ -154,3 +161,10 @@ python3 -I scripts/pkg.py check
 shellcheck -s sh pkgs/node/build.sh pkgs/node/check.sh
 gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=node -f release=26.14.0 -f dry_run=true
 ```
+
+## Blocker
+
+The owner must act (Q1 in `TODO/PROGRESS.md`). The release
+`node-26.14.0` starts when the owner runs the publish of `release.yml`
+(`package=node`, `release=26.14.0`, `dry_run=false`), or allows a session
+to run it.
