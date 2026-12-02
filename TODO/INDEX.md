@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**7 entries: 0 open, 0 partial, 1 blocked, 6 done.**
+**8 entries: 0 open, 1 partial, 1 blocked, 6 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 0 | 0 | 1 | 4 | 5 |
+| P1 | 0 | 1 | 1 | 4 | 6 |
 | P2 | 0 | 0 | 0 | 2 | 2 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 0 | 0 | 1 | 6 | 7 |
+| **All** | 0 | 1 | 1 | 6 | 8 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -46,3 +46,4 @@ entries.
 | [T-005](podvm.md) | P1 | S | M2 | feature | done | Add qemu-user for nine targets and qemu-system for riscv64, loongarch64, ppc64 and s390x to qemu (PodUtils/podvm#718) |
 | [T-006](podvm.md) | P1 | M | M2 | feature | done | Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718) |
 | [T-007](podvm.md) | P1 | S | M2 | feature | done | Add a static erofs-utils (mkfs.erofs --tar=f) for linux-amd64 and linux-arm64 (PodUtils/podcrates#288) |
+| [T-008](podvm.md) | P1 | S | M2 | feature | partial | Test build of qemu-user with the persistent translation cache of podvm (PodUtils/podvm#727) |

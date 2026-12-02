@@ -4,16 +4,19 @@
 # LICENSE.hermeticbuild): its Dockerfile, build and
 # tools/package-qemu-artifacts.sh in one script of POSIX sh.
 #
-# In: /recipe (this directory, read-only), /scripts (scripts/ of the
-# repository, read-only), the PKG_* and DEP_* values of
-# scripts/pkg.py env, PKG_OUT_OWNER (UID:GID of the files of /out).
+# In: /recipe (the directory of the package, read-only: pkgs/qemu, or a
+# variant such as pkgs/qemu-pcache whose build.sh runs this file from
+# /pkgs/qemu), /scripts (scripts/ of the repository, read-only), the PKG_*
+# and DEP_* values of scripts/pkg.py env, PKG_OUT_OWNER (UID:GID of the
+# files of /out). The patches of PKG_PATCHES are files of /recipe.
 # Out: /out/dist (the assets of this host) and /out/source (the source of
 # each part that the binaries hold, the same bytes on each host):
 #   qemu-VERSION.tar.xz and .sig       the release tarball of upstream
 #   qemu-VERSION-subprojects.tar.xz    the subprojects that configure fetched
 #   DEP_*_ASSET                        each [[dep]]: the tarball of upstream,
 #                                      or git archive of the pinned commit
-# and /out/dist/qemu-RELEASE-linux-ARCH.linked.txt: each input file of the
+#   each patch of PKG_PATCHES
+# and /out/dist/NAME-RELEASE-linux-ARCH.linked.txt: each input file of the
 # static link of each binary, its owner, its licence and its source asset.
 set -eu
 
@@ -148,10 +151,10 @@ linked_list() {
                 else
                     src_asset=qemu-$PKG_VERSION.tar.xz
                 fi
-                printf '%s\tqemu\t%s\t-\t%s\n' "$f" "$PKG_VERSION" "$src_asset"
+                printf '%s\t%s\t%s\t-\t%s\n' "$f" "$PKG_NAME" "$PKG_VERSION" "$src_asset"
                 ;;
             /work/out/qemu/*)
-                printf '%s\tqemu\t%s\t-\t%s\n' "$f" "$PKG_VERSION" "qemu-$PKG_VERSION.tar.xz"
+                printf '%s\t%s\t%s\t-\t%s\n' "$f" "$PKG_NAME" "$PKG_VERSION" "qemu-$PKG_VERSION.tar.xz"
                 ;;
             /work/deps/*)
                 d=${f#/work/deps/}
@@ -170,7 +173,7 @@ linked_list() {
     done < /work/inputs.sorted
 }
 
-: "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}" "${PKG_TARGETS:?}"
+: "${PKG_NAME:?}" "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}" "${PKG_TARGETS:?}"
 : "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
 : "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}" "${PKG_SOURCE_SIGNATURE:?}" "${PKG_SOURCE_SIGNER:?}"
 : "${DEP_LIBSLIRP_VERSION:?}" "${DEP_LIBSLIRP_REPO:?}" "${DEP_LIBSLIRP_REF:?}" "${DEP_LIBSLIRP_COMMIT:?}" "${DEP_LIBSLIRP_ASSET:?}"
@@ -238,6 +241,15 @@ PYTHONHASHSEED=0
 export PYTHONHASHSEED
 rm -rf /work/git
 say "each file of $PKG_SOURCE_COMMIT is in the tarball with the same bytes"
+
+# The patches of pkg.toml (PKG_PATCHES), in order, on the checked tree.
+# Each patch is a source asset of the release.
+for p in $(echo "${PKG_PATCHES:-}" | tr , ' '); do
+    [ -f "/recipe/$p" ] || die "no patch /recipe/$p"
+    (cd "$tree" && git apply --whitespace=nowarn "/recipe/$p") || die "the patch $p does not apply"
+    cp "/recipe/$p" "/out/source/$(basename "$p")"
+    say "the patch $(basename "$p") applies"
+done
 
 # The static libraries of [[dep]], each in /work/deps/NAME. meson fetches
 # nothing (--wrap-mode=nodownload): the source asset is all the source.
@@ -328,15 +340,15 @@ cp -a "$dst/share/qemu" /work/stage/data/share/qemu
 archive /work/stage/data "/out/dist/qemu-data-$suffix.tar.gz"
 
 # shellcheck disable=SC2086 # names is a list of words.
-linked_list $names > "/out/dist/qemu-$suffix.linked.txt"
+linked_list $names > "/out/dist/$PKG_NAME-$suffix.linked.txt"
 
 # Each package of the build, with its version and its licence.
 {
     echo "# The packages of Alpine in the build of qemu $PKG_RELEASE on linux-$PKG_ARCH."
-    echo "# QEMU $PKG_SOURCE_REF $PKG_SOURCE_COMMIT. The libraries of the link: qemu-$suffix.linked.txt."
+    echo "# QEMU $PKG_SOURCE_REF $PKG_SOURCE_COMMIT. The libraries of the link: $PKG_NAME-$suffix.linked.txt."
     echo "# Each line: package-version arch {origin} (licence) [installed]."
     apk list --installed | sort
-} > "/out/dist/qemu-$suffix.components.txt"
+} > "/out/dist/$PKG_NAME-$suffix.components.txt"
 
 [ -z "${PKG_OUT_OWNER:-}" ] || chown -R "$PKG_OUT_OWNER" /out
 ls -l /out/dist /out/source

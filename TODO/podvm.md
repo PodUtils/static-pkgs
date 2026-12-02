@@ -238,3 +238,54 @@ The run 46967684272 on the tag published `erofs-utils-1.9.4`; on a
 download, sigstore-python gives `OK: SHA256SUMS`, and the image runs
 `mkfs.erofs` 1.9.4 with lz4, lz4hc, deflate and zstd. COORD-004 (`#5`)
 answers COORD-163 with the release.
+
+# T-008: Test build of qemu-user with the persistent translation cache of podvm (PodUtils/podvm#727)
+
+**Source:** PodUtils/podvm#727
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** S
+**Status:** partial
+
+## Problem
+
+podvm asks by COORD-282 (`PodUtils/podvm#727`, author `MEMBER`) for a
+test build of the nine qemu-user targets of QEMU 11.1.3 with its patch
+series for a persistent translation cache (`QEMU_PCACHE`, podvm
+`T-2127`): the patches 0001 to 0014 of the branch `wip/qemu-patches`
+(commit `48dc84f1`), for an amd64 host, as a workflow artifact or a
+pre-release, with the static checks and the smoke tests run with
+`QEMU_PCACHE` unset and set. podvm measures it before a release.
+
+## Premise
+
+* Read on 2026-12-02: `PodUtils/podvm#727` and the 14 patches at
+  `48dc84f1d797bc6529cd4d3a9cd2537482bcb3fa`. Patch 0010 limits the cache
+  to x86_64 hosts.
+* Not measured: whether the series applies to the checked tarball with
+  `git apply`, and the cache with the static-pie build of this repository.
+
+## Approach
+
+1. `scripts/pkg.py`: a key `patches` (files `patches/NAME.patch` of the
+   package, applied in order, each a source asset), `PKG_PATCHES` in
+   `env`. `scripts/build.sh` mounts `pkgs/` read-only at `/pkgs`.
+2. `pkgs/qemu/build.sh`: apply `PKG_PATCHES` after the checks of the
+   source; the owner of the files in `linked.txt` is `PKG_NAME`.
+3. `pkgs/qemu-pcache/`: the nine user targets, the host amd64, the 14
+   patches; `build.sh` runs `/pkgs/qemu/build.sh`; `check.sh` runs the
+   smoke tests with no cache, an empty cache, the warm cache and the
+   verify mode.
+4. A dry run of `release.yml`: its artifact `assets` is the test build.
+   A dry run of `qemu` proves that `pkgs/qemu` builds as before.
+5. Answer by a COORD issue of static-pkgs `(to podvm)` with the run and
+   the artifact.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+shellcheck -s sh pkgs/qemu/build.sh pkgs/qemu-pcache/build.sh pkgs/qemu-pcache/check.sh
+gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu-pcache -f release=11.1.3 -f dry_run=true
+```

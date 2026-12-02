@@ -18,6 +18,7 @@ matrix: the JSON of the hosts for a matrix of GitHub Actions.
 env: the lines KEY=VALUE (a file of `docker run --env-file`, and shell
 words: each value has only safe characters) that scripts/build.sh gives to
 the container: PKG_NAME, PKG_VERSION, PKG_RELEASE, PKG_ARCH, PKG_TARGETS,
+PKG_PATCHES (the files of `patches`, comma-separated, in order),
 PKG_SOURCE_REPO, PKG_SOURCE_REF, PKG_SOURCE_COMMIT, PKG_SOURCE_TARBALL,
 PKG_SOURCE_TARBALL_SHA256, PKG_SOURCE_SUMS, PKG_SOURCE_SIGNATURE and
 PKG_SOURCE_SIGNER when [source] has them (with sums, the signature signs
@@ -55,6 +56,7 @@ SAFE = re.compile(r"^[A-Za-z0-9._,:/@+-]*$")
 # The optional keys of [source] for a release tarball of upstream.
 SOURCE_EXTRA = ("tarball", "tarball-sha256", "sums", "signature", "signer")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
+PATCH = re.compile(r"^patches/[A-Za-z0-9][A-Za-z0-9._+-]*\.patch$")
 FPR = re.compile(r"^[0-9A-F]{40}$")
 URL = re.compile(r"^https://\S+$")
 DEP_KEYS = ("version", "repo", "ref", "commit", "tarball", "tarball-sha256", "signature", "signer")
@@ -108,6 +110,17 @@ def faults(pkgdir: Path) -> list[str]:
     targets = p.get("targets", [])
     if not isinstance(targets, list) or not all(isinstance(t, str) and SAFE.match(t) and "," not in t for t in targets):
         out.append(f"{where}: targets must be a list of plain words")
+    # Each patch: a file patches/NAME.patch of the package, applied in the
+    # order of the list, and a source asset of the release.
+    patches = p.get("patches", [])
+    if not isinstance(patches, list) or not all(isinstance(f, str) and PATCH.match(f) for f in patches):
+        out.append(f"{where}: patches must be a list of files patches/NAME.patch")
+    else:
+        for f in patches:
+            if not (pkgdir / f).is_file():
+                out.append(f"{where}: no patch file {f}")
+        if len({basename(f) for f in patches}) != len(patches):
+            out.append(f"{where}: a patch is given twice")
     source = p.get("source")
     if not isinstance(source, dict):
         out.append(f"{where}: [source] is missing")
@@ -169,7 +182,8 @@ def faults(pkgdir: Path) -> list[str]:
 def flat(p: dict) -> list[tuple[str, str]]:
     """The values of the package that the container gets."""
     pairs = [("PKG_NAME", p.get("name", "")), ("PKG_VERSION", p.get("version", "")),
-             ("PKG_TARGETS", ",".join(p.get("targets", [])))]
+             ("PKG_TARGETS", ",".join(p.get("targets", []))),
+             ("PKG_PATCHES", ",".join(p.get("patches", [])))]
     source = p.get("source", {})
     for key in ("repo", "ref", "commit"):
         pairs.append((f"PKG_SOURCE_{key.upper()}", str(source.get(key, ""))))
@@ -209,6 +223,7 @@ def sources(p: dict) -> list[tuple[str, str]]:
     if "signature" in source:
         out.append((p["name"], basename(source["signature"])))
     out += [(p["name"], e) for e in source.get("extra-sources", [])]
+    out += [(p["name"], basename(f)) for f in p.get("patches", [])]
     for dep in p.get("dep", []):
         out.append((dep["name"], dep_asset(dep)))
         if "signature" in dep:
