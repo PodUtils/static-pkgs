@@ -1,0 +1,34 @@
+# The static ripgrep of PodUtils: rg, the recursive search tool of the
+# devbox hosts. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, the crate by its
+# SHA-256, and each vendored crate by its SHA-256 in Cargo.lock.
+name = "ripgrep"
+version = "16.0.0"
+summary = "ripgrep (rg), the recursive search tool, fully static with musl"
+licence = "Unlicense OR MIT"
+licence-note = "ripgrep is Unlicense OR MIT. Each crate of the link (the column LICENCE of linked.txt gives the licence of its Cargo.toml) is MIT, Apache-2.0, Unlicense, BSD or Zlib, alone or as alternatives; jemalloc of tikv-jemalloc-sys is BSD-2-Clause. None asks for the source of a static link. The crate and the vendored crates are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/BurntSushi/ripgrep.git"
+ref = "16.0.0"
+commit = "669cb4c755db20b26c3af3d923c042ae224c7496"
+tarball = "https://static.crates.io/crates/ripgrep/ripgrep-16.0.0.crate"
+tarball-sha256 = "bc0622e53bb9c097500ebbd2db7f00e4ec332cd1a2432cad3f127ee21655f41b"
+extra-sources = ["ripgrep-16.0.0-vendor.tar.xz"]
+note = "The crate of crates.io is the source release of upstream (cargo package; upstream signs no file). Its .cargo_vcs_info.json names the commit. The build checks the SHA-256 of the crate, the tag and the commit, and that each file of the commit in the crate has the same bytes, but Cargo.toml and Cargo.lock: cargo package writes them for the crate, and Cargo.toml.orig is Cargo.toml of the commit. The crates of the workspace come from crates.io, pinned by Cargo.lock of the crate. cargo vendor gives ripgrep-16.0.0-vendor.tar.xz."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a, crtbeginS.o and crtendS.o of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
