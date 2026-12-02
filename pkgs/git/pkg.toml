@@ -1,0 +1,71 @@
+# The static git of PodUtils: git with git-remote-https (libcurl and
+# Mbed TLS in the static link), for the devbox hosts. scripts/pkg.py reads
+# this file. Each pin is exact: the image by its digest, the git source by
+# its commit, each tarball by its SHA-256 and, when upstream signs it, by
+# the signature of upstream.
+name = "git"
+version = "2.56.1"
+summary = "git with git-remote-https (libcurl, Mbed TLS, zlib), fully static with musl, relocatable (RUNTIME_PREFIX)"
+licence = "GPL-2.0-only"
+licence-note = "git is GPL-2.0-only; parts of its source are LGPL-2.1-or-later (xdiff, compat/regex) or BSD (reftable, sha1dc), and the tarball of git is their source. zlib (Zlib), Mbed TLS (Apache-2.0 OR GPL-2.0-or-later; git takes it under GPL-2.0-or-later) and curl (curl) come from the pinned sources of [[dep]], and each source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/git/git.git"
+ref = "v2.56.1"
+commit = "03b41523c576f26ad34085378717a0c1b287470f"
+tarball = "https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz"
+tarball-sha256 = "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
+signature = "https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.sign"
+signer = "96E07AF25771955980DAD10020D04E5A713660A7"
+note = "The signer is Junio C Hamano, the maintainer of git (keys/, from pgpkeys.git of kernel.org); a signing subkey of the key signs. The signature signs the uncompressed tar. The build checks the SHA-256 and the signature, the tag, and that each file of the commit has the same bytes in the tarball."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# The libraries of git-remote-http and git-imap-send. The build compiles
+# each from its tarball of upstream, and checks the SHA-256 and, when
+# upstream signs it, the signature (keys/SIGNER.asc).
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib. The release of GitHub has the same bytes as zlib.net, and keeps old versions."
+
+# The TLS library of libcurl. Mbed TLS is Apache-2.0 OR GPL-2.0-or-later:
+# under GPL-2.0-or-later it can be in one static link with git
+# (GPL-2.0-only). OpenSSL 3 is Apache-2.0 only, which the FSF holds is
+# not compatible with GPL-2.0.
+[[dep]]
+name = "mbedtls"
+version = "3.6.8"
+tarball = "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2"
+tarball-sha256 = "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b"
+licence = "Apache-2.0 OR GPL-2.0-or-later"
+note = "3.6 is the LTS series of Mbed TLS. Upstream signs no tarball; the SHA-256 is the one of mbedtls-3.6.8-sha256sum.txt of the release. The tag mbedtls-3.6.8 is the commit 82e69999f91126589a28b70dd75b69fbcabe2711."
+
+[[dep]]
+name = "curl"
+version = "8.23.0"
+tarball = "https://curl.se/download/curl-8.23.0.tar.xz"
+tarball-sha256 = "8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5"
+signature = "https://curl.se/download/curl-8.23.0.tar.xz.asc"
+signer = "27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2"
+licence = "curl"
+note = "The signer is Daniel Stenberg, the maintainer of curl"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
