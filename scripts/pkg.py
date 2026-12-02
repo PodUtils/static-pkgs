@@ -87,8 +87,10 @@ def faults(pkgdir: Path) -> list[str]:
             out.append(f"{where}: {label}{key} = {value!r} has not the form {rule.pattern}")
 
     def signed(table: dict, label: str) -> None:
-        if "signature" in table:
-            need(table, "signature", URL, label)
+        # A signer with no signature: the signature is in a signed tag.
+        if "signature" in table or "signer" in table:
+            if "signature" in table:
+                need(table, "signature", URL, label)
             need(table, "signer", FPR, label)
             signer = str(table.get("signer", ""))
             if FPR.match(signer) and not (pkgdir / "keys" / f"{signer}.asc").is_file():
