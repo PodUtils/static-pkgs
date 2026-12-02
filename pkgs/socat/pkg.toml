@@ -1,0 +1,30 @@
+# The static socat of PodUtils: a relay of bytes between two addresses
+# for the hosts of podinit and pods. scripts/pkg.py reads this file. Each
+# pin is exact: the image by its digest, the git source by its commit.
+name = "socat"
+version = "1.8.1.3"
+summary = "socat, the relay of bytes between two addresses (no OpenSSL, no readline), fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "socat is GPL-2.0-only (COPYING of the source), with a permission to link OpenSSL (COPYING.OpenSSL); this build links no OpenSSL. The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://repo.or.cz/socat.git"
+ref = "tag-1.8.1.3"
+commit = "12c08bf66d709fba17035ce95d85bd218428d9ba"
+note = "repo.or.cz/socat.git is the git repository that the home page of socat (dest-unreach.org/socat) names. Upstream serves its tarball by HTTP only, with no signature, and its HTTPS has no valid certificate: the build uses the git tag at the pinned commit, and makes configure from configure.ac with autoconf. The source asset socat-VERSION.tar.xz is the git archive of the commit."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a, crtbeginS.o and crtendS.o of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
