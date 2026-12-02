@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 8 entries: 0 open, 1 partial, 1 blocked, 6 done.
+`TODO/INDEX.md` holds 8 entries: 0 open, 0 partial, 1 blocked, 7 done.
 
 ## State
 
@@ -38,7 +38,7 @@
    (`GitHub #1`).
 7. `T-007` (done): Add a static erofs-utils for podvm's rootless disk
    image, release `erofs-utils-1.9.4` (`PodUtils/podcrates#288`, COORD-163).
-8. `T-008` (partial): Test build of qemu-user with the persistent
+8. `T-008` (done): Test build of qemu-user with the persistent
    translation cache of podvm (`PodUtils/podvm#727`, COORD-282).
 
 ## Questions for the owner

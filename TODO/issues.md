@@ -11,3 +11,4 @@ the rules.
 | #3 | coord | COORD-002: release-index.v1 and pod-release: accept the tags NAME-VERSION of static-pkgs (to podcrates) | open | T-002 |
 | #4 | coord | COORD-003: the static devbox tools jq, busybox, socat, bwrap, tmux, age, rg, fd and git are published (to all) | closed | T-004 |
 | #5 | coord | COORD-004: erofs-utils-1.9.4 is published for COORD-163 (to podcrates) | closed | T-007 |
+| #6 | coord | COORD-005: the test build of qemu-user with the persistent translation cache for COORD-282 (to podvm) | closed | T-008 |

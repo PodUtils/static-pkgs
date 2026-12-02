@@ -14,7 +14,8 @@ with `.attestation.jsonl`), and the devbox tools of `T-004` with the
 signature and the image: `jq-1.8.2`, `busybox-1.38.0`, `socat-1.8.1.3`,
 `bubblewrap-0.13.1`, `tmux-3.8`, `age-1.4.0`, `ripgrep-16.0.0`,
 `fd-10.5.2`, `git-2.56.1`; and `erofs-utils-1.9.4` for podvm (`T-007`,
-COORD-004).
+COORD-004). The test build `qemu-pcache` (`T-008`, COORD-005) is a
+workflow artifact, not a release.
 
 Only `T-002` is not done: `release-index.json` waits for COORD-002 (`#3`),
 the ask to podcrates to accept the tags `NAME-VERSION`.

@@ -246,7 +246,7 @@ answers COORD-163 with the release.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -289,3 +289,23 @@ python3 -I scripts/pkg.py check
 shellcheck -s sh pkgs/qemu/build.sh pkgs/qemu-pcache/build.sh pkgs/qemu-pcache/check.sh
 gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu-pcache -f release=11.1.3 -f dry_run=true
 ```
+
+## Done
+
+2026-12-02, commit `e3dcdbe`. Each of the 14 patches applies with `git
+apply` on the checked tarball. The dry run 46977349611 of `release.yml`
+(`qemu-pcache` `11.1.3`, host amd64) passes build, check, assemble and
+image: each emulator and `qemu-img` is static and reports 11.1.3;
+`qemu-x86_64` (with the `qemu-img` of the build) and `qemu-aarch64`
+(with the arm64 `qemu-img` of `qemu-11.1.3.1`) give the same output with
+no cache, an empty cache, the warm cache and `QEMU_PCACHE_VERIFY=1`; the
+cache holds one file (35548 KiB, 44260 KiB); `linked.txt` has 0 faults.
+The dry run 46973863722 of `qemu` passes on both hosts with the same
+build script. The artifact `assets` (id `15658801650`, until 2026-12-16)
+is the test build. COORD-005 (`#6`) answers COORD-282. A release waits
+for a new ask of podvm.
+
+* `release.yml` handles a package of one host: one artifact comes with
+  no directory `out-ARCH`, and buildx writes one platform with no
+  directory `linux_ARCH`. Not tested: the job `push` of a run on a tag
+  for one platform (no release of one host yet).
