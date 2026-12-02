@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 6 entries: 0 open, 0 partial, 1 blocked, 5 done.
+`TODO/INDEX.md` holds 7 entries: 0 open, 1 partial, 1 blocked, 5 done.
 
 ## State
 
@@ -36,6 +36,8 @@
 6. `T-004` (done): Add digest-pinned static musl recipes for `tmux`, `ripgrep`,
    `fd`, `jq`, `git`, `age`, `busybox`, `socat`, and `bubblewrap`
    (`GitHub #1`).
+7. `T-007` (partial): Add a static erofs-utils for podvm's rootless disk
+   image, release `erofs-utils-1.9.4` (`PodUtils/podcrates#288`, COORD-163).
 
 ## Questions for the owner
 

@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**6 entries: 0 open, 0 partial, 1 blocked, 5 done.**
+**7 entries: 0 open, 1 partial, 1 blocked, 5 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 0 | 0 | 1 | 3 | 4 |
+| P1 | 0 | 1 | 1 | 3 | 5 |
 | P2 | 0 | 0 | 0 | 2 | 2 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 0 | 0 | 1 | 5 | 6 |
+| **All** | 0 | 1 | 1 | 5 | 7 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -45,3 +45,4 @@ entries.
 | [T-004](pipeline.md) | P2 | L | M2 | feature | done | Add digest-pinned static musl devbox tool recipes for x86_64 and aarch64 (GitHub #1) |
 | [T-005](podvm.md) | P1 | S | M2 | feature | done | Add qemu-user for nine targets and qemu-system for riscv64, loongarch64, ppc64 and s390x to qemu (PodUtils/podvm#718) |
 | [T-006](podvm.md) | P1 | M | M2 | feature | done | Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718) |
+| [T-007](podvm.md) | P1 | S | M2 | feature | partial | Add a static erofs-utils (mkfs.erofs --tar=f) for linux-amd64 and linux-arm64 (PodUtils/podcrates#288) |

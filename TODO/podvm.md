@@ -177,3 +177,50 @@ same as the local build and the dry run), reports `v26.14.0`, and
 `features.mjs` gives `v8 14.6.202.34-node.58`, `simd yes`,
 `memory64 yes`, `jspi yes`. The `features.txt` of both hosts give the
 same lines.
+
+# T-007: Add a static erofs-utils (mkfs.erofs --tar=f) for linux-amd64 and linux-arm64 (PodUtils/podcrates#288)
+
+**Source:** PodUtils/podcrates#288
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** S
+**Status:** partial
+
+## Problem
+
+podcrates asks for a static erofs-utils by COORD-163
+(`PodUtils/podcrates#288`), for the rootless disk image of podvm
+(`PodUtils/podvm#668`; podcrates `T-1391` is blocked on it). podvm needs
+a static `mkfs.erofs` that builds an image from a full tar stream on
+stdin (`--tar=f`) with no privileges. The image keeps numeric owners,
+setuid modes, hard links, symlinks, late directory metadata, and the
+xattrs `system.posix_acl_access`, `security.capability` and `user.*`. The
+archive holds `./bin/mkfs.erofs`, `./bin/fsck.erofs` and
+`./bin/dump.erofs`. erofs-utils publishes source only.
+
+## Premise
+
+* Read on 2026-12-02: `PodUtils/podcrates#288` (author `MEMBER`). The
+  newest tag of erofs-utils is `v1.9.4` (commit
+  `f36cadb5c563995ab3aa8572a60ed6b721b9557d`).
+* Not measured: which xattrs and modes `--tar=f` keeps with no root.
+
+## Approach
+
+1. Add `pkgs/erofs-utils/` (v1.9.4, musl, static, lz4 and zstd as
+   `[[dep]]` from pinned sources, no selinux).
+2. In `check.sh`, build an image from a tar stream with each property,
+   with no root, and check each property with `fsck.erofs` and
+   `dump.erofs`.
+3. Dry run, then release `erofs-utils-1.9.4` from `release.yml`.
+4. Answer by a COORD issue of static-pkgs `(to podcrates)` that names the
+   release.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+shellcheck -s sh pkgs/erofs-utils/build.sh pkgs/erofs-utils/check.sh
+gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=erofs-utils -f release=1.9.4 -f dry_run=true
+```
