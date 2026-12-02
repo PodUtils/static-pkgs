@@ -1,0 +1,160 @@
+#!/bin/sh
+# Build the fully static Node.js in the pinned Alpine container
+# (scripts/build.sh starts it).
+#
+# In: /recipe (this directory, read-only), /scripts (scripts/ of the
+# repository, read-only), the PKG_* values of scripts/pkg.py env,
+# PKG_OUT_OWNER (UID:GID of the files of /out).
+# Out: /out/dist (the assets of this host) and /out/source (the source,
+# the same bytes on each host):
+#   node-vVERSION.tar.xz                the release tarball of upstream
+#   SHASUMS256.txt, SHASUMS256.txt.sig  its SHA-256 and the signature
+# and in /out/dist:
+#   node-RELEASE-linux-ARCH.tar.gz      ./bin/node
+#   node-RELEASE-linux-ARCH.features.txt  the V8 version, and SIMD,
+#                                       memory64 and JSPI of WebAssembly
+#   node-RELEASE-linux-ARCH.linked.txt  each input file of the static link
+#   node-RELEASE-linux-ARCH.components.txt  each package of Alpine
+set -eu
+
+say() { echo "node: $*"; }
+die() { echo "node: $*" >&2; exit 1; }
+
+# Run a command again after a failure of the network: 5 times at most.
+retry() {
+    n=1
+    until "$@"; do
+        [ "$n" -lt 5 ] || die "failed 5 times: $*"
+        sleep $((n * 10))
+        n=$((n + 1))
+    done
+}
+
+: "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}"
+: "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
+: "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}" "${PKG_SOURCE_SUMS:?}"
+: "${PKG_SOURCE_SIGNATURE:?}" "${PKG_SOURCE_SIGNER:?}"
+case $(uname -m) in
+    x86_64) arch=amd64 ;;
+    aarch64) arch=arm64 ;;
+    *) die "no host $(uname -m)" ;;
+esac
+[ "$arch" = "$PKG_ARCH" ] || die "the container runs on $arch, not on $PKG_ARCH"
+
+retry apk update
+retry apk upgrade
+# The build of Node.js (BUILDING.md of the source: python3, a C++20
+# compiler, make), and the tools of this script. Node.js builds its
+# dependencies from deps/ of the tarball; no library of Alpine but musl
+# and the runtime of GCC is in the link.
+retry apk add python3 g++ make linux-headers
+retry apk add binutils curl diffutils file git gpg gpgv gzip tar xz
+
+src=/work/src
+name=$(basename "$PKG_SOURCE_TARBALL")
+tree=$src/${name%.tar.xz}
+sums=$(basename "$PKG_SOURCE_SUMS")
+sig=$(basename "$PKG_SOURCE_SIGNATURE")
+mkdir -p "$src" /work/maps /out/dist /out/source
+
+# The signature of SHASUMS256.txt by the signer, the SHA-256 of the
+# tarball in it, and the SHA-256 of pkg.toml.
+retry curl -qfsSL --max-time 900 -o "/out/source/$name" "$PKG_SOURCE_TARBALL"
+retry curl -qfsSL --max-time 60 -o "/out/source/$sums" "$PKG_SOURCE_SUMS"
+retry curl -qfsSL --max-time 60 -o "/out/source/$sig" "$PKG_SOURCE_SIGNATURE"
+gpg --dearmor < "/recipe/keys/$PKG_SOURCE_SIGNER.asc" > /work/signer.gpg
+gpgv --status-fd 1 --keyring /work/signer.gpg "/out/source/$sig" "/out/source/$sums" > /work/gpgv.status ||
+    die "the signature of $sums does not verify"
+grep -q "^\[GNUPG:\] VALIDSIG $PKG_SOURCE_SIGNER " /work/gpgv.status ||
+    die "the signature of $sums is not by $PKG_SOURCE_SIGNER"
+grep -qx "$PKG_SOURCE_TARBALL_SHA256  $name" "/out/source/$sums" ||
+    die "$sums does not give the SHA-256 $PKG_SOURCE_TARBALL_SHA256 of $name"
+(cd /out/source && echo "$PKG_SOURCE_TARBALL_SHA256  $name" | sha256sum -c - > /dev/null) ||
+    die "$name has another SHA-256 than $PKG_SOURCE_TARBALL_SHA256"
+say "$name: SHA-256 in $sums, signature of $PKG_SOURCE_SIGNER pass"
+tar -xJf "/out/source/$name" -C "$src"
+[ -d "$tree" ] || die "$name has no ${name%.tar.xz}/"
+
+# The tag is the commit, and each file of the commit that is in the
+# tarball has the same bytes. The tarball of upstream leaves out some
+# files of the commit (tests, tools of the repository).
+git init -q /work/git
+git -C /work/git remote add origin "$PKG_SOURCE_REPO"
+retry git -C /work/git fetch -q --depth=1 origin "refs/tags/$PKG_SOURCE_REF:refs/tags/$PKG_SOURCE_REF"
+got=$(git -C /work/git rev-parse "refs/tags/$PKG_SOURCE_REF^{commit}")
+[ "$got" = "$PKG_SOURCE_COMMIT" ] || die "$PKG_SOURCE_REF is the commit $got, not the pin $PKG_SOURCE_COMMIT"
+mkdir -p /work/tree
+git -C /work/git archive "$PKG_SOURCE_COMMIT" | tar -x -C /work/tree
+rc=0
+diff -rq --no-dereference /work/tree "$tree" > /work/tree.diff || rc=$?
+[ "$rc" -le 1 ] || die "diff of the commit and the tarball failed with exit $rc"
+if grep -v '^Only in ' /work/tree.diff; then
+    die "the tarball and the commit $PKG_SOURCE_COMMIT differ (above)"
+fi
+say "$PKG_SOURCE_REF is $PKG_SOURCE_COMMIT; each file of it in $name has the same bytes ($(grep -c "^Only in /work/tree" /work/tree.diff || true) files only in the commit)"
+SOURCE_DATE_EPOCH=$(git -C /work/git log -1 --format=%ct)
+export SOURCE_DATE_EPOCH
+rm -rf /work/git /work/tree
+
+# --fully-static: -static for each link. GNU ld writes the map of each
+# link to /work/maps/OUTPUT.map; the one of node gives linked.txt.
+cd "$tree"
+LDFLAGS=-Wl,-Map=/work/maps/ ./configure --fully-static
+LDFLAGS=-Wl,-Map=/work/maps/ make -j"$(nproc)"
+bin=$tree/out/Release/node
+[ -x "$bin" ] || die "no out/Release/node"
+cd /
+
+suffix=$PKG_RELEASE-linux-$PKG_ARCH
+stage=/work/stage
+mkdir -p "$stage/bin"
+cp "$bin" "$stage/bin/node"
+chmod 0755 "$stage/bin/node"
+strip "$stage/bin/node"
+readelf -lW "$stage/bin/node" | grep -q 'Requesting program interpreter' && die "node asks for a program interpreter"
+readelf -dW "$stage/bin/node" | grep -q '(NEEDED)' && die "node has a NEEDED entry"
+file "$stage/bin/node"
+[ "$("$stage/bin/node" --version)" = "v$PKG_VERSION" ] || die "node does not report v$PKG_VERSION"
+tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
+    --mtime="@$SOURCE_DATE_EPOCH" -C "$stage" -cf - . | gzip -n -9 > "/out/dist/node-$suffix.tar.gz"
+gzip -t "/out/dist/node-$suffix.tar.gz"
+# The V8 version and the features of WebAssembly with no flag.
+"$stage/bin/node" /recipe/features.mjs > "/out/dist/node-$suffix.features.txt" || {
+    cat "/out/dist/node-$suffix.features.txt" >&2
+    die "node fails a feature of WebAssembly"
+}
+cat "/out/dist/node-$suffix.features.txt"
+
+# Each input file of the link of node: its owner (node: the tree of the
+# tarball; apk:NAME: a package of Alpine), its version, its licence and
+# its source asset (scripts/pkg.py linked checks it).
+apk list --installed > /work/apk.list
+python3 -I /scripts/link-inputs.py /work/maps/node.map "$tree/out" > /work/inputs.txt
+{
+    echo "# The input files of the static link of node."
+    echo "# FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE"
+    while read -r f; do
+        case $f in
+            "$tree"/*) printf '%s\tnode\t%s\t-\t%s\n' "$f" "$PKG_VERSION" "$name" ;;
+            *)
+                pv=$(apk info -W "$f" 2> /dev/null | sed -n 's/.* is owned by //p')
+                [ -n "$pv" ] || die "no owner of the input $f of the link"
+                pn=$(echo "$pv" | sed -E 's/-[0-9][^-]*-r[0-9]+$//')
+                lic=$(awk -v p="$pv " 'index($0, p) == 1' /work/apk.list |
+                    sed -n 's/^[^(]*(\(.*\)) \[installed\]$/\1/p')
+                printf '%s\tapk:%s\t%s\t%s\t-\n' "$f" "$pn" "${pv#"$pn"-}" "${lic:-unknown}"
+                ;;
+        esac
+    done < /work/inputs.txt
+} > "/out/dist/node-$suffix.linked.txt"
+grep -q "	node	" "/out/dist/node-$suffix.linked.txt" || die "linked.txt has no file of node"
+
+{
+    echo "# The packages of Alpine in the build of node $PKG_RELEASE on linux-$PKG_ARCH."
+    echo "# Node.js $PKG_SOURCE_REF $PKG_SOURCE_COMMIT. The libraries of the link: node-$suffix.linked.txt."
+    echo "# Each line: package-version arch {origin} (licence) [installed]."
+    sort /work/apk.list
+} > "/out/dist/node-$suffix.components.txt"
+
+[ -z "${PKG_OUT_OWNER:-}" ] || chown -R "$PKG_OUT_OWNER" /out
+ls -l /out/dist /out/source

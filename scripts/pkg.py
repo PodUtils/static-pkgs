@@ -19,8 +19,10 @@ env: the lines KEY=VALUE (a file of `docker run --env-file`, and shell
 words: each value has only safe characters) that scripts/build.sh gives to
 the container: PKG_NAME, PKG_VERSION, PKG_RELEASE, PKG_ARCH, PKG_TARGETS,
 PKG_SOURCE_REPO, PKG_SOURCE_REF, PKG_SOURCE_COMMIT, PKG_SOURCE_TARBALL,
-PKG_SOURCE_TARBALL_SHA256, PKG_SOURCE_SIGNATURE and PKG_SOURCE_SIGNER when
-[source] has them, and for each [[dep]] DEP_NAME_VERSION, DEP_NAME_ASSET
+PKG_SOURCE_TARBALL_SHA256, PKG_SOURCE_SUMS, PKG_SOURCE_SIGNATURE and
+PKG_SOURCE_SIGNER when [source] has them (with sums, the signature signs
+the file of SHA-256 lines at the URL sums, and that file gives the
+SHA-256 of the tarball), and for each [[dep]] DEP_NAME_VERSION, DEP_NAME_ASSET
 (its source asset), and DEP_NAME_REPO, DEP_NAME_REF, DEP_NAME_COMMIT (a git
 dep) or DEP_NAME_TARBALL, DEP_NAME_TARBALL_SHA256 (a tarball dep).
 sources: one line PART<TAB>ASSET for each source asset of a release.
@@ -50,7 +52,7 @@ IMAGE = re.compile(r"^[a-z0-9.-]+(/[a-z0-9._-]+)+:[A-Za-z0-9._-]+@sha256:[0-9a-f
 # The characters of a value that goes into a shell line or an asset name.
 SAFE = re.compile(r"^[A-Za-z0-9._,:/@+-]*$")
 # The optional keys of [source] for a release tarball of upstream.
-SOURCE_EXTRA = ("tarball", "tarball-sha256", "signature", "signer")
+SOURCE_EXTRA = ("tarball", "tarball-sha256", "sums", "signature", "signer")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 FPR = re.compile(r"^[0-9A-F]{40}$")
 URL = re.compile(r"^https://\S+$")
@@ -114,6 +116,10 @@ def faults(pkgdir: Path) -> list[str]:
             need(source, "tarball", re.compile(r"^https://\S+$"), "source.")
             need(source, "tarball-sha256", SHA256, "source.")
         signed(source, "source.")
+        if "sums" in source:
+            need(source, "sums", URL, "source.")
+            if "tarball" not in source or "signature" not in source:
+                out.append(f"{where}: source.sums needs source.tarball and source.signature")
         extra = source.get("extra-sources", [])
         if not isinstance(extra, list) or not all(isinstance(e, str) and NAME_FILE.match(e) for e in extra):
             out.append(f"{where}: source.extra-sources must be a list of file names")
@@ -195,6 +201,8 @@ def sources(p: dict) -> list[tuple[str, str]]:
         out.append((p["name"], basename(source["tarball"])))
     else:
         out.append((p["name"], f"{p['name']}-{p['version']}.tar.xz"))
+    if "sums" in source:
+        out.append((p["name"], basename(source["sums"])))
     if "signature" in source:
         out.append((p["name"], basename(source["signature"])))
     out += [(p["name"], e) for e in source.get("extra-sources", [])]

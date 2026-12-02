@@ -1,0 +1,41 @@
+# The static Node.js of PodUtils: the runtime of the unkernel rung of
+# podvm (Linux on wasm64 with JSPI). scripts/pkg.py reads this file. Each
+# pin is exact: the image by its digest, the git source by its commit, the
+# tarball by its SHA-256 in SHASUMS256.txt, signed by a release key of
+# Node.js.
+name = "node"
+version = "26.14.0"
+summary = "Node.js with V8 14.6 (JSPI, memory64 and SIMD of WebAssembly with no flag), fully static with musl"
+licence = "MIT"
+licence-note = "Node.js is MIT. The dependencies in deps/ of the source (V8, libuv, OpenSSL, ICU, llhttp, nghttp2, c-ares, zlib, brotli, zstd, sqlite and others) have their licences in LICENSE of the source; none asks for the source of a static link. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/nodejs/node.git"
+ref = "v26.14.0"
+commit = "193c052e408b17c35a6c867858c16bcdfe89f5da"
+tarball = "https://nodejs.org/dist/v26.14.0/node-v26.14.0.tar.xz"
+tarball-sha256 = "41986f2c0cca26730f1861865b4f2ef51b15abc16865f564ca20f87010aad622"
+sums = "https://nodejs.org/dist/v26.14.0/SHASUMS256.txt"
+signature = "https://nodejs.org/dist/v26.14.0/SHASUMS256.txt.sig"
+signer = "5BE8A3F6C8A5C01D106C0AD820B1A390B168D356"
+note = "The signer is a releaser of Node.js (README.md of the source). The build checks the signature of SHASUMS256.txt, the SHA-256 of the tarball in it and in this file, the tag, and that each file of the commit that is in the tarball has the same bytes."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libstdc++-dev"
+reason = "libstdc++.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"

@@ -73,7 +73,9 @@ note=$(pkg get "$pkgdir" licence-note 2>/dev/null || true)
     echo "$summary."
     echo
     echo "- Upstream: $(pkg get "$pkgdir" source.repo) $(pkg get "$pkgdir" source.ref), commit \`$(pkg get "$pkgdir" source.commit)\`."
-    if pkg get "$pkgdir" source.tarball > /dev/null 2>&1; then
+    if pkg get "$pkgdir" source.sums > /dev/null 2>&1; then
+        echo "- Release tarball: $(pkg get "$pkgdir" source.tarball), SHA-256 \`$(pkg get "$pkgdir" source.tarball-sha256)\`, in $(pkg get "$pkgdir" source.sums), signed by \`$(pkg get "$pkgdir" source.signer)\`."
+    elif pkg get "$pkgdir" source.tarball > /dev/null 2>&1; then
         echo "- Release tarball: $(pkg get "$pkgdir" source.tarball), SHA-256 \`$(pkg get "$pkgdir" source.tarball-sha256)\`, signed by \`$(pkg get "$pkgdir" source.signer)\`."
     fi
     python3 -I - "$pkgdir/pkg.toml" <<'EOF'

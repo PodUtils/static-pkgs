@@ -72,7 +72,7 @@ gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu -
 **Milestone:** M2
 **Priority:** P1
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -107,6 +107,18 @@ version and which wasm features (JSPI, memory64, SIMD) the binary has.
    no flag. Write the V8 version and the features into an asset
    `node-RELEASE-linux-ARCH.features.txt`.
 4. Release `node-26.14.0` from `release.yml`: a dry run first.
+
+## Decision
+
+* 2026-12-02: Node.js signs `SHASUMS256.txt`, not the tarball.
+  `[source]` of `scripts/pkg.py` takes the key `sums`: the signature signs
+  that file, and the file gives the SHA-256 of the tarball. The release
+  carries `SHASUMS256.txt` and `SHASUMS256.txt.sig` as source assets.
+* 2026-12-02: `pkgs/node/features.mjs` runs three modules of WebAssembly
+  with no flag (SIMD, memory64, JSPI with `WebAssembly.Suspending` and
+  `WebAssembly.promising`). On Node.js 22.23.5 of this host (V8 12.4) it
+  gives `simd yes`, `memory64 yes`, `jspi no`, and a module with a
+  32-bit memory fails the memory64 test.
 
 ## Prove
 
