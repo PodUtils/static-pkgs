@@ -114,11 +114,17 @@ dispatch:
 2. Run `.github/workflows/release.yml` with `dry_run: true` for the target
    package and release version. Verify static checks (`check-static.sh`),
    copyleft link checks (`scripts/pkg.py linked`), and `--version` output.
-3. Publish from `main` with `dry_run: false`. A release tag (`NAME-VERSION`
-   or `NAME-VERSION.N`) never moves and is never deleted.
-4. Per the 2026-12-01 owner ruling (`T-002` and `T-003`), releases transition
-   from `NAME-RELEASE.attestation.jsonl` to `SHA256SUMS.sigstore.json` (a
-   Sigstore bundle of `SHA256SUMS` verified by `pod-release` of
-   `PodUtils/podcrates`), `release-index.json`, and OCI publication on
-   `ghcr.io/podutils/static-pkgs`.
+3. Publish from `main` with `dry_run: false` (the owner, or a session on a
+   ruling of the owner). The run builds again, pushes the tag
+   (`NAME-VERSION` or `NAME-VERSION.N`), and starts `release.yml` on the
+   tag with `assets_run` set to its id. A tag never moves and is never
+   deleted.
+4. Check the run on the tag: `publish` signs `SHA256SUMS`
+   (`SHA256SUMS.sigstore.json`, identity `release.yml@refs/tags/TAG`) and
+   makes the release; `push` pushes
+   `ghcr.io/podutils/static-pkgs:TAG` and writes its digests into the body
+   of the release. When a job of the run on the tag fails, re-run the
+   failed jobs of that run: the tag stays. A new package of ghcr.io can be
+   private: the owner sets it public once. `release-index.json` waits for
+   COORD-002 (`T-002`).
 5. Notify consuming repositories by a COORD issue (`COORD-NNN: subject (to OTHER)`).
