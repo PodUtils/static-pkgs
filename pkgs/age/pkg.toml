@@ -1,0 +1,32 @@
+# The static age of PodUtils: age and age-keygen, the file encryption
+# tool of the devbox hosts. scripts/pkg.py reads this file. Each pin is
+# exact: the image by its digest, the git source by its commit, the source
+# tarball by its SHA-256 and by its Sigsum proof.
+name = "age"
+version = "1.4.0"
+summary = "age and age-keygen, the file encryption tool, fully static (Go, CGO_ENABLED=0)"
+licence = "BSD-3-Clause"
+licence-note = "age is BSD-3-Clause. The Go modules of the link (filippo.io/edwards25519, filippo.io/hpke, filippo.io/nistec, golang.org/x/crypto, golang.org/x/sys, golang.org/x/term) and the Go standard library are BSD-3-Clause; none asks for the source of a static link. The source tarball of upstream holds the vendored source of each module and is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/FiloSottile/age.git"
+ref = "v1.4.0"
+commit = "27282b6f4feedd127d810e21e119d1ca61fcbadb"
+tarball = "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-source.tar.gz"
+tarball-sha256 = "402c8a0881b9fa797334e4d3243ea3435885f64ef313c57fcbba962b7625ff3e"
+extra-sources = ["age-v1.4.0-source.tar.gz.proof"]
+# Upstream signs no tarball with OpenPGP. It logs each release file in the
+# transparency log of Sigsum (SIGSUM.md of the source). The build checks
+# the proof of the tarball with sigsum-verify of sigsum-go, the keys of
+# keys/age-sigsum-key.pub and the policy of upstream.
+proof = "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-source.tar.gz.proof"
+proof-keys = "keys/age-sigsum-key.pub"
+proof-policy = "sigsum-generic-2025-1"
+proof-verifier = "sigsum.org/sigsum-go/cmd/sigsum-verify@v0.13.1"
+note = "The source tarball of upstream is git archive of the commit, with vendor/ (go mod vendor) and cmd/*/version.go and extra/*/version.go (the version string). The build checks its SHA-256 and its Sigsum proof, that each file of the commit has the same bytes in it, and that vendor/ is the output of go mod vendor for go.sum."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
