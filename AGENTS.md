@@ -67,11 +67,10 @@ everything must be statically compiled." (the owner, 2026-11-05)
   requests or wait on upstream. Record each patch with a reproducer and
   re-verify on upstream upgrades.
 * A source file has at most 500 lines.
-* Only `qemu` builds today (issue #1, `T-001`): a second package needs
-  `release.yml` to accept any recipe name dynamically, `scripts/pkg.py`
-  to replace the hardcoded `qemu` owner (`scripts/pkg.py:29`, `:150`,
-  `:236`), and a shared `ld -Map` to `linked.txt` helper extracted from
-  `pkgs/qemu/build.sh`.
+* `release.yml` builds each package of `pkgs/` (`T-001`). The owner of
+  the files of a package in `linked.txt` is the name of the package.
+  `scripts/link-inputs.py` reads the map of GNU ld; the build container
+  has `scripts/` read-only at `/scripts`.
 
 ## 4. Git
 

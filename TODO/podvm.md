@@ -10,7 +10,7 @@ static Node.js with JSPI.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** partial
+**Status:** blocked
 
 ## Problem
 
@@ -57,6 +57,18 @@ podvm pins each asset by its URL and SHA-256.
 4. Release `qemu-11.1.3.1` from `release.yml`: a dry run first, then the
    release.
 
+## Decision
+
+* 2026-12-02: the release is `qemu-11.1.3.1`, a rebuild of QEMU 11.1.3
+  with more targets. `qemu-11.1.3` stays as it is.
+* 2026-12-02: the dry run 46835667231 of `release.yml` at commit
+  `8a02425` passes on both hosts (build and check: 20 minutes on amd64,
+  12 minutes on arm64) and in assemble. On each host: each of the 16
+  binaries passes `check-static.sh` and reports 11.1.3; the 6 system
+  emulators boot their firmware (also `q35` with `qboot.rom`) until the
+  time limit; the user-mode emulator of the host runs the static
+  `qemu-img`; `linked.txt` has 0 faults.
+
 ## Prove
 
 ```sh
@@ -64,6 +76,14 @@ python3 -I scripts/pkg.py check
 shellcheck -s sh pkgs/qemu/build.sh pkgs/qemu/check.sh
 gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu -f release=11.1.3.1 -f dry_run=true
 ```
+
+## Blocker
+
+The owner must act (Q1 in `TODO/PROGRESS.md`). The permission check of
+the session of 2026-12-02 refused the dispatch of `release.yml` with
+`dry_run: false`: a published release is public and never changes. The
+release `qemu-11.1.3.1` starts when the owner runs the publish, or
+allows a session to run it.
 
 # T-006: Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718)
 

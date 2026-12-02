@@ -8,24 +8,24 @@ static musl package recipe entries for `static-pkgs` (`GitHub #1`).
 **Milestone:** M0
 **Priority:** P1
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
 Three parts of the build and release pipeline hardcode `qemu`, preventing
 any second package recipe from building:
 
-* `.github/workflows/release.yml:29` limits `inputs.package` to
+* `.github/workflows/release.yml:27` limits `inputs.package` to
   `options: [qemu]`.
-* `scripts/pkg.py:29`, `scripts/pkg.py:150`, and `scripts/pkg.py:236`
+* `scripts/pkg.py:31`, `scripts/pkg.py:156`, and `scripts/pkg.py:245`
   hardcode owner `qemu` instead of using the package's own `p["name"]`.
 * `pkgs/qemu/build.sh` embeds the GNU `ld -Map` to `linked.txt` generator
   locally instead of calling a shared script under `scripts/`.
 
 ## Premise
 
-* Read: `GitHub #1`, `scripts/pkg.py:29`, `scripts/pkg.py:150`,
-  `scripts/pkg.py:236`, `.github/workflows/release.yml`, and
+* Read: `GitHub #1`, `scripts/pkg.py:31`, `scripts/pkg.py:156`,
+  `scripts/pkg.py:245`, `.github/workflows/release.yml`, and
   `pkgs/qemu/build.sh`.
 * `scripts/build.sh` and `scripts/assemble.sh` already accept arbitrary
   package names.
@@ -55,8 +55,6 @@ any second package recipe from building:
   the map of GNU ld; `scripts/build.sh` mounts `scripts/` read-only at
   `/scripts` in the container. Both workflows pin `PodUtils/podcrates`
   `v0.86.0`; `check-static.sh` has the same SHA-256 as at `v0.79.0`.
-* Open: the proof of the helper in the container (the dry run of
-  `T-005`).
 
 ## Prove
 
@@ -65,6 +63,15 @@ python3 -I scripts/pkg.py check
 for f in $(git ls-files '*.sh'); do sh -n "$f"; done
 shellcheck -s sh $(git ls-files '*.sh')
 ```
+
+## Done
+
+2026-12-02, commit `8a02425`. The commands of Prove pass, with
+`python3 -I scripts/pkg_test.py` (7 cases, 0 faults; 5 faults on the
+`scripts/pkg.py` of the commit before). The dry run 46835667231 of
+`release.yml` (`qemu` `11.1.3.1`) ran `scripts/link-inputs.py` in the
+container on both hosts, and `scripts/pkg.py linked` gave 0 faults on
+each `linked.txt`.
 
 # T-002: Switch release attestation to SHA256SUMS.sigstore.json and emit release-index.json (GitHub #1)
 
