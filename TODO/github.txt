@@ -3,3 +3,4 @@
 2 issue closed
 3 issue open
 4 issue closed
+5 issue closed

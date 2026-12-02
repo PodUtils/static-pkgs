@@ -185,7 +185,7 @@ same lines.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -224,3 +224,17 @@ python3 -I scripts/pkg.py check
 shellcheck -s sh pkgs/erofs-utils/build.sh pkgs/erofs-utils/check.sh
 gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=erofs-utils -f release=1.9.4 -f dry_run=true
 ```
+
+## Done
+
+2026-12-02, commit `ceb178d`. The dry run 46966892090 of `release.yml`
+passes on both hosts: the three binaries are static and report 1.9.4; as
+uid 65534 the check builds images (no compression, lz4hc, zstd) from a
+PAX tar stream with `--tar=f IMG /dev/stdin`, and `fsck.erofs`,
+`dump.erofs`, `fsck.erofs --extract` and an inode reader of the on-disk
+form find each property (owners, setuid mode, hard link, symbolic link,
+late directory metadata, the three xattrs); `linked.txt` has 0 faults.
+The run 46967684272 on the tag published `erofs-utils-1.9.4`; on a
+download, sigstore-python gives `OK: SHA256SUMS`, and the image runs
+`mkfs.erofs` 1.9.4 with lz4, lz4hc, deflate and zstd. COORD-004 (`#5`)
+answers COORD-163 with the release.

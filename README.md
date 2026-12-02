@@ -17,7 +17,7 @@ Release gives the last published release.
 | [age](pkgs/age/README.md) | `age-1.4.0` | `bin/age`, `bin/age-keygen` | BSD-3-Clause (0BSD) |
 | [bubblewrap](pkgs/bubblewrap/README.md) | `bubblewrap-0.13.1` | `bin/bwrap` | LGPL-2.0-or-later (0BSD) |
 | [busybox](pkgs/busybox/README.md) | `busybox-1.38.0` | `bin/busybox` | GPL-2.0-only (0BSD) |
-| [erofs-utils](pkgs/erofs-utils/README.md) | none (1.9.4) | `bin/mkfs.erofs`, `bin/fsck.erofs`, `bin/dump.erofs` (lz4, zstd) | GPL-2.0-or-later (0BSD) |
+| [erofs-utils](pkgs/erofs-utils/README.md) | `erofs-utils-1.9.4` | `bin/mkfs.erofs`, `bin/fsck.erofs`, `bin/dump.erofs` (lz4, zstd) | GPL-2.0-or-later (0BSD) |
 | [fd](pkgs/fd/README.md) | `fd-10.5.2` | `bin/fd` | MIT OR Apache-2.0 (0BSD) |
 | [git](pkgs/git/README.md) | `git-2.56.1` | `bin/git`, `libexec/git-core` (with `git-remote-https`, Mbed TLS) | GPL-2.0-only (0BSD) |
 | [jq](pkgs/jq/README.md) | `jq-1.8.2` | `bin/jq` | MIT (0BSD) |
