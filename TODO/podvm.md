@@ -139,6 +139,13 @@ version and which wasm features (JSPI, memory64, SIMD) the binary has.
   `WebAssembly.promising`). On Node.js 22.23.5 of this host (V8 12.4) it
   gives `simd yes`, `memory64 yes`, `jspi no`, and a module with a
   32-bit memory fails the memory64 test.
+* 2026-12-02: the local build of `node-26.14.0` for `linux-amd64`
+  (`scripts/build.sh`, Docker) and its `check.sh` pass. `node` is
+  static-pie, passes `check-static.sh`, and reports `v26.14.0`.
+  `features.txt` gives `v8 14.6.202.34-node.58`, `simd yes`,
+  `memory64 yes`, `jspi yes` with no flag. `linked.txt` has 38 files of
+  the tarball, 8 of musl and 5 of the runtime of GCC (the
+  `[[exception]]` entries), and 0 faults.
 
 ## Prove
 
