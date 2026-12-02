@@ -18,9 +18,9 @@ For the host `amd64` and the release RELEASE (`11.1.3`):
 | `qemu-pcache-RELEASE-linux-amd64.linked.txt` | each input file of the static link |
 | `qemu-pcache-RELEASE-linux-amd64.components.txt` | each package of Alpine in the build |
 
-The source: the assets of `pkgs/qemu` (the tarball of upstream and its
-signature, the subprojects, glib, libslirp, libaio) and each patch of
-`patches/`.
+The source: the tarball of upstream and its signature, glib, libslirp,
+libaio (as in `pkgs/qemu`), and each patch of `patches/`. configure
+fetches no subproject for user-mode targets.
 
 ## Build
 
