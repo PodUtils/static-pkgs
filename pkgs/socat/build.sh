@@ -93,7 +93,7 @@ cd "$src/openssl-$DEP_OPENSSL_VERSION"
 ./Configure "$target" no-shared no-tests no-docs no-module --prefix="$ossl" --libdir=lib --openssldir=/etc/ssl
 make -j"$(nproc)" build_libs
 make install_dev
-[ -f "$ossl/lib/libssl.a" ] && [ -f "$ossl/lib/libcrypto.a" ] || die "no static libssl.a and libcrypto.a"
+for f in libssl.a libcrypto.a; do [ -f "$ossl/lib/$f" ] || die "no static $f"; done
 say "OpenSSL $DEP_OPENSSL_VERSION ($target): static libssl.a and libcrypto.a"
 
 # The patches of pkg.toml (PKG_PATCHES), in order; each is a source asset.
