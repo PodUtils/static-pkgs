@@ -44,7 +44,7 @@
    x86 for TCG (`PodUtils/podvm#726`, COORD-281).
 10. `T-015` (partial): Survey the sibling projects (a worker).
 11. `T-010` (partial): Bare binary assets `BIN-ARCH-Linux-SET`.
-12. `T-011`: The catalog of the tools, checked for drift.
+12. `T-011` (done): The catalog of the tools, checked for drift.
 13. `T-016` (partial): The tools of the list of the owner (a worker).
 14. `T-012`: Mirror an official static release.
 15. `T-013`: A shared build cache.

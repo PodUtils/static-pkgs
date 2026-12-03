@@ -1,0 +1,699 @@
+# The catalog of the tools of static-pkgs (the owner, 2026-12-03,
+# "Catalog"). scripts/catalog.py checks it against pkgs/, the table of
+# README.md and the releases. Each [[tool]]: name, state, package,
+# release, strategy, upstream, asked-by, notes (scripts/catalog.py).
+
+[[tool]]
+name = "qemu"
+state = "published"
+package = "qemu"
+release = "qemu-11.1.3.1"
+strategy = "source"
+upstream = "https://www.qemu.org"
+asked-by = "podvm (COORD-277)"
+
+[[tool]]
+name = "node"
+state = "published"
+package = "node"
+release = "node-26.14.0"
+strategy = "source"
+upstream = "https://nodejs.org"
+asked-by = "podvm (COORD-277)"
+
+[[tool]]
+name = "jq"
+state = "published"
+package = "jq"
+release = "jq-1.8.2"
+strategy = "source"
+upstream = "https://github.com/jqlang/jq"
+asked-by = "issue #1"
+
+[[tool]]
+name = "busybox"
+state = "published"
+package = "busybox"
+release = "busybox-1.38.0"
+strategy = "source"
+upstream = "https://busybox.net"
+asked-by = "issue #1"
+
+[[tool]]
+name = "socat"
+state = "published"
+package = "socat"
+release = "socat-1.8.1.3"
+strategy = "source"
+upstream = "https://www.dest-unreach.org/socat/"
+asked-by = "issue #1"
+
+[[tool]]
+name = "bwrap"
+state = "published"
+package = "bubblewrap"
+release = "bubblewrap-0.13.1"
+strategy = "source"
+upstream = "https://github.com/containers/bubblewrap"
+asked-by = "issue #1, owner"
+
+[[tool]]
+name = "tmux"
+state = "published"
+package = "tmux"
+release = "tmux-3.8"
+strategy = "source"
+upstream = "https://github.com/tmux/tmux"
+asked-by = "issue #1"
+
+[[tool]]
+name = "age"
+state = "published"
+package = "age"
+release = "age-1.4.0"
+strategy = "source"
+upstream = "https://github.com/FiloSottile/age"
+asked-by = "issue #1"
+
+[[tool]]
+name = "ripgrep"
+state = "published"
+package = "ripgrep"
+release = "ripgrep-16.0.0"
+strategy = "source"
+upstream = "https://github.com/BurntSushi/ripgrep"
+asked-by = "issue #1"
+
+[[tool]]
+name = "fd"
+state = "published"
+package = "fd"
+release = "fd-10.5.2"
+strategy = "source"
+upstream = "https://github.com/sharkdp/fd"
+asked-by = "issue #1"
+
+[[tool]]
+name = "git"
+state = "published"
+package = "git"
+release = "git-2.56.1"
+strategy = "source"
+upstream = "https://git-scm.com"
+asked-by = "issue #1"
+
+[[tool]]
+name = "erofs-utils"
+state = "published"
+package = "erofs-utils"
+release = "erofs-utils-1.9.4"
+strategy = "source"
+upstream = "https://github.com/erofs/erofs-utils"
+asked-by = "podcrates (COORD-163)"
+
+[[tool]]
+name = "qemu-user with a translation cache"
+state = "test-build"
+package = "qemu-pcache"
+strategy = "source"
+upstream = "https://www.qemu.org"
+asked-by = "podvm (COORD-282)"
+notes = "A workflow artifact, not a release: podvm measures it first."
+
+[[tool]]
+name = "qemu-system-x86_64 with TCG PCID"
+state = "test-build"
+package = "qemu-pcid"
+strategy = "source"
+upstream = "https://www.qemu.org"
+asked-by = "podvm (COORD-281)"
+notes = "A workflow artifact, not a release: podvm measures it first."
+
+[[tool]]
+name = "vnstat"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/vergoh/vnstat"
+asked-by = "owner"
+
+[[tool]]
+name = "zip"
+state = "wanted"
+strategy = "source"
+upstream = "https://infozip.sourceforge.net"
+asked-by = "owner"
+
+[[tool]]
+name = "tar"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/tar/"
+asked-by = "owner"
+
+[[tool]]
+name = "bsdtar"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/libarchive/libarchive"
+asked-by = "owner"
+
+[[tool]]
+name = "xz"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/tukaani-project/xz"
+asked-by = "owner"
+
+[[tool]]
+name = "bash"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/bash/"
+asked-by = "owner"
+
+[[tool]]
+name = "curl"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/curl/curl"
+asked-by = "owner"
+
+[[tool]]
+name = "wget"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/wget/"
+asked-by = "owner"
+
+[[tool]]
+name = "7z"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/ip7z/7zip"
+asked-by = "owner"
+
+[[tool]]
+name = "util-linux"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/util-linux/util-linux"
+asked-by = "owner"
+
+[[tool]]
+name = "coreutils"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/coreutils/"
+asked-by = "owner"
+
+[[tool]]
+name = "net-tools"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/ecki/net-tools"
+asked-by = "owner"
+
+[[tool]]
+name = "gawk"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/gawk/"
+asked-by = "owner"
+
+[[tool]]
+name = "grep"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/grep/"
+asked-by = "owner"
+
+[[tool]]
+name = "openssl"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/openssl/openssl"
+asked-by = "owner"
+
+[[tool]]
+name = "libcap"
+state = "wanted"
+strategy = "source"
+upstream = "https://git.kernel.org/pub/scm/libs/libcap/libcap.git"
+asked-by = "owner"
+
+[[tool]]
+name = "libcap-ng"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/stevegrubb/libcap-ng"
+asked-by = "owner"
+
+[[tool]]
+name = "e2fsprogs"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/tytso/e2fsprogs"
+asked-by = "owner"
+
+[[tool]]
+name = "shadow"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/shadow-maint/shadow"
+asked-by = "owner"
+
+[[tool]]
+name = "iputils"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/iputils/iputils"
+asked-by = "owner"
+
+[[tool]]
+name = "moreutils"
+state = "wanted"
+strategy = "source"
+upstream = "https://joeyh.name/code/moreutils/"
+asked-by = "owner"
+
+[[tool]]
+name = "cron"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/cronie-crond/cronie"
+asked-by = "owner"
+
+[[tool]]
+name = "dateutils"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/hroptatyr/dateutils"
+asked-by = "owner"
+
+[[tool]]
+name = "dash"
+state = "wanted"
+strategy = "source"
+upstream = "https://git.kernel.org/pub/scm/utils/dash/dash.git"
+asked-by = "owner"
+
+[[tool]]
+name = "sudo"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/sudo-project/sudo"
+asked-by = "owner"
+
+[[tool]]
+name = "kmod"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/kmod-project/kmod"
+asked-by = "owner"
+
+[[tool]]
+name = "execline"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/skarnet/execline"
+asked-by = "owner"
+
+[[tool]]
+name = "dbus"
+state = "wanted"
+strategy = "source"
+upstream = "https://gitlab.freedesktop.org/dbus/dbus"
+asked-by = "owner"
+
+[[tool]]
+name = "iproute2"
+state = "wanted"
+strategy = "source"
+upstream = "https://git.kernel.org/pub/scm/network/iproute2/iproute2.git"
+asked-by = "owner"
+
+[[tool]]
+name = "diffutils"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/diffutils/"
+asked-by = "owner"
+
+[[tool]]
+name = "dos2unix"
+state = "wanted"
+strategy = "source"
+upstream = "https://waterlan.home.xs4all.nl/dos2unix.html"
+asked-by = "owner"
+
+[[tool]]
+name = "doas"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/Duncaen/OpenDoas"
+asked-by = "owner"
+
+[[tool]]
+name = "dropbear"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/mkj/dropbear"
+asked-by = "owner"
+
+[[tool]]
+name = "openssh"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/openssh/openssh-portable"
+asked-by = "owner"
+
+[[tool]]
+name = "fuse-exfat"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/relan/exfat"
+asked-by = "owner"
+
+[[tool]]
+name = "exfatprogs"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/exfatprogs/exfatprogs"
+asked-by = "owner"
+
+[[tool]]
+name = "dwarfs"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/mhx/dwarfs"
+asked-by = "owner"
+
+[[tool]]
+name = "gettext"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/gettext/"
+asked-by = "owner"
+
+[[tool]]
+name = "fakeroot"
+state = "wanted"
+strategy = "source"
+upstream = "https://salsa.debian.org/clint/fakeroot"
+asked-by = "owner"
+
+[[tool]]
+name = "findutils"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/findutils/"
+asked-by = "owner"
+
+[[tool]]
+name = "procps"
+state = "wanted"
+strategy = "source"
+upstream = "https://gitlab.com/procps-ng/procps"
+asked-by = "owner"
+
+[[tool]]
+name = "fuse"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/libfuse/libfuse"
+asked-by = "owner"
+
+[[tool]]
+name = "fuse3"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/libfuse/libfuse"
+asked-by = "owner"
+
+[[tool]]
+name = "inotify-tools"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/inotify-tools/inotify-tools"
+asked-by = "owner"
+
+[[tool]]
+name = "fuse-overlayfs"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/containers/fuse-overlayfs"
+asked-by = "owner"
+
+[[tool]]
+name = "gdb"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.sourceware.org/gdb/"
+asked-by = "owner"
+
+[[tool]]
+name = "strace"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/strace/strace"
+asked-by = "owner"
+
+[[tool]]
+name = "gzip"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/gzip/"
+asked-by = "owner"
+
+[[tool]]
+name = "cryptsetup"
+state = "wanted"
+strategy = "source"
+upstream = "https://gitlab.com/cryptsetup/cryptsetup"
+asked-by = "owner"
+
+[[tool]]
+name = "iperf3"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/esnet/iperf"
+asked-by = "owner"
+
+[[tool]]
+name = "less"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/gwsw/less"
+asked-by = "owner"
+
+[[tool]]
+name = "tree"
+state = "wanted"
+strategy = "source"
+upstream = "https://gitlab.com/OldManProgrammer/unix-tree"
+asked-by = "owner"
+
+[[tool]]
+name = "psmisc"
+state = "wanted"
+strategy = "source"
+upstream = "https://gitlab.com/psmisc/psmisc"
+asked-by = "owner"
+
+[[tool]]
+name = "squashfs-tools"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/plougher/squashfs-tools"
+asked-by = "owner"
+
+[[tool]]
+name = "netcat"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/openbsd/src"
+asked-by = "owner"
+
+[[tool]]
+name = "binutils"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/binutils/"
+asked-by = "owner"
+
+[[tool]]
+name = "patchelf"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/NixOS/patchelf"
+asked-by = "owner"
+
+[[tool]]
+name = "pkgconf"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/pkgconf/pkgconf"
+asked-by = "owner"
+
+[[tool]]
+name = "proot"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/proot-me/proot"
+asked-by = "owner"
+
+[[tool]]
+name = "chroot"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/coreutils/"
+asked-by = "owner"
+
+[[tool]]
+name = "rlwrap"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/hanslub42/rlwrap"
+asked-by = "owner"
+
+[[tool]]
+name = "rsync"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/RsyncProject/rsync"
+asked-by = "owner"
+
+[[tool]]
+name = "rclone"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/rclone/rclone"
+asked-by = "owner"
+
+[[tool]]
+name = "sed"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/sed/"
+asked-by = "owner"
+
+[[tool]]
+name = "slirp4netns"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/rootless-containers/slirp4netns"
+asked-by = "owner"
+
+[[tool]]
+name = "sshpass"
+state = "wanted"
+strategy = "source"
+upstream = "https://sourceforge.net/projects/sshpass/"
+asked-by = "owner"
+
+[[tool]]
+name = "sqlite"
+state = "wanted"
+strategy = "source"
+upstream = "https://sqlite.org"
+asked-by = "owner"
+
+[[tool]]
+name = "squashfs-tools-ng"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/AgentD/squashfs-tools-ng"
+asked-by = "owner"
+
+[[tool]]
+name = "openvpn"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/OpenVPN/openvpn"
+asked-by = "owner"
+
+[[tool]]
+name = "wireguard-tools"
+state = "wanted"
+strategy = "source"
+upstream = "https://git.zx2c4.com/wireguard-tools"
+asked-by = "owner"
+
+[[tool]]
+name = "tailscale"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/tailscale/tailscale"
+asked-by = "owner"
+
+[[tool]]
+name = "tailcat"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/search?q=tailcat"
+asked-by = "owner"
+notes = "Upstream not found yet."
+
+[[tool]]
+name = "colorized logs"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/garabik/grc"
+asked-by = "owner"
+notes = "A log colorizer: grc or ccze (the worker chooses)."
+
+[[tool]]
+name = "zstd"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/facebook/zstd"
+asked-by = "owner"
+
+[[tool]]
+name = "nano"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.nano-editor.org"
+asked-by = "owner"
+
+[[tool]]
+name = "vim"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/vim/vim"
+asked-by = "owner"
+
+[[tool]]
+name = "which"
+state = "wanted"
+strategy = "source"
+upstream = "https://savannah.gnu.org/projects/which/"
+asked-by = "owner"
+
+[[tool]]
+name = "xclip"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/astrand/xclip"
+asked-by = "owner"
+
+[[tool]]
+name = "xdotool"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/jordansissel/xdotool"
+asked-by = "owner"
+
+[[tool]]
+name = "byacc"
+state = "wanted"
+strategy = "source"
+upstream = "https://invisible-island.net/byacc/"
+asked-by = "owner"
+
+[[tool]]
+name = "incus"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/lxc/incus"
+asked-by = "owner"

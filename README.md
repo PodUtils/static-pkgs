@@ -9,23 +9,112 @@ ghcr.io.
 
 ## Packages
 
-Each package builds for `linux-amd64` and `linux-arm64`. The column
-Release gives the last published release.
+`catalog/tools.toml` tracks each tool: published, test build, recipe,
+wanted or blocked, with its package, its source and its last release.
+`scripts/catalog.py render` writes this table, and `scripts/catalog.py
+check` (in `lint.yml`) fails when the table, `pkgs/` or the releases
+drift from the catalog. Each package builds for `linux-amd64` and
+`linux-arm64` unless its `pkg.toml` says otherwise.
 
-| Package | Release | Contents | Licence (recipe) |
-| --- | --- | --- | --- |
-| [age](pkgs/age/README.md) | `age-1.4.0` | `bin/age`, `bin/age-keygen` | BSD-3-Clause (0BSD) |
-| [bubblewrap](pkgs/bubblewrap/README.md) | `bubblewrap-0.13.1` | `bin/bwrap` | LGPL-2.0-or-later (0BSD) |
-| [busybox](pkgs/busybox/README.md) | `busybox-1.38.0` | `bin/busybox` | GPL-2.0-only (0BSD) |
-| [erofs-utils](pkgs/erofs-utils/README.md) | `erofs-utils-1.9.4` | `bin/mkfs.erofs`, `bin/fsck.erofs`, `bin/dump.erofs` (lz4, zstd) | GPL-2.0-or-later (0BSD) |
-| [fd](pkgs/fd/README.md) | `fd-10.5.2` | `bin/fd` | MIT OR Apache-2.0 (0BSD) |
-| [git](pkgs/git/README.md) | `git-2.56.1` | `bin/git`, `libexec/git-core` (with `git-remote-https`, Mbed TLS) | GPL-2.0-only (0BSD) |
-| [jq](pkgs/jq/README.md) | `jq-1.8.2` | `bin/jq` | MIT (0BSD) |
-| [node](pkgs/node/README.md) | `node-26.14.0` | `bin/node` (V8 14.6: JSPI, memory64, SIMD) | MIT (0BSD) |
-| [qemu](pkgs/qemu/README.md) | `qemu-11.1.3.1` | `qemu-system-GUEST` (6 guests), `qemu-TARGET` (9 user-mode targets), `qemu-img`, `share/qemu` | GPL-2.0-only (MIT) |
-| [ripgrep](pkgs/ripgrep/README.md) | `ripgrep-16.0.0` | `bin/rg` | Unlicense OR MIT (0BSD) |
-| [socat](pkgs/socat/README.md) | `socat-1.8.1.3` | `bin/socat` | GPL-2.0-only (0BSD) |
-| [tmux](pkgs/tmux/README.md) | `tmux-3.8` | `bin/tmux` | ISC (0BSD) |
+<!-- catalog:start -->
+| Tool | State | Package | Release | Strategy | Asked by |
+| --- | --- | --- | --- | --- | --- |
+| age | published | [age](pkgs/age/README.md) | [`age-1.4.0`](https://github.com/PodUtils/static-pkgs/releases/tag/age-1.4.0) | source | issue #1 |
+| busybox | published | [busybox](pkgs/busybox/README.md) | [`busybox-1.38.0`](https://github.com/PodUtils/static-pkgs/releases/tag/busybox-1.38.0) | source | issue #1 |
+| bwrap | published | [bubblewrap](pkgs/bubblewrap/README.md) | [`bubblewrap-0.13.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bubblewrap-0.13.1) | source | issue #1, owner |
+| erofs-utils | published | [erofs-utils](pkgs/erofs-utils/README.md) | [`erofs-utils-1.9.4`](https://github.com/PodUtils/static-pkgs/releases/tag/erofs-utils-1.9.4) | source | podcrates (COORD-163) |
+| fd | published | [fd](pkgs/fd/README.md) | [`fd-10.5.2`](https://github.com/PodUtils/static-pkgs/releases/tag/fd-10.5.2) | source | issue #1 |
+| git | published | [git](pkgs/git/README.md) | [`git-2.56.1`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1) | source | issue #1 |
+| jq | published | [jq](pkgs/jq/README.md) | [`jq-1.8.2`](https://github.com/PodUtils/static-pkgs/releases/tag/jq-1.8.2) | source | issue #1 |
+| node | published | [node](pkgs/node/README.md) | [`node-26.14.0`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0) | source | podvm (COORD-277) |
+| qemu | published | [qemu](pkgs/qemu/README.md) | [`qemu-11.1.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/qemu-11.1.3.1) | source | podvm (COORD-277) |
+| ripgrep | published | [ripgrep](pkgs/ripgrep/README.md) | [`ripgrep-16.0.0`](https://github.com/PodUtils/static-pkgs/releases/tag/ripgrep-16.0.0) | source | issue #1 |
+| socat | published | [socat](pkgs/socat/README.md) | [`socat-1.8.1.3`](https://github.com/PodUtils/static-pkgs/releases/tag/socat-1.8.1.3) | source | issue #1 |
+| tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8) | source | issue #1 |
+| qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
+| qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
+| 7z | wanted | - | - | source | owner |
+| bash | wanted | - | - | source | owner |
+| binutils | wanted | - | - | source | owner |
+| bsdtar | wanted | - | - | source | owner |
+| byacc | wanted | - | - | source | owner |
+| chroot | wanted | - | - | source | owner |
+| colorized logs | wanted | - | - | source | owner |
+| coreutils | wanted | - | - | source | owner |
+| cron | wanted | - | - | source | owner |
+| cryptsetup | wanted | - | - | source | owner |
+| curl | wanted | - | - | source | owner |
+| dash | wanted | - | - | source | owner |
+| dateutils | wanted | - | - | source | owner |
+| dbus | wanted | - | - | source | owner |
+| diffutils | wanted | - | - | source | owner |
+| doas | wanted | - | - | source | owner |
+| dos2unix | wanted | - | - | source | owner |
+| dropbear | wanted | - | - | source | owner |
+| dwarfs | wanted | - | - | source | owner |
+| e2fsprogs | wanted | - | - | source | owner |
+| execline | wanted | - | - | source | owner |
+| exfatprogs | wanted | - | - | source | owner |
+| fakeroot | wanted | - | - | source | owner |
+| findutils | wanted | - | - | source | owner |
+| fuse | wanted | - | - | source | owner |
+| fuse-exfat | wanted | - | - | source | owner |
+| fuse-overlayfs | wanted | - | - | source | owner |
+| fuse3 | wanted | - | - | source | owner |
+| gawk | wanted | - | - | source | owner |
+| gdb | wanted | - | - | source | owner |
+| gettext | wanted | - | - | source | owner |
+| grep | wanted | - | - | source | owner |
+| gzip | wanted | - | - | source | owner |
+| incus | wanted | - | - | mirror | owner |
+| inotify-tools | wanted | - | - | source | owner |
+| iperf3 | wanted | - | - | source | owner |
+| iproute2 | wanted | - | - | source | owner |
+| iputils | wanted | - | - | source | owner |
+| kmod | wanted | - | - | source | owner |
+| less | wanted | - | - | source | owner |
+| libcap | wanted | - | - | source | owner |
+| libcap-ng | wanted | - | - | source | owner |
+| moreutils | wanted | - | - | source | owner |
+| nano | wanted | - | - | source | owner |
+| net-tools | wanted | - | - | source | owner |
+| netcat | wanted | - | - | source | owner |
+| openssh | wanted | - | - | source | owner |
+| openssl | wanted | - | - | source | owner |
+| openvpn | wanted | - | - | source | owner |
+| patchelf | wanted | - | - | source | owner |
+| pkgconf | wanted | - | - | source | owner |
+| procps | wanted | - | - | source | owner |
+| proot | wanted | - | - | source | owner |
+| psmisc | wanted | - | - | source | owner |
+| rclone | wanted | - | - | mirror | owner |
+| rlwrap | wanted | - | - | source | owner |
+| rsync | wanted | - | - | source | owner |
+| sed | wanted | - | - | source | owner |
+| shadow | wanted | - | - | source | owner |
+| slirp4netns | wanted | - | - | source | owner |
+| sqlite | wanted | - | - | source | owner |
+| squashfs-tools | wanted | - | - | source | owner |
+| squashfs-tools-ng | wanted | - | - | source | owner |
+| sshpass | wanted | - | - | source | owner |
+| strace | wanted | - | - | source | owner |
+| sudo | wanted | - | - | source | owner |
+| tailcat | wanted | - | - | source | owner |
+| tailscale | wanted | - | - | mirror | owner |
+| tar | wanted | - | - | source | owner |
+| tree | wanted | - | - | source | owner |
+| util-linux | wanted | - | - | source | owner |
+| vim | wanted | - | - | source | owner |
+| vnstat | wanted | - | - | source | owner |
+| wget | wanted | - | - | source | owner |
+| which | wanted | - | - | source | owner |
+| wireguard-tools | wanted | - | - | source | owner |
+| xclip | wanted | - | - | source | owner |
+| xdotool | wanted | - | - | source | owner |
+| xz | wanted | - | - | source | owner |
+| zip | wanted | - | - | source | owner |
+| zstd | wanted | - | - | source | owner |
+<!-- catalog:end -->
 
 ## Releases
 

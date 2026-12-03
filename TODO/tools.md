@@ -49,7 +49,7 @@ python3 -I scripts/pkg.py check
 **Milestone:** M2
 **Priority:** P1
 **Effort:** M
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -70,6 +70,15 @@ The owner (2026-12-03, "Catalog") asks for a programmable metadata file that tra
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-03. `catalog/tools.toml` holds 95 tools: 12 published, 2 test
+builds, 81 wanted. `scripts/catalog.py check --releases` gives 0 faults
+against `pkgs/`, the table of `README.md` (between the markers) and the
+releases of GitHub; `--self-test` gives 9 cases, 0 faults. `lint.yml`
+runs both on each push. `docs/maintenance.md` (a release, step 5) sets a
+tool to published.
 
 # T-012: Mirror an official static release of upstream
 

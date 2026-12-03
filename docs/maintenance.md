@@ -127,4 +127,7 @@ dispatch:
    failed jobs of that run: the tag stays. A new package of ghcr.io can be
    private: the owner sets it public once. `release-index.json` waits for
    COORD-002 (`T-002`).
-5. Notify consuming repositories by a COORD issue (`COORD-NNN: subject (to OTHER)`).
+5. Set the tool to `state = "published"` with its `release` in
+   `catalog/tools.toml`, run `python3 -I scripts/catalog.py render`, and
+   push with the record.
+6. Notify consuming repositories by a COORD issue (`COORD-NNN: subject (to OTHER)`).
