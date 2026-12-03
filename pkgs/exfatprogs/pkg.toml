@@ -1,0 +1,45 @@
+# The static exfatprogs of PodUtils: the tools of the exFAT file system
+# of Linux. scripts/pkg.py reads this file. Each pin is exact: the image
+# by its digest, the git source by its commit, each tarball by its
+# SHA-256 and its signature.
+name = "exfatprogs"
+version = "1.4.5"
+summary = "mkfs.exfat, fsck.exfat, tune.exfat, exfatlabel, dump.exfat, exfat2img, lsdosattr and chdosattr of exfatprogs 1.4.5 with libblkid, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "exfatprogs is GPL-2.0-or-later (COPYING and the SPDX lines of the source). libblkid of util-linux is LGPL-2.1-or-later. The source tarball of each is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/exfatprogs/exfatprogs.git"
+ref = "1.4.5"
+commit = "e48d5ef75e88f09c3d287dc387bed0ad69a43290"
+tarball = "https://github.com/exfatprogs/exfatprogs/releases/download/1.4.5/exfatprogs-1.4.5.tar.xz"
+tarball-sha256 = "68464a07d90e9fda5475df68800b88eac2bc76076d157fd13cd8d936e0c369b0"
+signature = "https://github.com/exfatprogs/exfatprogs/releases/download/1.4.5/exfatprogs-1.4.5.tar.xz.asc"
+signer = "D58529CC5376E36D6E1E6F6234F230FAF78E48D3"
+note = "The signer is the Exfatprogs Release Signing Key (Hyunchul Lee); the key comes from keys.openpgp.org. The SHA-256 is the one of exfatprogs-1.4.5.tar.xz.sha256 of the release. The tag 1.4.5 is the tag object 8f573df8c931aacbb3fab585cb5a9971bb0e3261."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "util-linux"
+version = "2.42.4"
+tarball = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz"
+tarball-sha256 = "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec"
+signature = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.sign"
+signer = "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284"
+licence = "LGPL-2.1-or-later"
+note = "The pin of pkgs/util-linux. The signer is Karel Zak, the maintainer of util-linux (the key of pkgs/util-linux); the signature signs the uncompressed tar. The build links libblkid only (LGPL-2.1-or-later)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
