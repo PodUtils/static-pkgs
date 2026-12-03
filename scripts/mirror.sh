@@ -23,7 +23,6 @@ retry() {
 }
 : "${PKG_NAME:?}" "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}"
 : "${PKG_MIRROR_URL:?}" "${PKG_MIRROR_SHA256:?}" "${PKG_MIRROR_BINARIES:?}"
-: "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
 : "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}"
 # shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
 . /scripts/host.sh
@@ -72,10 +71,14 @@ if [ -n "${PKG_SOURCE_SIGNATURE:-}" ]; then
     grep -q "VALIDSIG.* $PKG_SOURCE_SIGNER\$\|VALIDSIG $PKG_SOURCE_SIGNER " /work/gpgv.status ||
         die "the signature of $src is not by $PKG_SOURCE_SIGNER"
 fi
-got=$(retry git ls-remote "$PKG_SOURCE_REPO" "refs/tags/$PKG_SOURCE_REF^{}" "refs/tags/$PKG_SOURCE_REF" |
-    awk -v t="refs/tags/$PKG_SOURCE_REF" '$2 == t "^{}" { p = $1 } $2 == t && p == "" { l = $1 } END { print (p != "" ? p : l) }')
-[ "$got" = "$PKG_SOURCE_COMMIT" ] || die "$PKG_SOURCE_REF is the commit $got, not the pin $PKG_SOURCE_COMMIT"
-say "$src: SHA-256 passes; $PKG_SOURCE_REF is $PKG_SOURCE_COMMIT"
+if [ -n "${PKG_SOURCE_COMMIT:-}" ]; then
+    got=$(retry git ls-remote "$PKG_SOURCE_REPO" "refs/tags/$PKG_SOURCE_REF^{}" "refs/tags/$PKG_SOURCE_REF" |
+        awk -v t="refs/tags/$PKG_SOURCE_REF" '$2 == t "^{}" { p = $1 } $2 == t && p == "" { l = $1 } END { print (p != "" ? p : l) }')
+    [ "$got" = "$PKG_SOURCE_COMMIT" ] || die "$PKG_SOURCE_REF is the commit $got, not the pin $PKG_SOURCE_COMMIT"
+    say "$src: SHA-256 passes; $PKG_SOURCE_REF is $PKG_SOURCE_COMMIT"
+else
+    say "$src: SHA-256 passes (a source with no tag)"
+fi
 
 suffix=$PKG_RELEASE-linux-$PKG_ARCH
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w --mtime=@0 \
@@ -90,7 +93,7 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w --mt
 {
     echo "# $PKG_NAME $PKG_RELEASE on linux-$PKG_ARCH: a mirror of the release of upstream."
     echo "$PKG_MIRROR_URL sha256:$PKG_MIRROR_SHA256"
-    echo "$PKG_SOURCE_TARBALL sha256:$PKG_SOURCE_TARBALL_SHA256 ($PKG_SOURCE_REF $PKG_SOURCE_COMMIT)"
+    echo "$PKG_SOURCE_TARBALL sha256:$PKG_SOURCE_TARBALL_SHA256 (${PKG_SOURCE_REF:-$PKG_VERSION} ${PKG_SOURCE_COMMIT:-no tag})"
 } > "/out/dist/$PKG_NAME-$suffix.components.txt"
 [ -z "${PKG_OUT_OWNER:-}" ] || chown -R "$PKG_OUT_OWNER" /out
 ls -l /out/dist /out/source

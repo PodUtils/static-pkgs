@@ -17,3 +17,19 @@ apply_patches() {
 # them an empty value (set -u).
 CPPFLAGS=${CPPFLAGS:-} LDFLAGS=${LDFLAGS:-}
 export CPPFLAGS LDFLAGS
+
+# The source with no tag (the owner, 2026-12-03, "Sources with no tag"):
+# the tarball of [source] by its SHA-256 (and its signature when pkg.toml
+# gives one). SOURCE_DATE_EPOCH: the newest time of a file in the tarball.
+pkg_source_tarball() {
+    t_name=$(basename "$PKG_SOURCE_TARBALL")
+    download "$PKG_SOURCE_TARBALL" "$PKG_SOURCE_TARBALL_SHA256" "/out/source/$t_name"
+    if [ -n "${PKG_SOURCE_SIGNATURE:-}" ]; then
+        retry curl -qfsSL --max-time 60 -o "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "$PKG_SOURCE_SIGNATURE"
+        verify "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "/out/source/$t_name" "$PKG_SOURCE_SIGNER"
+    fi
+    tree=$src/$(unpack "/out/source/$t_name" "$src")
+    SOURCE_DATE_EPOCH=$(find "$tree" -type f -printf '%T@\n' | sort -n | tail -n 1 | cut -d. -f1)
+    export SOURCE_DATE_EPOCH
+    say "$t_name: SHA-256 $PKG_SOURCE_TARBALL_SHA256 (no tag); SOURCE_DATE_EPOCH $SOURCE_DATE_EPOCH"
+}

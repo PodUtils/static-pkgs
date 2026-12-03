@@ -151,9 +151,12 @@ def faults(pkgdir: Path) -> list[str]:
     if not isinstance(source, dict):
         out.append(f"{where}: [source] is missing")
     else:
-        need(source, "repo", re.compile(r"^https://\S+$"), "source.")
-        need(source, "ref", None, "source.")
-        need(source, "commit", COMMIT, "source.")
+        # A git tag at its commit, or (the owner, 2026-12-03, "Sources with
+        # no tag") a tarball alone, pinned by its SHA-256 and the version.
+        if any(k in source for k in ("repo", "ref", "commit")) or "tarball" not in source:
+            need(source, "repo", re.compile(r"^https://\S+$"), "source.")
+            need(source, "ref", None, "source.")
+            need(source, "commit", COMMIT, "source.")
         if "tarball" in source:
             need(source, "tarball", re.compile(r"^https://\S+$"), "source.")
             need(source, "tarball-sha256", SHA256, "source.")

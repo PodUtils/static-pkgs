@@ -10,7 +10,6 @@
 # Each function gives its variables a prefix (POSIX sh has no local).
 say() { echo "$PKG_NAME: $*"; }
 die() { echo "$PKG_NAME: $*" >&2; exit 1; }
-
 # Run a command again after a failure of the network: 5 times at most.
 retry() {
     r_n=1
@@ -110,6 +109,7 @@ git_fetch() {
 # the commit that the tarball holds. With no tarball, the source
 # asset NAME-VERSION.tar.xz is the git archive of the commit.
 pkg_source() {
+    if [ -z "${PKG_SOURCE_COMMIT:-}" ]; then pkg_source_tarball; return 0; fi
     git_fetch "$PKG_SOURCE_REPO" "$PKG_SOURCE_REF"
     tag_check "$PKG_SOURCE_REF" "$PKG_SOURCE_COMMIT" "$( [ -z "${PKG_SOURCE_SIGNATURE:-}" ] && echo "${PKG_SOURCE_SIGNER:-}")"
     SOURCE_DATE_EPOCH=$(git -C /work/git log -1 --format=%ct "$PKG_SOURCE_COMMIT")
@@ -457,7 +457,7 @@ linked() {
 finish() {
     {
         echo "# The packages of Alpine in the build of $PKG_NAME $PKG_RELEASE on linux-$PKG_ARCH."
-        echo "# $PKG_NAME $PKG_SOURCE_REF $PKG_SOURCE_COMMIT. The libraries of the links: $PKG_NAME-$PKG_RELEASE-linux-$PKG_ARCH.linked.txt."
+        echo "# $PKG_NAME ${PKG_SOURCE_REF:-$PKG_VERSION} ${PKG_SOURCE_COMMIT:-${PKG_SOURCE_TARBALL_SHA256:-}}. The libraries of the links: $PKG_NAME-$PKG_RELEASE-linux-$PKG_ARCH.linked.txt."
         echo "# Each line: package-version arch {origin} (licence) [installed]."
         sort /work/apk.list
     } > "/out/dist/$PKG_NAME-$PKG_RELEASE-linux-$PKG_ARCH.components.txt"
@@ -469,7 +469,7 @@ finish() {
 # words: more packages of Alpine), make the directories.
 start() {
     : "${PKG_NAME:?}" "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}"
-    : "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
+    [ -n "${PKG_SOURCE_COMMIT:-}${PKG_SOURCE_TARBALL:-}" ] || die "no [source]"
     # shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
     . /scripts/host.sh
     host_check
