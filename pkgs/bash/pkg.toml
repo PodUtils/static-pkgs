@@ -1,0 +1,246 @@
+# The static GNU bash of PodUtils: bash 5.3 with the official patches 1
+# to 20. scripts/pkg.py reads this file. Each pin is exact: the image by
+# its digest, the git source by its commit, each tarball and patch by its
+# SHA-256 and its signature.
+name = "bash"
+version = "5.3.20"
+summary = "GNU bash 5.3 with the official patches 1 to 20 (5.3.20), its built-in readline and ncurses, fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU bash and its built-in readline are GPL-3.0-or-later (COPYING of the source). ncurses is X11-distribute-modifications-variant. The tarball of bash, each official patch and the tarball of ncurses are source assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+upstream-version = "5.3 patch 20"
+
+[source]
+repo = "https://git.savannah.gnu.org/git/bash.git"
+ref = "bash-5.3"
+commit = "b8c60bc9ca365f8261fa97900b6fa939f6ebc303"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz"
+tarball-sha256 = "0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+note = "The signer is Chet Ramey, the maintainer of bash; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The version 5.3.20 of this package is bash 5.3 with the official patches bash53-001 to bash53-020 (each a [[dep]] below, with its signature); the build applies them in order."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "bash53-001"
+version = "5.3.1"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-001"
+tarball-sha256 = "1f608434364af86b9b45c8b0ea3fb3b165fb830d27697e6cdfc7ac17dee3287f"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-001.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 1 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-002"
+version = "5.3.2"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-002"
+tarball-sha256 = "e385548a00130765ec7938a56fbdca52447ab41fabc95a25f19ade527e282001"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-002.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 2 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-003"
+version = "5.3.3"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-003"
+tarball-sha256 = "f245d9c7dc3f5a20d84b53d249334747940936f09dc97e1dcb89fc3ab37d60ed"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-003.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 3 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-004"
+version = "5.3.4"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-004"
+tarball-sha256 = "9591d245045529f32f0812f94180b9d9ce9023f5a765c039b852e5dfc99747d0"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-004.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 4 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-005"
+version = "5.3.5"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-005"
+tarball-sha256 = "cca1ef52dbbf433bc98e33269b64b2c814028efe2538be1e2c9a377da90bc99d"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-005.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 5 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-006"
+version = "5.3.6"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-006"
+tarball-sha256 = "29119addefed8eff91ae37fd51822c31780ee30d4a28376e96002706c995ff10"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-006.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 6 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-007"
+version = "5.3.7"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-007"
+tarball-sha256 = "c0976bbfffa1453c7cfdd62058f206a318568ff2d690f5d4fa048793fa3eb299"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-007.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 7 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-008"
+version = "5.3.8"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-008"
+tarball-sha256 = "097cd723cbfb8907674ac32214063a3fd85282657ec5b4e544d2c0f719653fb4"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-008.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 8 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-009"
+version = "5.3.9"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-009"
+tarball-sha256 = "eee30fe78a4b0cb2fe20e010e00308899cfc613e0774ebb3c8557a1552f24f8c"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-009.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 9 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-010"
+version = "5.3.10"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-010"
+tarball-sha256 = "cf76f1cce2ea300c18bff9f002d21f280cc931acd17c28518110b93fe6e72569"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-010.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 10 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-011"
+version = "5.3.11"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-011"
+tarball-sha256 = "0298df8f5ea2a31d3be43ed7d269c5b3c7c342dd5b570bea7f64d66dcbbe7531"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-011.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 11 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-012"
+version = "5.3.12"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-012"
+tarball-sha256 = "d71379b39bebaedaf123414414e77fb458a0a43b9ad3116594c6df7ca6754573"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-012.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 12 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-013"
+version = "5.3.13"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-013"
+tarball-sha256 = "042f9cda967e24bf4211944697441e93d06ff42b4b998629a98a1b249279f200"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-013.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 13 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-014"
+version = "5.3.14"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-014"
+tarball-sha256 = "bd4360b401d38507e358783dcad8536a99c6789f0d3a5bd0cfb8c4a34144696c"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-014.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 14 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-015"
+version = "5.3.15"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-015"
+tarball-sha256 = "55b79ceee2fc27f6767eed697e939a7eb2fe2a28c01556bd75f18d581014f46e"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-015.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 15 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-016"
+version = "5.3.16"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-016"
+tarball-sha256 = "9ea29b266b7d24cb34d0ff3f1c4631e4d527bfe2d1ef15d17cdb924bf31ef767"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-016.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 16 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-017"
+version = "5.3.17"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-017"
+tarball-sha256 = "443b927b45c1558ca72052410f8b8f6e5152b617ed707061a2781d4375b0d1c3"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-017.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 17 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-018"
+version = "5.3.18"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-018"
+tarball-sha256 = "ae715d76c50341d7d7095e9a8d2eeed1ca9546152c2ac7289206f90cf30ac697"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-018.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 18 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-019"
+version = "5.3.19"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-019"
+tarball-sha256 = "a25c581e4d0057dea3833918438a930e2e86ee4c6dc17fe15267b7f04cbc4e3d"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-019.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 19 of bash 5.3, signed by Chet Ramey."
+
+[[dep]]
+name = "bash53-020"
+version = "5.3.20"
+tarball = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-020"
+tarball-sha256 = "df217ed3a9122aa2286d9b67bbe348661b6a9db262b580c29150dae55d532896"
+signature = "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-020.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The official patch 20 of bash 5.3, signed by Chet Ramey."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
