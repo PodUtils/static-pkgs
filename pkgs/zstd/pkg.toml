@@ -1,0 +1,63 @@
+# The static zstd of PodUtils: the Zstandard command with the formats of
+# gzip, xz, lzma and lz4. scripts/pkg.py reads this file. Each pin is
+# exact: the image by its digest, the git source by its commit, each
+# tarball by its SHA-256 and, when upstream signs it, by its signature.
+name = "zstd"
+version = "1.6.0"
+summary = "zstd 1.6.0 with threads and the formats of gzip (zlib), xz and lzma (liblzma) and lz4, and the names zstdmt, unzstd, zstdcat, fully static with musl"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+licence-note = "Zstandard is BSD-3-Clause OR GPL-2.0-only (LICENSE and COPYING of the source). zlib is Zlib, liblzma of xz is 0BSD, the library of lz4 is BSD-2-Clause. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/meta/zstd.git"
+ref = "v1.6.0"
+commit = "916e8e70b33317d469a41ee837e47317807815c8"
+tarball = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz"
+tarball-sha256 = "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+signature = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz.sig"
+signer = "4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD"
+note = "The signer is the Zstandard Release Signing Key (signing@zstd.net; the key of pkgs/erofs-utils). github.com/facebook/zstd moved to github.com/meta/zstd. The tag v1.6.0 is the tag object f51e6be603b4a801bff221f18929e93bd8d0eff5."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+[[dep]]
+name = "xz"
+version = "5.8.4"
+tarball = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz"
+tarball-sha256 = "4ce24038fd4221e0d13bc1a2de7a4db56e90b92b3bf75321f6c14be73f65de4b"
+signature = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz.sig"
+signer = "3690C240CE51B4670D30AD1C38EE757D69184620"
+licence = "0BSD"
+note = "The signer is Lasse Collin, the maintainer of XZ Utils (the key of pkgs/xz). The build links liblzma only (0BSD)."
+
+[[dep]]
+name = "lz4"
+version = "1.11.1"
+tarball = "https://github.com/lz4/lz4/releases/download/v1.11.1/lz4-1.11.1.tar.gz"
+tarball-sha256 = "683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7"
+licence = "BSD-2-Clause"
+note = "Upstream signs no tarball; the SHA-256 is the one of lz4-1.11.1.tar.gz.sha256 of the release (the pin of pkgs/erofs-utils). The build links lib/ only (BSD-2-Clause)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
