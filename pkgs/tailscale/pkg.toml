@@ -1,0 +1,36 @@
+# tailscale: a mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary for each host; scripts/mirror.sh pins and
+# checks it.
+name = "tailscale"
+version = "1.106.3"
+summary = "tailscale and tailscaled, the client and the daemon of Tailscale: the static binary of upstream"
+licence = "BSD-3-Clause"
+licence-note = "The licence of tailscale is BSD-3-Clause; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/tailscale/tailscale.git"
+ref = "v1.106.3"
+commit = "7e9999a533f50c39f18919e1879bc48cd963036c"
+tarball = "https://github.com/tailscale/tailscale/archive/refs/tags/v1.106.3.tar.gz"
+tarball-sha256 = "4ab9651d0cfe53b3bc20d919249537edf7500d563d49eadc9ef0188355017d37"
+note = "URL.sha256 of pkgs.tailscale.com gives the SHA-256 of each asset."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["tailscale", "tailscaled"]
+version-args = ["--version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.3_amd64.tgz"
+sha256 = "ac5448a454988d2463aca4676ba90a930d4c810169c1fd691c20c046692435e2"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.3_arm64.tgz"
+sha256 = "d02e91069fcb8cb6031cfc00d406db240905adc2f89d5937bd6a5d402ef4f2cb"

@@ -1,0 +1,36 @@
+# coredns: a mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary for each host; scripts/mirror.sh pins and
+# checks it.
+name = "coredns"
+version = "1.15.0"
+summary = "CoreDNS, the DNS server: the static binary of upstream"
+licence = "Apache-2.0"
+licence-note = "The licence of coredns is Apache-2.0; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/coredns/coredns.git"
+ref = "v1.15.0"
+commit = "a6fde3fe339c6ec848447e11cc9796be8c97b4e0"
+tarball = "https://github.com/coredns/coredns/archive/refs/tags/v1.15.0.tar.gz"
+tarball-sha256 = "6631fd1d6daccb6eea5a31f31cf8295080aa43c9d0683ff6680b19224c4c2d57"
+note = "Each asset has ASSET.sha256 of upstream."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["coredns"]
+version-args = ["-version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/coredns/coredns/releases/download/v1.15.0/coredns_1.15.0_linux_amd64.tgz"
+sha256 = "2495c5b8f3fab6d0a336c397f1227b75406d86e6ec7125744a29df9e936ab8cd"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/coredns/coredns/releases/download/v1.15.0/coredns_1.15.0_linux_arm64.tgz"
+sha256 = "73a5bf107c9791d57741ccd59ad138ab00bcd5bb3f62e2e28c999f5c047334a4"

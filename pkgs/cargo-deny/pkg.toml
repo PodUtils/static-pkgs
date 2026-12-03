@@ -1,0 +1,36 @@
+# cargo-deny: a mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary for each host; scripts/mirror.sh pins and
+# checks it.
+name = "cargo-deny"
+version = "0.22.2"
+summary = "cargo-deny, the checker of the dependencies of a Rust project: the static binary of upstream"
+licence = "MIT OR Apache-2.0"
+licence-note = "The licence of cargo-deny is MIT OR Apache-2.0; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/EmbarkStudios/cargo-deny.git"
+ref = "0.22.2"
+commit = "a3bae08d718f3ae263ebaccc58672c1694101819"
+tarball = "https://github.com/EmbarkStudios/cargo-deny/archive/refs/tags/0.22.2.tar.gz"
+tarball-sha256 = "ac56e12dfab673dcbf4f219a1f49ea8ed2165a98db6e7227a8bda9f221a755e6"
+note = "The release of upstream gives each asset with ASSET.sha256."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["cargo-deny"]
+version-args = ["--version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.2/cargo-deny-0.22.2-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.2/cargo-deny-0.22.2-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "e35a08517fd126a360361b316af76fbbbb55e608ce765010a9b5a537851b80fd"

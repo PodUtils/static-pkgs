@@ -1,0 +1,36 @@
+# tailcat: a mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary for each host; scripts/mirror.sh pins and
+# checks it.
+name = "tailcat"
+version = "0.8.0"
+summary = "tailcat, netcat over the data plane of Tailscale: the static binary of upstream"
+licence = "BSD-3-Clause"
+licence-note = "The licence of tailcat is BSD-3-Clause; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/tailscale/tailcat.git"
+ref = "v0.8.0"
+commit = "b9491c13c63925af4119aca70bd21b1691ff3d5b"
+tarball = "https://github.com/tailscale/tailcat/archive/refs/tags/v0.8.0.tar.gz"
+tarball-sha256 = "4bcf86535445f1160f29958dbce57fda54bb203ffb89e5a153b6ecc933e91814"
+note = "checksums.txt of the release gives the SHA-256 of each asset."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["tailcat"]
+version-args = ["--version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/tailscale/tailcat/releases/download/v0.8.0/tailcat_0.8.0_linux_amd64.tar.gz"
+sha256 = "46a243659c28249f42702ecad4af136a388d5c8f7a77a7eaaa77f98495d5ba61"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/tailscale/tailcat/releases/download/v0.8.0/tailcat_0.8.0_linux_arm64.tar.gz"
+sha256 = "15146751ae42730c93fa13ebf609c462c8d167bcfda0b67f8f9c337eb4981e99"

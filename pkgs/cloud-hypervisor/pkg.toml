@@ -1,0 +1,36 @@
+# cloud-hypervisor: a mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary for each host; scripts/mirror.sh pins and
+# checks it.
+name = "cloud-hypervisor"
+version = "55.0"
+summary = "cloud-hypervisor, the virtual machine monitor: the static binary of upstream"
+licence = "Apache-2.0 AND BSD-3-Clause"
+licence-note = "The licence of cloud-hypervisor is Apache-2.0 AND BSD-3-Clause; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/cloud-hypervisor/cloud-hypervisor.git"
+ref = "v55.0"
+commit = "96bd3afd6d618102dcd4ca4782276468bb62f3ab"
+tarball = "https://github.com/cloud-hypervisor/cloud-hypervisor/archive/refs/tags/v55.0.tar.gz"
+tarball-sha256 = "8fa9d34b127c3cad84732a2d13c9117a6abdf4f7bdc9bd7a800efd9a418d6a22"
+note = "cloud-hypervisor-static of the release; ch-remote is not in this package."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["cloud-hypervisor"]
+version-args = ["--version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download/v55.0/cloud-hypervisor-static"
+sha256 = "ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download/v55.0/cloud-hypervisor-static-aarch64"
+sha256 = "446de7552dacc83bc86d1137e7ffa7c2d204cdda4850eac4f2d2666d63c0f697"

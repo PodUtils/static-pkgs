@@ -1,0 +1,36 @@
+# websocat: a mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary for each host; scripts/mirror.sh pins and
+# checks it.
+name = "websocat"
+version = "1.14.2"
+summary = "websocat, netcat for WebSocket (the build websocat_max: each feature): the static binary of upstream"
+licence = "MIT"
+licence-note = "The licence of websocat is MIT; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/vi/websocat.git"
+ref = "v1.14.2"
+commit = "fc7ebe59124f8f046dd95a232fa00bbb06ccf6b7"
+tarball = "https://github.com/vi/websocat/archive/refs/tags/v1.14.2.tar.gz"
+tarball-sha256 = "cb49afdb6c108c5be9ae2e78d72f4c31cd2e464d4e3a9faa1e9f958b61e53e3d"
+note = "websocat_max is the build of upstream with each feature."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["websocat"]
+version-args = ["--version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/vi/websocat/releases/download/v1.14.2/websocat_max.x86_64-unknown-linux-musl"
+sha256 = "406818bea7c70ea65406dc942f94acfdae6018d7edeba93e01b55c2e023bd53c"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/vi/websocat/releases/download/v1.14.2/websocat_max.aarch64-unknown-linux-musl"
+sha256 = "ebf249097632df886dd843b5434e8984e02471283d026594fc6b196355276e00"

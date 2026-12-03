@@ -203,6 +203,9 @@ def faults(pkgdir: Path) -> list[str]:
         args = m.get("version-args", ["--version"]) if isinstance(m, dict) else []
         if not isinstance(args, list) or not all(isinstance(a, str) and SAFE.match(a) for a in args):
             out.append(f"{where}: mirror.version-args must be a list of plain words")
+        text = m.get("version-text", p.get("version", "")) if isinstance(m, dict) else ""
+        if not isinstance(text, str) or not text or not SAFE.match(text):
+            out.append(f"{where}: mirror.version-text must be a plain word")
         assets = m.get("asset", []) if isinstance(m, dict) else []
         got = []
         for i, a in enumerate(assets if isinstance(assets, list) else []):

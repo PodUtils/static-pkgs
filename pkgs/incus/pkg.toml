@@ -1,0 +1,37 @@
+# incus: a mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary for each host; scripts/mirror.sh pins and
+# checks it.
+name = "incus"
+version = "7.7.0"
+summary = "incus, the client of Incus: the static binary of upstream"
+licence = "Apache-2.0"
+licence-note = "The licence of incus is Apache-2.0; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/lxc/incus.git"
+ref = "v7.7.0"
+commit = "93a694552f246e9d950d97a77a918206ba411db3"
+tarball = "https://github.com/lxc/incus/archive/refs/tags/v7.7.0.tar.gz"
+tarball-sha256 = "ef78630d34096d00b225489374191aad577d0b370b202dce3e589d9ff5ed7251"
+note = "checksums.txt of the release gives the SHA-256 of each asset. incus --version prints 7.7."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["incus"]
+version-args = ["--version"]
+version-text = "7.7"
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/lxc/incus/releases/download/v7.7.0/bin.linux.incus.x86_64"
+sha256 = "e828b61eac8b23d98d5f576eebcdda1419f7caca9632bd64bbef76bdeafb752f"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/lxc/incus/releases/download/v7.7.0/bin.linux.incus.aarch64"
+sha256 = "8d17f7bbe1e59d3b3bd613d5051776d31337d0995ae36e7a3acf33b7636ea47e"

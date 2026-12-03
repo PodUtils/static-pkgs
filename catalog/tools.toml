@@ -589,7 +589,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "rclone"
-state = "wanted"
+state = "recipe"
+package = "rclone"
 strategy = "mirror"
 upstream = "https://github.com/rclone/rclone"
 asked-by = "owner"
@@ -647,18 +648,20 @@ asked-by = "podnet, podinit (survey T-015), owner"
 
 [[tool]]
 name = "tailscale"
-state = "wanted"
+state = "recipe"
+package = "tailscale"
 strategy = "mirror"
 upstream = "https://github.com/tailscale/tailscale"
 asked-by = "owner"
 
 [[tool]]
 name = "tailcat"
-state = "wanted"
-strategy = "source"
-upstream = "https://github.com/search?q=tailcat"
+state = "recipe"
+package = "tailcat"
+strategy = "mirror"
+upstream = "https://github.com/tailscale/tailcat"
 asked-by = "owner"
-notes = "Upstream not found yet."
+notes = "tailscale/tailcat: netcat over the data plane of Tailscale."
 
 [[tool]]
 name = "colorized logs"
@@ -721,7 +724,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "incus"
-state = "wanted"
+state = "recipe"
+package = "incus"
 strategy = "mirror"
 upstream = "https://github.com/lxc/incus"
 asked-by = "owner"
@@ -744,7 +748,8 @@ notes = "The static binary of upstream may link GMP (LGPL): find the parts of it
 
 [[tool]]
 name = "cosign"
-state = "wanted"
+state = "recipe"
+package = "cosign"
 strategy = "mirror"
 upstream = "https://github.com/sigstore/cosign"
 asked-by = "podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015)"
@@ -765,7 +770,8 @@ asked-by = "podcrates, podssh, podnet, podvm, podos (survey T-015)"
 
 [[tool]]
 name = "cargo-deny"
-state = "wanted"
+state = "recipe"
+package = "cargo-deny"
 strategy = "mirror"
 upstream = "https://github.com/EmbarkStudios/cargo-deny"
 asked-by = "the Rust projects (survey T-015)"
@@ -807,7 +813,8 @@ asked-by = "podcrates, podssh (survey T-015)"
 
 [[tool]]
 name = "coredns"
-state = "wanted"
+state = "recipe"
+package = "coredns"
 strategy = "mirror"
 upstream = "https://github.com/coredns/coredns"
 asked-by = "podcrates, podssh (survey T-015)"
@@ -842,14 +849,16 @@ asked-by = "survey T-015"
 
 [[tool]]
 name = "cloud-hypervisor"
-state = "wanted"
+state = "recipe"
+package = "cloud-hypervisor"
 strategy = "mirror"
 upstream = "https://github.com/cloud-hypervisor/cloud-hypervisor"
 asked-by = "survey T-015"
 
 [[tool]]
 name = "websocat"
-state = "wanted"
+state = "recipe"
+package = "websocat"
 strategy = "mirror"
 upstream = "https://github.com/vi/websocat"
 asked-by = "survey T-015"
