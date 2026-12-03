@@ -1,0 +1,38 @@
+# The static inotify-tools of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "inotify-tools"
+version = "4.25.9.0"
+summary = "inotify-tools 4.25.9.0 (inotifywait, inotifywatch, fsnotifywait, fsnotifywatch) with fanotify, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "inotify-tools and libinotifytools are GPL-2.0-or-later (COPYING of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/inotify-tools-4.25.9.0-version.patch"]
+
+[source]
+repo = "https://github.com/inotify-tools/inotify-tools.git"
+ref = "4.25.9.0"
+commit = "81c6c9881edf4844f2b8250e63f82da9cb7f5444"
+note = "The tag 4.25.9.0 is a lightweight tag; the release of upstream has no tarball. The source asset is the git archive of the commit."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libstdc++-dev"
+reason = "libstdc++.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"

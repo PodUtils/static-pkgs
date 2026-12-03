@@ -12,3 +12,8 @@ apply_patches() {
         say "the patch $(basename "$p_f") applies"
     done
 }
+
+# A build with no [[dep]] has no CPPFLAGS and no LDFLAGS of dep_use: give
+# them an empty value (set -u).
+CPPFLAGS=${CPPFLAGS:-} LDFLAGS=${LDFLAGS:-}
+export CPPFLAGS LDFLAGS
