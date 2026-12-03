@@ -1,0 +1,35 @@
+# The static strace of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "strace"
+version = "7.3"
+summary = "strace 7.3, the tracer of system calls, fully static with musl"
+licence = "LGPL-2.1-or-later"
+licence-note = "strace is LGPL-2.1-or-later; its test suite is GPL-2.0-or-later and not in the binary (COPYING of the source). The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/strace/strace.git"
+ref = "v7.3"
+commit = "e257cd1d332d3a55284e514612f12a20a29c5f97"
+tarball = "https://github.com/strace/strace/releases/download/v7.3/strace-7.3.tar.xz"
+tarball-sha256 = "529634c40910895a9a1f3c5c1e65da2ca9ed72fb158dfc4bcc89efdf05e39b72"
+signature = "https://github.com/strace/strace/releases/download/v7.3/strace-7.3.tar.xz.asc"
+signer = "7BECFE3AF7B280BB52FF77F104BA4521C996DDE1"
+note = "The signer is Dmitry V. Levin, the maintainer of strace; a subkey signs. The key comes from keyserver.ubuntu.com. The tag v7.3 is the tag object 3b3446b5883fdba7fb083590ca6234bd4495f355."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
