@@ -1,0 +1,75 @@
+# The static Unbound of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "unbound"
+version = "1.26.2"
+summary = "Unbound 1.26.2 (unbound, unbound-anchor, unbound-checkconf, unbound-control, unbound-host) with OpenSSL 4, libevent, expat and nghttp2 (DNS over HTTPS), fully static with musl"
+licence = "BSD-3-Clause"
+licence-note = "Unbound is BSD-3-Clause (LICENSE of the source). OpenSSL is Apache-2.0, libevent is BSD-3-Clause, expat is MIT, nghttp2 is MIT. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/NLnetLabs/unbound.git"
+ref = "release-1.26.2"
+commit = "f0cd7067d950921427c91ade4ecf060e944f88eb"
+tarball = "https://nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz"
+tarball-sha256 = "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7"
+signature = "https://nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz.asc"
+signer = "231018690C4D903EF419146AA144323DEAACDF45"
+note = "The signer is the NLnet Labs releases signing key G2 (releases@nlnetlabs.nl); the key comes from keyserver.ubuntu.com. The tag release-1.26.2 is the tag object 6ae214ef02916666f3c262d7726953378f6ea4f5."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+[[dep]]
+name = "libevent"
+version = "2.1.13"
+tarball = "https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz"
+tarball-sha256 = "f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c"
+signature = "https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz.asc"
+signer = "2133BC600AB133E1D826D173FE43009C4607B1FB"
+licence = "BSD-3-Clause"
+note = "The signer is Nick Mathewson, who made the release 2.1.13-stable; a subkey signs. The Tor Project lists the key (support.torproject.org, verify little-t-tor); the key comes from keys.openpgp.org (the pin of pkgs/tmux)."
+
+[[dep]]
+name = "expat"
+version = "2.11.0"
+tarball = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz"
+tarball-sha256 = "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+signature = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz.asc"
+signer = "3176EF7DB2367F1FCA4F306B1F9B0E909AF37285"
+licence = "MIT"
+note = "The signer is Sebastian Pipping, the maintainer of expat; a subkey signs. The key comes from keys.openpgp.org."
+
+[[dep]]
+name = "nghttp2"
+version = "1.71.0"
+tarball = "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz"
+tarball-sha256 = "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116"
+signature = "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz.asc"
+signer = "F4F3B91474D1EB29889BD0EF7E8403D5D673C366"
+licence = "MIT"
+note = "The signer is Tatsuhiro Tsujikawa, the author of nghttp2, nghttp3 and ngtcp2; a subkey signs. The key comes from keyserver.ubuntu.com. The build links the library only."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
