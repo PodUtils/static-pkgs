@@ -59,7 +59,8 @@ accept the tags `NAME-VERSION` (COORD-002, issue #3).
 ### Make a release
 
 1. Run `release.yml` with `dry_run: true` on `main`. Each host builds and
-   checks, and the image job compares the image with the archives.
+   checks, and the image job compares the image with the archives. The
+   package `all` starts a dry run of each package of `pkgs/`.
 2. Run it with `dry_run: false` on `main` (the owner, or a session on a
    ruling of the owner). The run builds again, then pushes the tag
    `NAME-RELEASE` and starts `release.yml` on the tag with the id of the

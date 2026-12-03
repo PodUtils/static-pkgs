@@ -64,6 +64,11 @@ for f in $(git ls-files '*.sh'); do sh -n "$f"; done
 shellcheck -s sh $(git ls-files '*.sh')
 ```
 
+* 2026-12-03: `release.yml` takes the package `all` (issue #1, item 1):
+  a dry run only; the job `all` starts one dry run of `release.yml` for
+  each package of `pkgs/`. A release stays one package: `all` with
+  `dry_run: false` fails in plan.
+
 ## Done
 
 2026-12-02, commit `8a02425`. The commands of Prove pass, with

@@ -27,18 +27,21 @@ name: release
 #   platform pulled by digest and compared with the archives, its
 #   provenance in the registry, and its digests in the body of the release.
 #
-# Each action is pinned by its commit. Only tag, publish and push may
+# With the package all (a dry run only), the job all starts one dry run of
+# this workflow for each package of pkgs/, and this run builds nothing.
+#
+# Each action is pinned by its commit. Only all, tag, publish and push may
 # write. The inputs go to the shell through env, never into the script text.
 
 on:
   workflow_dispatch:
     inputs:
       package:
-        description: "The package: the name of a directory of pkgs/ (qemu, node)"
+        description: "The package: the name of a directory of pkgs/ (qemu, node), or all (a dry run of each package)"
         required: true
         type: string
       release:
-        description: "VERSION of pkgs/NAME/pkg.toml, or VERSION.N (N >= 1) for a rebuild"
+        description: "VERSION of pkgs/NAME/pkg.toml, or VERSION.N (N >= 1) for a rebuild (all: any value; each package takes its version)"
         required: true
         type: string
       dry_run:
@@ -88,11 +91,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          python3 -I scripts/pkg.py check
+          # all: the job all starts a dry run of each package; this run
+          # builds nothing.
+          if [ "$PACKAGE" = all ]; then
+            [ "$DRY_RUN" = true ] || { echo "all is for a dry run only: a release is of one package"; exit 1; }
+            [ "$GITHUB_REF_TYPE" = branch ] || { echo "all runs on a branch, not on $GITHUB_REF"; exit 1; }
+            echo "all: a dry run of each package of pkgs/"
+            exit 0
+          fi
           case $PACKAGE in
             ''|-*|*[!a-z0-9-]*) echo "the package '$PACKAGE' is not a name of pkgs/"; exit 1 ;;
           esac
           [ -f "pkgs/$PACKAGE/pkg.toml" ] || { echo "no package pkgs/$PACKAGE/pkg.toml"; exit 1; }
-          python3 -I scripts/pkg.py check
           tag=$(python3 -I scripts/pkg.py release "pkgs/$PACKAGE" "$RELEASE")
           case $GITHUB_REF in
             refs/heads/main)
@@ -118,9 +129,35 @@ jobs:
           echo "matrix=$(python3 -I scripts/pkg.py matrix "pkgs/$PACKAGE")" >> "$GITHUB_OUTPUT"
           echo "the release $tag of $GITHUB_SHA on $GITHUB_REF, dry run: $DRY_RUN"
 
+  all:
+    needs: plan
+    if: inputs.package == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The runs of this workflow.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A dry run of each package
+        run: |
+          set -eu
+          for d in pkgs/*/; do
+            name=$(basename "$d")
+            version=$(python3 -I scripts/pkg.py get "pkgs/$name" version)
+            gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+              -f "package=$name" -f "release=$version" -f dry_run=true
+            echo "a dry run of $name $version on $GITHUB_REF_NAME"
+          done
+
   build:
     needs: plan
-    if: github.ref_type == 'branch'
+    if: github.ref_type == 'branch' && inputs.package != 'all'
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
