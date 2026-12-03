@@ -288,7 +288,7 @@ take that place.
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -309,6 +309,14 @@ The owner (2026-12-03, "Tool list") asks for about 80 more static tools (`docs/d
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-03. Each tool of the list of the owner has a package or a
+ruling: 112 of the 115 tools of `catalog/tools.toml` are published (121
+releases), the last `zig-0.17.1`. qemu-pcache and qemu-pcid are test
+builds; firecracker belongs to podos (COORD-004 of podos).
+
 
 # T-017: Rebuild the published tools with all their features
 

@@ -19,10 +19,10 @@ table of `README.md`. Read the catalog for the list of releases.
 
 State (2026-12-03, evening):
 
-* 111 of the 115 tools of `catalog/tools.toml` are published (120
+* 112 of the 115 tools of `catalog/tools.toml` are published (121
   releases). Each release from `coreutils-9.12.1` has
   `release-index.json` (`T-002`, done).
-* zig: the release `zig-0.17.1` runs again (the armv7 fix of the check).
+* `T-016` is done: the last release is `zig-0.17.1`.
 * qemu-pcache and qemu-pcid are test builds; they and cloud-hypervisor
   move to podos (`T-018`, PodUtils/podos#5). firecracker belongs to podos.
 * The rulings of 2026-12-03 (`docs/decisions.md`): sources with no tag

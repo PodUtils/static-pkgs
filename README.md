@@ -128,11 +128,11 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | xdotool | published | [xdotool](pkgs/xdotool/README.md) | [`xdotool-4.20260303.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xdotool-4.20260303.1) | source | owner |
 | xorriso | published | [xorriso](pkgs/xorriso/README.md) | [`xorriso-1.5.8`](https://github.com/PodUtils/static-pkgs/releases/tag/xorriso-1.5.8) | source | survey T-015 |
 | xz | published | [xz](pkgs/xz/README.md) | [`xz-5.8.4`](https://github.com/PodUtils/static-pkgs/releases/tag/xz-5.8.4) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
+| zig | published | [zig](pkgs/zig/README.md) | [`zig-0.17.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zig-0.17.1) | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | zip | published | [gzip](pkgs/gzip/README.md) | [`gzip-1.15`](https://github.com/PodUtils/static-pkgs/releases/tag/gzip-1.15) | source | owner |
 | zstd | published | [zstd](pkgs/zstd/README.md) | [`zstd-1.6.0`](https://github.com/PodUtils/static-pkgs/releases/tag/zstd-1.6.0) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
-| zig | recipe | [zig](pkgs/zig/README.md) | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

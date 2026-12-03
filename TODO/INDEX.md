@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**18 entries: 1 open, 3 partial, 1 blocked, 13 done.**
+**18 entries: 1 open, 2 partial, 1 blocked, 14 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 1 | 3 | 0 | 3 | 7 |
+| P2 | 1 | 2 | 0 | 4 | 7 |
 | P3 | 0 | 0 | 1 | 0 | 1 |
-| **All** | 1 | 3 | 1 | 13 | 18 |
+| **All** | 1 | 2 | 1 | 14 | 18 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -54,6 +54,6 @@ entries.
 | [T-013](tools.md) | P2 | M | M2 | feature | partial | Share a build cache across packages |
 | [T-014](tools.md) | P2 | L | M3 | feature | partial | Build for the other architectures of the sibling projects with zig cc |
 | [T-015](tools.md) | P1 | S | M2 | feature | done | Survey the sibling projects for the tools, the targets and the features they need |
-| [T-016](tools.md) | P2 | L | M3 | feature | partial | Add the tools of the list of the owner |
+| [T-016](tools.md) | P2 | L | M3 | feature | done | Add the tools of the list of the owner |
 | [T-017](tools.md) | P2 | M | M3 | feature | open | Rebuild the published tools with all their features |
 | [T-018](pipeline.md) | P3 | S | M3 | chore | blocked | Stop the releases of qemu and cloud-hypervisor when podos holds them (PodUtils/podos#5) |

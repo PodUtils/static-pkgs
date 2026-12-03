@@ -879,8 +879,9 @@ asked-by = "podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015)"
 
 [[tool]]
 name = "zig"
-state = "recipe"
+state = "published"
 package = "zig"
+release = "zig-0.17.1"
 strategy = "mirror"
 upstream = "https://ziglang.org"
 asked-by = "podcrates, podssh, podnet, podvm, podos (survey T-015)"
