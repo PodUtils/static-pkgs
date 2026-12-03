@@ -1,0 +1,53 @@
+#!/bin/sh
+# The check of a mirror package on the host that built it. A package runs
+# it from its check.sh:
+#
+#   exec sh "$here/../../scripts/mirror-check.sh" "$here" DIST RELEASE ARCH
+#
+# CHECK_STATIC is scripts/check-static.sh of PodUtils/podcrates. For each
+# binary of mirror.binaries: the member ./bin/NAME of the archive,
+# check-static.sh, the version of pkg.toml in the output of
+# NAME mirror.version-args (default --version), and the same run in a
+# scratch container when docker is present. Then scripts/pkg.py linked.
+set -eu
+[ "$#" -eq 4 ] || { echo "usage: mirror-check.sh PKGDIR DIST RELEASE ARCH" >&2; exit 2; }
+pkgdir=$1 dist=$2 release=$3 arch=$4
+: "${CHECK_STATIC:?the path of check-static.sh of podcrates}"
+root=$(cd "$(dirname "$0")/.." && pwd)
+pkg() { python3 -I "$root/scripts/pkg.py" "$@"; }
+name=$(pkg get "$pkgdir" name)
+version=$(pkg get "$pkgdir" version)
+bins=$(pkg get "$pkgdir" mirror.binaries)
+args=$(pkg get "$pkgdir" mirror.version-args 2> /dev/null || echo --version)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+die() { echo "check: $*" >&2; exit 1; }
+
+a=$dist/$name-$release-linux-$arch.tar.gz
+[ -f "$a" ] || die "no asset $a"
+want=$(for b in $bins; do echo "./bin/$b"; done | sort)
+got=$(tar -tzf "$a" | grep -v '/$' | sort)
+[ "$got" = "$want" ] || die "$a holds $(echo "$got" | tr '\n' ' '), not $(echo "$want" | tr '\n' ' ')"
+tar -xzf "$a" -C "$work"
+for b in $bins; do
+    sh "$CHECK_STATIC" "$work/bin/$b"
+    # shellcheck disable=SC2086 # the words of mirror.version-args.
+    line=$("$work/bin/$b" $args 2>&1 | grep -F "$version" | head -1 || true)
+    [ -n "$line" ] || die "$b $args does not report $version"
+    echo "check: $b: $line"
+done
+if command -v docker > /dev/null 2>&1 && docker info > /dev/null 2>&1; then
+    image=static-pkgs-check-$name-$$
+    tar -C "$work" -c bin | docker import - "$image" > /dev/null
+    for b in $bins; do
+        # shellcheck disable=SC2086 # the words of mirror.version-args.
+        line=$(docker run --rm --network none "$image" "/bin/$b" $args 2>&1 | grep -F "$version" | head -1 || true)
+        [ -n "$line" ] || { docker rmi -f "$image" > /dev/null; die "$b does not report $version in a scratch container"; }
+        echo "check: $b in a scratch container: $line"
+    done
+    docker rmi -f "$image" > /dev/null
+else
+    echo "check: no docker: the run in a scratch container is skipped"
+fi
+pkg linked "$pkgdir" "$dist/$name-$release-linux-$arch.linked.txt" "$dist/../source"
+echo "check: $name $release linux-$arch: the assets pass"

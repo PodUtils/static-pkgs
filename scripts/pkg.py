@@ -27,6 +27,9 @@ SHA-256 of the tarball), and for each [[dep]] DEP_NAME_VERSION, DEP_NAME_ASSET
 (its source asset), and DEP_NAME_REPO, DEP_NAME_REF, DEP_NAME_COMMIT (a git
 dep) or DEP_NAME_TARBALL, DEP_NAME_TARBALL_SHA256 (a tarball dep), and
 DEP_NAME_SIGNATURE, DEP_NAME_SIGNER when the dep has them.
+With [mirror] (an official static release of upstream), env also gives
+PKG_MIRROR_URL and PKG_MIRROR_SHA256 (the asset of ARCH) and
+PKG_MIRROR_BINARIES (mirror.binaries, comma-separated).
 sources: one line PART<TAB>ASSET for each source asset of a release.
 linked: check the file LINKED (NAME-RELEASE-linux-ARCH.linked.txt of the
 build: one line FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE for each
@@ -171,6 +174,24 @@ def faults(pkgdir: Path) -> list[str]:
         if dep.get("name") in seen:
             out.append(f"{where}: dep {dep.get('name')!r} is given twice")
         seen.add(dep.get("name"))
+    # A mirror: the static binaries of an official release of upstream.
+    if "mirror" in p:
+        m = p["mirror"]
+        bins = m.get("binaries") if isinstance(m, dict) else None
+        if not isinstance(bins, list) or not bins or not all(isinstance(b, str) and NAME_FILE.match(b) for b in bins):
+            out.append(f"{where}: mirror.binaries must be a list of file names")
+        args = m.get("version-args", ["--version"]) if isinstance(m, dict) else []
+        if not isinstance(args, list) or not all(isinstance(a, str) and SAFE.match(a) for a in args):
+            out.append(f"{where}: mirror.version-args must be a list of plain words")
+        assets = m.get("asset", []) if isinstance(m, dict) else []
+        got = []
+        for i, a in enumerate(assets if isinstance(assets, list) else []):
+            need(a, "host", None, f"mirror.asset[{i}].")
+            need(a, "url", URL, f"mirror.asset[{i}].")
+            need(a, "sha256", SHA256, f"mirror.asset[{i}].")
+            got.append(a.get("host"))
+        if isinstance(hosts, list) and sorted(got) != sorted(hosts):
+            out.append(f"{where}: mirror.asset must give each host of hosts once, not {got}")
     for i, exc in enumerate(p.get("exception", [])):
         own = re.escape(str(p.get("name", "")))
         need(exc, "owner", re.compile(rf"^({own}|dep:[a-z0-9-]+|apk:[A-Za-z0-9._+-]+)$"), f"exception[{i}].")
@@ -336,6 +357,10 @@ def main(argv: list[str]) -> int:
         if args[2] not in p["hosts"]:
             raise Usage(f"arch {args[2]!r} is not a host of {p['name']}: {p['hosts']}")
         pairs = flat(p) + [("PKG_RELEASE", args[1]), ("PKG_ARCH", args[2])]
+        if "mirror" in p:
+            a = next(a for a in p["mirror"]["asset"] if a["host"] == args[2])
+            pairs += [("PKG_MIRROR_URL", a["url"]), ("PKG_MIRROR_SHA256", a["sha256"]),
+                      ("PKG_MIRROR_BINARIES", ",".join(p["mirror"]["binaries"]))]
         for key, value in pairs:
             if not SAFE.match(value):
                 raise Usage(f"the value of {key} is not safe in a shell word")

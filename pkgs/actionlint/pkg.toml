@@ -1,0 +1,36 @@
+# actionlint: the linter of GitHub Actions workflows. A mirror (the owner,
+# 2026-12-03, "Sources of a package"): upstream publishes static Go
+# binaries; scripts/mirror.sh pins and checks them.
+name = "actionlint"
+version = "1.7.12"
+summary = "actionlint, the static checker of GitHub Actions workflow files: the static binary of upstream"
+licence = "MIT"
+licence-note = "actionlint is MIT; the Go modules in the binary have their licences (go version -m). The source tarball of upstream is an asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/rhysd/actionlint.git"
+ref = "v1.7.12"
+commit = "914e7df21a07ef503a81201c76d2b11c789d3fca"
+tarball = "https://github.com/rhysd/actionlint/archive/refs/tags/v1.7.12.tar.gz"
+tarball-sha256 = "454800bd4f854592bcfe79b161f71d56e35940eb7016e48a26dd356adc9d400a"
+note = "The tag is a lightweight tag. Upstream signs no file; actionlint_1.7.12_checksums.txt of the release gives the SHA-256 of each asset below."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["actionlint"]
+version-args = ["--version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+sha256 = "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz"
+sha256 = "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"

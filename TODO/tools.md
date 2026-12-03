@@ -87,7 +87,7 @@ tool to published.
 **Milestone:** M2
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -102,6 +102,20 @@ The owner (2026-12-03, "Sources of a package") prefers an official static binary
 1. A form of `pkg.toml` for a mirror: the asset URL and SHA-256 for each host, and the signature when upstream signs it.
 2. A shared build script that downloads, checks, unpacks, checks that each binary is static, and writes the assets.
 3. Prove it with one tool.
+
+## Decision
+
+* 2026-12-03: `[mirror]` of `pkg.toml` names the binaries
+  (`binaries`), the arguments that print the version (`version-args`),
+  and one `[[mirror.asset]]` (URL, SHA-256) for each host. `pkg.py env`
+  gives `PKG_MIRROR_URL`, `PKG_MIRROR_SHA256` and `PKG_MIRROR_BINARIES` of
+  the host. `scripts/mirror.sh` (the build) and `scripts/mirror-check.sh`
+  (the check) serve each mirror package. `[source]` stays: its tarball is
+  the source asset, and the build checks that the tag is the commit.
+* 2026-12-03: a mirror lists each binary in `linked.txt` with the source
+  of upstream; it cannot list what upstream linked. A mirror of a copyleft
+  tool needs the source of each copyleft part that upstream linked
+  (shellcheck: GMP), or a build from source.
 
 ## Prove
 

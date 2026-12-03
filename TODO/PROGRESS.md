@@ -46,7 +46,7 @@
 11. `T-010` (partial): Bare binary assets `BIN-ARCH-Linux-SET`.
 12. `T-011` (done): The catalog of the tools, checked for drift.
 13. `T-016` (partial): The tools of the list of the owner (a worker).
-14. `T-012`: Mirror an official static release.
+14. `T-012` (partial): Mirror an official static release.
 15. `T-013`: A shared build cache.
 16. `T-017`: Rebuild the published tools with all their features.
 17. `T-014`: Other architectures with zig cc (after `T-015`).

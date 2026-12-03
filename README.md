@@ -33,8 +33,8 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8) | source | issue #1 |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
+| actionlint | recipe | [actionlint](pkgs/actionlint/README.md) | - | mirror | all projects (survey T-015) |
 | 7z | wanted | - | - | source | owner |
-| actionlint | wanted | - | - | mirror | all projects (survey T-015) |
 | bash | wanted | - | - | source | owner |
 | binutils | wanted | - | - | source | owner |
 | bsdtar | wanted | - | - | source | owner |
@@ -225,6 +225,9 @@ scripts/pkg.py         reads and checks each pkg.toml
 scripts/build.sh       runs build.script in the pinned container
 scripts/assemble.sh    the assets of each host, SHA256SUMS, the notes
 scripts/image.sh       the FROM scratch image of a release, and its check
+scripts/mirror.sh      the build of a mirror package ([mirror] of pkg.toml)
+scripts/mirror-check.sh  the check of a mirror package
+scripts/catalog.py     checks catalog/tools.toml, writes the table above
 .github/workflows/     release.yml (build and publish), lint.yml
 ```
 
