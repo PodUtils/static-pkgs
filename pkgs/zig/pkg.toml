@@ -1,0 +1,66 @@
+# zig: the Zig compiler and toolchain (zig cc, zig c++, zig build). A
+# mirror (the owner, 2026-12-03, "Sources of a package"): upstream
+# publishes a static binary and its lib/ directory for each Linux host;
+# scripts/mirror.sh pins and checks them.
+name = "zig"
+version = "0.17.1"
+summary = "Zig 0.17.1: the static zig of upstream (the compiler, zig cc, zig c++, zig build) with its lib/ (the standard library, the libc sources and headers of each target)"
+licence = "MIT"
+licence-note = "Zig is MIT (LICENSE of the source). lib/ holds the sources and headers of musl (MIT), glibc (LGPL-2.1-or-later), mingw-w64, wasi-libc, libc++, libunwind and compiler-rt (Apache-2.0 WITH LLVM-exception) and others with their licences; the binary of upstream links LLVM, Clang and LLD (Apache-2.0 WITH LLVM-exception). The source tarball of upstream is an asset (the owner, 2026-12-03: a mirror of the static binaries of upstream is fine)."
+hosts = ["amd64", "arm64", "i686", "armv7", "riscv64", "ppc64le", "s390x"]
+
+[source]
+repo = "https://codeberg.org/ziglang/zig.git"
+ref = "0.17.1"
+commit = "be248cc1fdc3cc654f9ec8ba68514bcb93b204fe"
+tarball = "https://ziglang.org/download/0.17.1/zig-0.17.1.tar.xz"
+tarball-sha256 = "1e89bf06610b769a8c77676c6c8d54b093a0db60f4891f2f91014829012f0e24"
+note = "soarpkgs 55c774a has no recipe of zig: the source is the official upstream. 0.17.1 is the latest release on 2026-12-03 (https://ziglang.org/download/index.json gives the SHA-256 of each asset below). The repository of Zig is on codeberg.org; the tag 0.17.1 is the tag object 4fe56ac80cdd98e7cfb267acfebaaf9fc5255279. Upstream signs each file with minisign (keys/minisign.pub, the key of https://ziglang.org/download/): scripts/mirror.sh checks the signature of the asset and of the source tarball. The asset of arm is for ARMv7 with VFPv3 (Tag_CPU_arch v7): the host armv7 uses it, armv6 has no asset. The asset of x86 is for the host i686. Upstream also ships loongarch64: the hosts of this repository do not have it."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# ./bin/zig is the binary of the asset; ./lib/zig is its lib/ (zig finds
+# it from the path of its binary: PREFIX/lib/zig/std); LICENSE goes to
+# ./share/doc/zig/LICENSE. zig version reports the version.
+[mirror]
+binaries = ["zig"]
+version-args = ["version"]
+extra = ["lib:lib/zig", "LICENSE:share/doc/zig/LICENSE"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz"
+sha256 = "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz"
+sha256 = "a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795"
+
+[[mirror.asset]]
+host = "i686"
+url = "https://ziglang.org/download/0.17.1/zig-x86-linux-0.17.1.tar.xz"
+sha256 = "0855367e096917bb0b628050d994d1871cc8c1f9192542163f9f93b6a30c9c6c"
+
+[[mirror.asset]]
+host = "armv7"
+url = "https://ziglang.org/download/0.17.1/zig-arm-linux-0.17.1.tar.xz"
+sha256 = "45b5262ef4d4d1e70d21683b2ef4c1b765b067f34a13e2aa57d5f92bb02382a9"
+
+[[mirror.asset]]
+host = "riscv64"
+url = "https://ziglang.org/download/0.17.1/zig-riscv64-linux-0.17.1.tar.xz"
+sha256 = "b31a3fd8b42b614cb68f93f18aab11c1721336654a9c8dd389ff7bab3a6827dc"
+
+[[mirror.asset]]
+host = "ppc64le"
+url = "https://ziglang.org/download/0.17.1/zig-powerpc64le-linux-0.17.1.tar.xz"
+sha256 = "f06911010b44fa4fdd8e8775669acf499310ff18e209bb392f2eb2428dccc05e"
+
+[[mirror.asset]]
+host = "s390x"
+url = "https://ziglang.org/download/0.17.1/zig-s390x-linux-0.17.1.tar.xz"
+sha256 = "e88c93115bdc18f7f37551945cb55ba041a002d2334fd1d6f7424187bec3dee8"

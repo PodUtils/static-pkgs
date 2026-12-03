@@ -13,6 +13,10 @@
 # argv[0]), NAME-RELEASE-linux-ARCH.linked.txt (each binary, its owner and
 # its source asset), NAME-RELEASE-linux-ARCH.components.txt (the asset of
 # upstream), and the source of [source] in /out/source.
+# mirror.extra (PKG_MIRROR_EXTRA): each SRC:DEST copies the file or the
+# directory SRC of the top directory of the asset to ./DEST of the
+# archive (the lib/ of zig). With /recipe/keys/minisign.pub, the asset
+# and the source tarball must have a good minisign signature (URL.minisig).
 set -eu
 say() { echo "mirror: $*"; }
 die() { echo "mirror: $*" >&2; exit 1; }
@@ -32,6 +36,7 @@ retry() {
 host_check
 
 retry apk add --no-cache binutils curl file git gpg gpgv tar unzip xz zstd
+[ ! -f /recipe/keys/minisign.pub ] || retry apk add --no-cache minisign
 mkdir -p /work/in /work/x /work/stage/bin /out/dist /out/source
 
 # The asset of upstream, by its SHA-256.
@@ -41,6 +46,15 @@ retry curl -qfsSL --max-time 900 -o "/work/in/$name" "$PKG_MIRROR_URL"
 (cd /work/in && echo "$PKG_MIRROR_SHA256  $name" | sha256sum -c - > /dev/null) ||
     die "$name has another SHA-256 than $PKG_MIRROR_SHA256"
 say "$name: SHA-256 $PKG_MIRROR_SHA256 passes"
+# The minisign signature URL.minisig of the file FILE by keys/minisign.pub.
+minisig() {
+    [ -f /recipe/keys/minisign.pub ] || return 0
+    retry curl -qfsSL --max-time 60 -o "/work/$(basename "$1").minisig" "$1.minisig"
+    minisign -V -q -p /recipe/keys/minisign.pub -m "$2" -x "/work/$(basename "$1").minisig" ||
+        die "the minisign signature of $(basename "$1") does not verify"
+    say "$(basename "$1"): the minisign signature of keys/minisign.pub passes"
+}
+minisig "$PKG_MIRROR_URL" "/work/in/$name"
 case $name in
     *.tar.gz | *.tgz) tar -xzf "/work/in/$name" -C /work/x ;;
     *.tar.xz) tar -xJf "/work/in/$name" -C /work/x ;;
@@ -66,12 +80,25 @@ for b in $(echo "$PKG_MIRROR_BINARIES" | tr , ' '); do
     file "/work/stage/bin/$b"
 done
 
+# mirror.extra: each SRC:DEST, SRC in the one top directory of the asset.
+if [ -n "${PKG_MIRROR_EXTRA:-}" ]; then
+    top=$(find /work/x -mindepth 1 -maxdepth 1)
+    if [ "$(echo "$top" | wc -l)" != 1 ] || [ ! -d "$top" ]; then die "$name has not one top directory"; fi
+    for e in $(echo "$PKG_MIRROR_EXTRA" | tr , ' '); do
+        [ -e "$top/${e%%:*}" ] || die "$name has no ${e%%:*}"
+        mkdir -p "$(dirname "/work/stage/${e#*:}")"
+        cp -R "$top/${e%%:*}" "/work/stage/${e#*:}"
+        say "${e%%:*} of $name is ./${e#*:} ($(find "/work/stage/${e#*:}" -type f | wc -l) files)"
+    done
+fi
+
 # The source of upstream: the tarball by its SHA-256 (its signature when
 # pkg.toml gives one), and the tag of [source] is the commit.
 src=$(basename "$PKG_SOURCE_TARBALL")
 retry curl -qfsSL --max-time 900 -o "/out/source/$src" "$PKG_SOURCE_TARBALL"
 (cd /out/source && echo "$PKG_SOURCE_TARBALL_SHA256  $src" | sha256sum -c - > /dev/null) ||
     die "$src has another SHA-256 than $PKG_SOURCE_TARBALL_SHA256"
+minisig "$PKG_SOURCE_TARBALL" "/out/source/$src"
 if [ -n "${PKG_SOURCE_SIGNATURE:-}" ]; then
     sig=$(basename "$PKG_SOURCE_SIGNATURE")
     retry curl -qfsSL --max-time 60 -o "/out/source/$sig" "$PKG_SOURCE_SIGNATURE"

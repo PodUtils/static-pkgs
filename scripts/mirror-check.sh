@@ -9,7 +9,8 @@
 # check-static.sh (with mirror.multicall, each binary after the first is
 # a symbolic link to the first), mirror.version-text (default: the version of pkg.toml)
 # in the output of NAME mirror.version-args (default --version), and the same run in a
-# scratch container when docker is present. Then scripts/pkg.py linked.
+# scratch container when docker is present. With mirror.extra, the
+# archive also holds each ./DEST. Then scripts/pkg.py linked.
 set -eu
 [ "$#" -eq 4 ] || { echo "usage: mirror-check.sh PKGDIR DIST RELEASE ARCH" >&2; exit 2; }
 pkgdir=$1 dist=$2 release=$3 arch=$4
@@ -29,7 +30,16 @@ die() { echo "check: $*" >&2; exit 1; }
 a=$dist/$name-$release-linux-$arch.tar.gz
 [ -f "$a" ] || die "no asset $a"
 want=$(for b in $bins; do echo "./bin/$b"; done | sort)
-got=$(tar -tzf "$a" | grep -v '/$' | sort)
+# mirror.extra: each ./DEST is in the archive; the members under it are
+# not in the list of the binaries.
+tar -tzf "$a" | grep -v '/$' > "$work/members"
+for e in $(pkg get "$pkgdir" mirror.extra 2> /dev/null || true); do
+    d=./${e#*:}
+    grep -qxF "$d" "$work/members" || grep -qF "$d/" "$work/members" || die "$a has no $d"
+    awk -v d="$d" '$0 != d && index($0, d "/") != 1' "$work/members" > "$work/members.new"
+    mv "$work/members.new" "$work/members"
+done
+got=$(sort "$work/members")
 [ "$got" = "$want" ] || die "$a holds $(echo "$got" | tr '\n' ' '), not $(echo "$want" | tr '\n' ' ')"
 tar -xzf "$a" -C "$work"
 # mirror.multicall: each binary after the first is a symbolic link to it.

@@ -32,7 +32,8 @@ DEP_NAME_SIGNATURE, DEP_NAME_SIGNER when the dep has them.
 With [mirror] (an official static release of upstream), env also gives
 PKG_MIRROR_URL and PKG_MIRROR_SHA256 (the asset of ARCH) and
 PKG_MIRROR_BINARIES (mirror.binaries, comma-separated) and
-PKG_MIRROR_MULTICALL (1 when mirror.multicall is true, else empty).
+PKG_MIRROR_MULTICALL (1 when mirror.multicall is true, else empty) and
+PKG_MIRROR_EXTRA (mirror.extra, comma-separated SRC:DEST).
 host: one field of the host HOST: runner, platform (of docker), uname
 (the names of `uname -m` in its container), bare (the `uname -m` of its
 bare assets) or emulate (the qemu-user target on an amd64 runner).
@@ -80,6 +81,7 @@ SAFE = re.compile(r"^[A-Za-z0-9._,:/@+-]*$")
 # The optional keys of [source] for a release tarball of upstream.
 SOURCE_EXTRA = ("tarball", "tarball-sha256", "sums", "signature", "signer")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
+EXTRA = re.compile(r"^(?!/)(?!.*\.\.)[A-Za-z0-9._/+-]+:(?!/)(?!bin/)(?!.*\.\.)[A-Za-z0-9._/+-]+$")
 PATCH = re.compile(r"^patches/[A-Za-z0-9][A-Za-z0-9._+-]*\.patch$")
 FPR = re.compile(r"^[0-9A-F]{40}$")
 URL = re.compile(r"^https://\S+$")
@@ -214,6 +216,11 @@ def faults(pkgdir: Path) -> list[str]:
         # each other binary a symbolic link to it (scripts/mirror.sh).
         if isinstance(m, dict) and not isinstance(m.get("multicall", False), bool):
             out.append(f"{where}: mirror.multicall must be true or false")
+        # More files of the asset: SRC:DEST, SRC a path in the top
+        # directory of the asset, DEST a path in the archive (not bin/).
+        extra = m.get("extra", []) if isinstance(m, dict) else []
+        if not isinstance(extra, list) or not all(isinstance(e, str) and EXTRA.match(e) for e in extra):
+            out.append(f"{where}: mirror.extra must be a list of SRC:DEST (relative paths, DEST not in bin/)")
         assets = m.get("asset", []) if isinstance(m, dict) else []
         got = []
         for i, a in enumerate(assets if isinstance(assets, list) else []):
@@ -400,7 +407,8 @@ def main(argv: list[str]) -> int:
             a = next(a for a in p["mirror"]["asset"] if a["host"] == args[2])
             pairs += [("PKG_MIRROR_URL", a["url"]), ("PKG_MIRROR_SHA256", a["sha256"]),
                       ("PKG_MIRROR_BINARIES", ",".join(p["mirror"]["binaries"])),
-                      ("PKG_MIRROR_MULTICALL", "1" if p["mirror"].get("multicall") else "")]
+                      ("PKG_MIRROR_MULTICALL", "1" if p["mirror"].get("multicall") else ""),
+                      ("PKG_MIRROR_EXTRA", ",".join(p["mirror"].get("extra", [])))]
         for key, value in pairs:
             if not SAFE.match(value):
                 raise Usage(f"the value of {key} is not safe in a shell word")
