@@ -9,8 +9,10 @@
 # read-only at /scripts (the shared helpers, as link-inputs.py), pkgs/
 # read-only at /pkgs (the recipe of a variant runs the script of its base
 # package, as pkgs/qemu-pcache runs /pkgs/qemu/build.sh), OUTDIR at
-# /out, and the values of `scripts/pkg.py env`. The assets go to
-# OUTDIR/dist, the source archives to OUTDIR/source.
+# /out, and the values of `scripts/pkg.py env`, through
+# scripts/prelude.sh. The assets go to OUTDIR/dist, the source archives to
+# OUTDIR/source. STATIC_PKGS_CACHE: a directory of the host for the shared
+# build cache, mounted at /cache (scripts/prelude.sh).
 #
 # STATIC_PKGS_DOCKER_ARGS: more words for `docker run`, split at blanks
 # (for example the proxy of a local build). Do not put a credential in it:
@@ -33,13 +35,20 @@ out=$(cd "$out" && pwd)
 envfile=$out/.env
 pkg env "$pkgdir" "$release" "$arch" > "$envfile"
 echo "PKG_OUT_OWNER=$(id -u):$(id -g)" >> "$envfile"
+# The shared build cache (scripts/prelude.sh): a directory of the host,
+# mounted at /cache, when STATIC_PKGS_CACHE names one.
+cache=${STATIC_PKGS_CACHE:-}
+if [ -n "$cache" ]; then
+    mkdir -p "$cache"
+    cache=$(cd "$cache" && pwd)
+fi
 echo "build: $name $release for linux/$arch in $image"
 sed 's/^/build: /' "$envfile"
 
 # shellcheck disable=SC2086 # STATIC_PKGS_DOCKER_ARGS is a list of words.
 docker run --rm --platform "linux/$arch" --env-file "$envfile" \
     -v "$pkgdir:/recipe:ro" -v "$root/scripts:/scripts:ro" -v "$root/pkgs:/pkgs:ro" -v "$out:/out" \
-    ${STATIC_PKGS_DOCKER_ARGS:-} \
-    "$image" /bin/sh "/recipe/$script"
+    ${cache:+-v "$cache:/cache"} ${STATIC_PKGS_DOCKER_ARGS:-} \
+    "$image" /bin/sh /scripts/prelude.sh "/recipe/$script"
 rm -f "$envfile"
 ls -l "$out/dist" "$out/source"

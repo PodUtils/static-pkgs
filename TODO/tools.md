@@ -130,7 +130,7 @@ python3 -I scripts/pkg.py check
 **Milestone:** M2
 **Priority:** P2
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -146,6 +146,19 @@ The owner (2026-12-03, "Build cache") asks that packages share a build cache and
 1. A cache of downloads (sources by SHA-256) and of ccache, mounted into the build container, and kept by `actions/cache`.
 2. Static libraries that several packages link (zlib, OpenSSL, ncurses) built once and reused, pinned by the SHA-256 of their recipe.
 3. Measure the time of a build with and without the cache.
+
+## Decision
+
+* 2026-12-03: `scripts/prelude.sh` starts each build in the container.
+  With `/cache` (`STATIC_PKGS_CACHE` of `scripts/build.sh`), ccache wraps
+  the C and C++ compilers (`CCACHE_COMPILERCHECK=content`, 2 GiB), and
+  Go and cargo keep their caches there. The build job of `release.yml`
+  restores the newest cache of its host (`build-cache-ARCH-`, any
+  package) and saves its own. A local build of jq 1.8.2 twice with one
+  cache: 39 s and 21 s, 132 of 134 compiles from the cache, the same
+  bytes of the archive.
+* Next: one download cache of the sources by SHA-256, and static
+  libraries built once for several packages.
 
 ## Prove
 

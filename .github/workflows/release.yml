@@ -1,35 +1,8 @@
 name: release
 
-# Build a package of pkgs/ and publish it as the GitHub release NAME-RELEASE
-# (README.md, "Releases"). The inputs: the package, the release (the
-# version of pkgs/NAME/pkg.toml, or VERSION.N for a rebuild), dry_run, and
-# assets_run (only for the run on the tag, which the run on main starts).
-#
-# The run on main:
-# * plan: checks the inputs and pkg.toml, and that the tag is new; gives
-#   the matrix of the hosts of the package.
-# * build: one job for each host: scripts/build.sh in the pinned container,
-#   then pkgs/NAME/<build.check> with scripts/check-static.sh of podcrates
-#   (no PT_INTERP, no DT_NEEDED) at a tag, checked by its SHA-256.
-# * assemble: scripts/assemble.sh: the assets of each host, the source
-#   (the same bytes on each host), SHA256SUMS and the notes.
-# * image: the FROM scratch image of each host (scripts/image.sh), built to
-#   files and compared with the archives. Nothing is pushed.
-# * tag (not in a dry run): the tag NAME-RELEASE at this commit, and the
-#   run of this workflow on the tag, with assets_run = this run.
-#
-# The run on the tag (no build):
-# * publish: the assets of the run assets_run (the run on main of the same
-#   commit), checked against SHA256SUMS; the keyless cosign signature of
-#   SHA256SUMS (SHA256SUMS.sigstore.json, identity: this workflow at the
-#   tag); the release with each asset.
-# * push: the image index ghcr.io/podutils/static-pkgs:NAME-RELEASE, each
-#   platform pulled by digest and compared with the archives, its
-#   provenance in the registry, and its digests in the body of the release.
-#
-# With the package all (a dry run only), the job all starts one dry run of
-# this workflow for each package of pkgs/, and this run builds nothing.
-#
+# Build a package of pkgs/ and publish it as the GitHub release NAME-RELEASE.
+# docs/release.md gives each job: plan, build, assemble, image and tag on
+# main; publish and push on the tag; all (a dry run of each package).
 # Each action is pinned by its commit. Only all, tag, publish and push may
 # write. The inputs go to the shell through env, never into the script text.
 
@@ -178,8 +151,23 @@ jobs:
           curl -qfsSL --retry 5 --max-time 60 -o "$f" \
             "https://raw.githubusercontent.com/PodUtils/podcrates/$PODCRATES_TAG/scripts/check-static.sh"
           echo "$CHECK_STATIC_SHA256  $f" | sha256sum -c -
+      # The shared build cache of the host (docs/release.md): the newest
+      # cache of any package of this host.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/cache
+          key: build-cache-${{ matrix.arch }}-${{ inputs.package }}-${{ github.run_id }}
+          restore-keys: |
+            build-cache-${{ matrix.arch }}-${{ inputs.package }}-
+            build-cache-${{ matrix.arch }}-
       - name: Build
+        env:
+          STATIC_PKGS_CACHE: ${{ runner.temp }}/cache
         run: sh scripts/build.sh "$PACKAGE" "$RELEASE" "$ARCH" "$RUNNER_TEMP/out"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/cache
+          key: build-cache-${{ matrix.arch }}-${{ inputs.package }}-${{ github.run_id }}
       - name: Check
         run: |
           set -eu

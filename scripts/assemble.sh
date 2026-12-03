@@ -65,7 +65,7 @@ for h in $hosts; do
         tar -xzf "$a" -C "$bare/x" --no-same-owner
         [ -d "$bare/x/bin" ] || continue
         for f in "$bare/x/bin"/*; do
-            [ -f "$f" ] && [ ! -L "$f" ] || continue
+            if [ ! -f "$f" ] || [ -L "$f" ]; then continue; fi
             b=$(basename "$f")-$m-Linux-$set_name
             [ ! -e "$out/$b" ] || die "two archives give the bare asset $b"
             cp "$f" "$out/$b"

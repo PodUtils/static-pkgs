@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 17 entries: 3 open, 3 partial, 1 blocked, 10 done.
+`TODO/INDEX.md` holds 17 entries: 2 open, 4 partial, 1 blocked, 10 done.
 
 ## State
 
@@ -47,7 +47,7 @@
 12. `T-011` (done): The catalog of the tools, checked for drift.
 13. `T-016` (partial): The tools of the list of the owner (a worker).
 14. `T-012` (partial): Mirror an official static release.
-15. `T-013`: A shared build cache.
+15. `T-013` (partial): A shared build cache.
 16. `T-017`: Rebuild the published tools with all their features.
 17. `T-014`: Other architectures with zig cc (after `T-015`).
 
