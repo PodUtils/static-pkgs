@@ -1,0 +1,31 @@
+# The static passt and pasta of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "passt"
+version = "2026.10.02"
+summary = "passt and pasta 2026_10_02.cba3570 (user-mode networking for virtual machines and namespaces), fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "passt is GPL-2.0-or-later AND BSD-3-Clause (LICENSES/ and the header of each file). The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://passt.top/passt"
+ref = "2026_10_02.cba3570"
+commit = "cba357068dc586e7540971eb40bb56c5e62c4de1"
+note = "passt.top/passt is the repository of upstream. Upstream signs no tarball. The source asset passt-2026.10.02.tar.xz is the git archive of the commit of the tag."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
