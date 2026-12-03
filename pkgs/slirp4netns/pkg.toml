@@ -1,0 +1,70 @@
+# The static slirp4netns of PodUtils: the user-mode network of a network
+# namespace with no root (libslirp). scripts/pkg.py reads this file. Each
+# pin is exact: the image by its digest, each git source by its commit,
+# each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "slirp4netns"
+version = "1.3.7"
+summary = "slirp4netns 1.3.7 with libslirp 4.9.7, glib 2.88.4 and libseccomp 2.6.2, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "slirp4netns is GPL-2.0-or-later (COPYING of the source); vendor/parson is MIT. libslirp is BSD-3-Clause, glib is LGPL-2.1-or-later, libseccomp is LGPL-2.1-only. libcap (BSD-3-Clause OR GPL-2.0-only) gives a header only. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/rootless-containers/slirp4netns.git"
+ref = "v1.3.7"
+commit = "7ea080d8635bc85487e232ec178701c6864151c9"
+signer = "C020EA876CE4E06C7AB95AEF49524C6F9F638F1A"
+note = "Upstream publishes no source tarball: the source asset is the git archive of the commit. The signer is Akihiro Suda, the maintainer of slirp4netns; he signs the tag object 2e176cb3e9394f58982935fd07152359b2761bb8. The key comes from keys.openpgp.org (keyserver.ubuntu.com has an expired copy). The static binaries of the release of upstream link LGPL libraries with no source asset: this recipe builds from the source."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libslirp"
+version = "4.9.7"
+repo = "https://gitlab.com/qemu-project/libslirp.git"
+ref = "v4.9.7"
+commit = "ce12dcddf710a71dc0de6450ec95edbadf8e9f66"
+licence = "BSD-3-Clause"
+note = "The pin of pkgs/qemu. The source asset is the git archive of the commit."
+
+[[dep]]
+name = "glib"
+version = "2.88.4"
+tarball = "https://download.gnome.org/sources/glib/2.88/glib-2.88.4.tar.xz"
+tarball-sha256 = "25fd169f3b2f91fe2391ad297883ce0fcf30c69fc789ffd1c9672d1332b1c5a8"
+licence = "LGPL-2.1-or-later"
+note = "The pin of pkgs/qemu. GNOME signs no tarball; the SHA-256 is the one of glib-2.88.4.sha256sum of upstream."
+
+[[dep]]
+name = "libseccomp"
+version = "2.6.2"
+tarball = "https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz"
+tarball-sha256 = "6b845d352c6d7887d8d134c43d86850d40f5dcee11ad1675c18197ae4d869d42"
+signature = "https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz.asc"
+signer = "47A68FCE37C7D7024FD65E11356CE62C2B524099"
+licence = "LGPL-2.1-only"
+note = "The signer is Tom Hromatka, a maintainer of libseccomp; the key comes from keys.openpgp.org (keyserver.ubuntu.com has the same key)."
+
+[[dep]]
+name = "libcap"
+version = "2.78"
+tarball = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz"
+tarball-sha256 = "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11"
+signature = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.sign"
+signer = "38A644698C69787344E954CE29EE848AE2CCF3F4"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The pin and the key of pkgs/bubblewrap. kernel.org signs the tar that xz holds. The signer is Andrew G. Morgan, the maintainer of libcap. slirp4netns takes the header sys/capability.h of libcap only: the link takes no file of libcap."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
