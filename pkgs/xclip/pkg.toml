@@ -1,0 +1,81 @@
+# The static xclip of PodUtils: the X selections (the clipboard) from the
+# command line. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, each tarball by its
+# SHA-256 and its signature.
+name = "xclip"
+version = "0.13"
+summary = "xclip 0.13 with a static X11 stack (libX11, libxcb, libXmu, libXt), fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "xclip is GPL-2.0-or-later (COPYING of the source). The libraries of X.Org (libX11, libxcb, libXau, libXdmcp, libXext, libXmu, libXt, libSM, libICE) are MIT or X11. The source of xclip and of each [[dep]] is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/astrand/xclip.git"
+ref = "0.13"
+commit = "9aa7090c3b8b437c6489edca32ae43d82e0c1281"
+note = "The tag 0.13 is a light tag (no signature), and upstream publishes no source tarball: the source asset is the git archive of the commit."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libxau"
+version = "1.0.12"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXau-1.0.12.tar.xz"
+tarball-sha256 = "74d0e4dfa3d39ad8939e99bda37f5967aba528211076828464d2777d477fc0fb"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXau-1.0.12.tar.xz.sig"
+signer = "4A193C06D35E7C670FA4EF0BA2FB9E081F2D130E"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2007; the subkey 2F7DBCAD5B30E668BBD516C1CFDF148828C642A7 signs), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXau)."
+
+[[dep]]
+name = "libxdmcp"
+version = "1.1.5"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXdmcp-1.1.5.tar.xz"
+tarball-sha256 = "d8a5222828c3adab70adf69a5583f1d32eb5ece04304f7f8392b6a353aa2228c"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXdmcp-1.1.5.tar.xz.sig"
+signer = "4A193C06D35E7C670FA4EF0BA2FB9E081F2D130E"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2007; the subkey 2F7DBCAD5B30E668BBD516C1CFDF148828C642A7 signs), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXdmcp)."
+
+[[dep]]
+name = "libsm"
+version = "1.2.6"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libSM-1.2.6.tar.xz"
+tarball-sha256 = "be7c0abdb15cbfd29ac62573c1c82e877f9d4047ad15321e7ea97d1e43d835be"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libSM-1.2.6.tar.xz.sig"
+signer = "4A193C06D35E7C670FA4EF0BA2FB9E081F2D130E"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2007; the subkey 2F7DBCAD5B30E668BBD516C1CFDF148828C642A7 signs), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libSM)."
+
+[[dep]]
+name = "libxt"
+version = "1.3.1"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXt-1.3.1.tar.xz"
+tarball-sha256 = "e0a774b33324f4d4c05b199ea45050f87206586d81655f8bef4dba434d931288"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXt-1.3.1.tar.xz.sig"
+signer = "3BB639E56F861FA2E86505690FDD682D974CA72A"
+licence = "MIT"
+note = "The signer is Matt Turner (a subkey signs), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXt)."
+
+[[dep]]
+name = "libxmu"
+version = "1.3.1"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXmu-1.3.1.tar.xz"
+tarball-sha256 = "81a99e94c4501e81c427cbaa4a11748b584933e94b7a156830c3621256857bc4"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXmu-1.3.1.tar.xz.sig"
+signer = "3AB285232C46AE43D8E192F4DAB0F78EA6E7E2D2"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2024), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXmu)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
