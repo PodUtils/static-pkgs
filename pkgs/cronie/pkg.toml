@@ -1,0 +1,33 @@
+# The static cronie of PodUtils: the cron daemon crond, crontab, cronnext
+# and anacron. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, the tarball by its
+# SHA-256.
+name = "cronie"
+version = "1.7.2"
+summary = "crond, crontab, cronnext and anacron of cronie 1.7.2 with inotify, fully static with musl"
+licence = "ISC AND GPL-2.0-or-later AND LGPL-2.1-or-later"
+licence-note = "cron of cronie is ISC (COPYING of the source); anacron is GPL-2.0-or-later (COPYING.anacron); obstack/ (for anacron on musl) is LGPL-2.1-or-later (COPYING.obstack). The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/cronie-crond/cronie.git"
+ref = "cronie-1.7.2"
+commit = "71894fee3c74f3787e77f21a24fbbe0dffb59e7f"
+tarball = "https://github.com/cronie-crond/cronie/releases/download/cronie-1.7.2/cronie-1.7.2.tar.gz"
+tarball-sha256 = "f1da374a15ba7605cf378347f96bc8b678d3d7c0765269c8242cfe5b0789c571"
+note = "cronie signs no tarball and no tag (the tag cronie-1.7.2 is a light tag). The SHA-256 is the one of the asset of the GitHub release. The build checks it, the tag, and that each file of the commit has the same bytes in the tarball (the tarball adds the files of autotools)."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
