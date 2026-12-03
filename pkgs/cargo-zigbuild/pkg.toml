@@ -1,0 +1,47 @@
+# cargo-zigbuild: cargo build with zig as the linker. A mirror (the
+# owner, 2026-12-03, "Sources of a package"): upstream publishes static
+# musl binaries (the GitHub release for x86_64, and the binary wheels of
+# PyPI, built by the same release workflow, for the other hosts);
+# scripts/mirror.sh pins and checks them.
+name = "cargo-zigbuild"
+version = "0.24.1"
+summary = "cargo-zigbuild 0.24.1: cargo build, check, test and install with zig as the linker and the C compiler (the static binary of upstream)"
+licence = "MIT"
+licence-note = "cargo-zigbuild is MIT (LICENSE of the source); the crates in the binary have their licences (the CycloneDX SBOM of the wheels lists them). The crate of crates.io is the source asset. It needs cargo and zig at run time (pkgs/zig)."
+hosts = ["amd64", "arm64", "i686", "armv7"]
+
+[source]
+repo = "https://github.com/rust-cross/cargo-zigbuild.git"
+ref = "v0.24.1"
+commit = "f6fbb8d78a2f770e1625c0723280c01902b983c2"
+tarball = "https://static.crates.io/crates/cargo-zigbuild/cargo-zigbuild-0.24.1.crate"
+tarball-sha256 = "3b86eef6428a2c4554e1ecdb8b193a698732f242bb15a245bf12c7935914802a"
+note = "soarpkgs 55c774a has no recipe of cargo-zigbuild: the source is the official upstream. v0.24.1 is the latest release on 2026-12-03; the tag is the tag object 8a83b5fbf4dc1025ba4209f6ac40d9b819db8be1. The source asset is the crate of crates.io (its SHA-256 is the cksum of the index of crates.io). Upstream signs no file: sha256.sum of the GitHub release gives the SHA-256 of the musl asset of amd64, and PyPI gives the SHA-256 of each wheel. The GitHub release has a static musl binary for x86_64 only (the binaries for aarch64 are of glibc); each wheel of PyPI for Linux holds a static binary (cargo_zigbuild-0.24.1.data/scripts/cargo-zigbuild). The wheel of armv7l is for ARMv7 with VFPv3 (Tag_CPU_arch v7): armv6 has no asset."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["cargo-zigbuild"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.1/cargo-zigbuild-x86_64-unknown-linux-musl.tar.xz"
+sha256 = "f09b180a517af0e4dd4bffc921bb88e5ab705452a9dd948c61e489b3020c68c2"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://files.pythonhosted.org/packages/98/74/69f6f26cb6ba003c3946940afe69828354a8c78781b74651b550851f58e3/cargo_zigbuild-0.24.1-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
+sha256 = "07c5e3dcddf208500462ec927c556bb306cca2b533b0abe29446bffb63767b85"
+
+[[mirror.asset]]
+host = "i686"
+url = "https://files.pythonhosted.org/packages/23/a0/0e3383827f9e4dba0a73217e126b8bba9dd5a0572604d8cbd14d99ccd833/cargo_zigbuild-0.24.1-py3-none-manylinux1_i686.manylinux_2_5_i686.whl"
+sha256 = "ae4a1f921d29f59c90202c416d62db227b445ee89649873d6e6b700855235147"
+
+[[mirror.asset]]
+host = "armv7"
+url = "https://files.pythonhosted.org/packages/54/4d/0aae1bb3499d68b29cea985cdb2fbb9072ebf25640c7456924978d196ff1/cargo_zigbuild-0.24.1-py3-none-manylinux2014_armv7l.manylinux_2_17_armv7l.whl"
+sha256 = "dce10004b98abc8813369be8359eda17e707bab5245bdc4427823594795f7399"

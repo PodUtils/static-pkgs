@@ -59,7 +59,7 @@ case $name in
     *.tar.gz | *.tgz) tar -xzf "/work/in/$name" -C /work/x ;;
     *.tar.xz) tar -xJf "/work/in/$name" -C /work/x ;;
     *.tar.zst) tar --zstd -xf "/work/in/$name" -C /work/x ;;
-    *.zip) unzip -q "/work/in/$name" -d /work/x ;;
+    *.zip | *.whl) unzip -q "/work/in/$name" -d /work/x ;;
     *) cp "/work/in/$name" "/work/x/$first" ;;
 esac
 
