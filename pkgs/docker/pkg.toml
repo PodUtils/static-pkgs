@@ -1,0 +1,64 @@
+# docker: the static bundle of Docker Engine (docker, dockerd,
+# containerd, runc, ...). A mirror (the owner, 2026-12-03, "Sources of a
+# package"): upstream publishes the static binaries of each Linux host on
+# download.docker.com; scripts/mirror.sh pins and checks them.
+name = "docker"
+version = "29.10.1"
+summary = "Docker Engine 29.10.1, the static bundle of upstream: docker (the CLI), dockerd, docker-proxy, docker-init (tini), containerd, containerd-shim-runc-v2, ctr and runc"
+licence = "Apache-2.0"
+licence-note = "The Docker CLI, Moby (dockerd, docker-proxy), containerd and runc are Apache-2.0; docker-init is tini (MIT). The binaries link their Go modules and, for dockerd and runc, the static glibc of the build of upstream (runc also libseccomp), with their licences. The source tarball of Moby is an asset (the owner, 2026-12-03: a mirror of the static binaries of upstream is fine)."
+hosts = ["amd64", "arm64", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
+
+[source]
+repo = "https://github.com/moby/moby.git"
+ref = "docker-v29.10.1"
+commit = "54cd494d0b39abfc7a958fcc876f706271f8b909"
+tarball = "https://github.com/moby/moby/archive/refs/tags/docker-v29.10.1.tar.gz"
+tarball-sha256 = "1db604788073ae5bf91567777746d3f269a91d546209cc9c009a2611303d3fae"
+note = "The recipe of soarpkgs 55c774a (binaries/docker/static.official.stable.yaml.disabled) takes the static bundle of download.docker.com. 29.10.1 is the latest release on 2026-12-03; DIR/docker-29.10.1.tgz.sha256 of upstream gives the SHA-256 of each asset below. Upstream signs no file. The source asset is the tarball of Moby at the tag docker-v29.10.1 (the tag object 497e9c93a17abe303d417de5575e243dce5049db; dockerd reports the build 54cd494). The other parts have their own tags: docker/cli v29.10.1 (the commit c48360f51c53d2029ab6721ad4d012f9e14df846), containerd v2.4.2, runc v1.5.3, tini v0.19.0. The asset of armhf is for ARMv7 with VFPv3 (the host armv7); the asset of armel is for ARMv5TE with soft float (the host armv6)."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# Each binary is a file of the asset. docker, dockerd and docker-proxy
+# report the version of Docker; check.sh checks the versions of the others.
+[mirror]
+binaries = ["docker", "dockerd", "docker-proxy", "docker-init", "containerd", "containerd-shim-runc-v2", "ctr", "runc"]
+version-check = ["docker", "dockerd", "docker-proxy"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://download.docker.com/linux/static/stable/x86_64/docker-29.10.1.tgz"
+sha256 = "061642059fa7f2ed9b2f04a327a951cff4249585cf04b2661c2a6539197c9962"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://download.docker.com/linux/static/stable/aarch64/docker-29.10.1.tgz"
+sha256 = "a38c8a9ef6d17bce07499bfd3a3688542274769dc3b4f75c06ea2705fe65053e"
+
+[[mirror.asset]]
+host = "armv7"
+url = "https://download.docker.com/linux/static/stable/armhf/docker-29.10.1.tgz"
+sha256 = "64e904668b30def335d933d5318b6310927a90a68570073d81741af78e71b1fd"
+
+[[mirror.asset]]
+host = "armv6"
+url = "https://download.docker.com/linux/static/stable/armel/docker-29.10.1.tgz"
+sha256 = "0a5d05059d3d82099a35ec7326120f4789f43b1b238ecc318242b178b986f09c"
+
+[[mirror.asset]]
+host = "riscv64"
+url = "https://download.docker.com/linux/static/stable/riscv64/docker-29.10.1.tgz"
+sha256 = "f30e9d9f642feaf4bc175d8c114f4b0bd4fa0032f2352ffbc1d3269592b9c6bf"
+
+[[mirror.asset]]
+host = "ppc64le"
+url = "https://download.docker.com/linux/static/stable/ppc64le/docker-29.10.1.tgz"
+sha256 = "431f36bea426544239e95019e85a1d491b1b4817fd393fc5258fb2f000577791"
+
+[[mirror.asset]]
+host = "s390x"
+url = "https://download.docker.com/linux/static/stable/s390x/docker-29.10.1.tgz"
+sha256 = "c161754580a9e74a8af85a78b9ee7c79a5971676c28113b88f117cafd8036728"

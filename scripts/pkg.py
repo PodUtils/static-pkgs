@@ -216,6 +216,10 @@ def faults(pkgdir: Path) -> list[str]:
         # each other binary a symbolic link to it (scripts/mirror.sh).
         if isinstance(m, dict) and not isinstance(m.get("multicall", False), bool):
             out.append(f"{where}: mirror.multicall must be true or false")
+        # The binaries that report mirror.version-text (default: each one).
+        vc = m.get("version-check", bins) if isinstance(m, dict) else []
+        if not isinstance(vc, list) or not vc or not isinstance(bins, list) or not set(vc) <= set(bins):
+            out.append(f"{where}: mirror.version-check must be a list of binaries of mirror.binaries")
         # More files of the asset: SRC:DEST, SRC a path in the top
         # directory of the asset, DEST a path in the archive (not bin/).
         extra = m.get("extra", []) if isinstance(m, dict) else []

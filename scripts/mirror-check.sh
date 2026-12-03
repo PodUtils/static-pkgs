@@ -8,7 +8,8 @@
 # binary of mirror.binaries: the member ./bin/NAME of the archive,
 # check-static.sh (with mirror.multicall, each binary after the first is
 # a symbolic link to the first), mirror.version-text (default: the version of pkg.toml)
-# in the output of NAME mirror.version-args (default --version), and the same run in a
+# in the output of NAME mirror.version-args (default --version) for each
+# binary of mirror.version-check (default: each binary), and the same run in a
 # scratch container when docker is present. With mirror.extra, the
 # archive also holds each ./DEST. Then scripts/pkg.py linked.
 set -eu
@@ -20,6 +21,8 @@ pkg() { python3 -I "$root/scripts/pkg.py" "$@"; }
 name=$(pkg get "$pkgdir" name)
 version=$(pkg get "$pkgdir" version)
 bins=$(pkg get "$pkgdir" mirror.binaries)
+# The binaries that report the version: mirror.version-check, or each one.
+vbins=$(pkg get "$pkgdir" mirror.version-check 2> /dev/null || echo "$bins")
 args=$(pkg get "$pkgdir" mirror.version-args 2> /dev/null || echo --version)
 # The text that the version output holds: mirror.version-text, or the version.
 text=$(pkg get "$pkgdir" mirror.version-text 2> /dev/null || echo "$version")
@@ -51,6 +54,8 @@ if [ "$(pkg get "$pkgdir" mirror.multicall 2> /dev/null)" = True ]; then
 fi
 for b in $bins; do
     sh "$CHECK_STATIC" "$work/bin/$b"
+done
+for b in $vbins; do
     # shellcheck disable=SC2086 # the words of mirror.version-args.
     line=$("$work/bin/$b" $args 2>&1 | grep -F "$text" | head -1 || true)
     [ -n "$line" ] || die "$b $args does not report $text"
@@ -59,7 +64,7 @@ done
 if command -v docker > /dev/null 2>&1 && docker info > /dev/null 2>&1; then
     image=static-pkgs-check-$name-$$
     tar -C "$work" -c bin | docker import - "$image" > /dev/null
-    for b in $bins; do
+    for b in $vbins; do
         # shellcheck disable=SC2086 # the words of mirror.version-args.
         line=$(docker run --rm --network none "$image" "/bin/$b" $args 2>&1 | grep -F "$text" | head -1 || true)
         [ -n "$line" ] || { docker rmi -f "$image" > /dev/null; die "$b does not report $text in a scratch container"; }
