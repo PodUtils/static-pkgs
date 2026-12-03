@@ -1,0 +1,61 @@
+# The static Vim of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "vim"
+version = "9.2.1456"
+summary = "Vim 9.2.1456 (huge features, no GUI, terminal, ACLs) and xxd, fully static with musl"
+licence = "Vim"
+licence-note = "Vim is under the Vim licence, a charityware licence compatible with the GPL (LICENSE and runtime/doc/uganda.txt of the source); libvterm in the source is MIT; xxd is under the Vim licence. ncurses is X11-distribute-modifications-variant; libacl is LGPL-2.1-or-later, libattr is LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/vim/vim.git"
+ref = "v9.2.1456"
+commit = "c549bd9fe9a14444b2f5fd8bb292fa3b20368218"
+note = "github.com/vim/vim is the repository of upstream. The tag v9.2.1456 is the tag object 11a34fdbeaf843c8f439b1cfd3fa9000e100b000. The source asset is the git archive of the commit."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "attr"
+version = "2.6.0"
+tarball = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz"
+tarball-sha256 = "6c8a2148a7b85043b68492bce43316b0e2e214fc4e628c7ede078e76e216330b"
+signature = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The signer is Andreas Gruenbacher, the maintainer of attr and acl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links libattr only (LGPL-2.1-or-later)."
+
+[[dep]]
+name = "acl"
+version = "2.4.0"
+tarball = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz"
+tarball-sha256 = "e661131456d2708a01c614a0f400e11d7d1bfaeb6f3e74b75bb980b72f0161a3"
+signature = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The signer is Andreas Gruenbacher, the maintainer of attr and acl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links libacl only (LGPL-2.1-or-later)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
