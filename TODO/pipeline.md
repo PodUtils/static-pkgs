@@ -322,3 +322,39 @@ jobs passed.
   holds no part with a licence that is not compatible with GPL-2.0.
 * ripgrep and fd build from the crate of crates.io (SHA-256), with the
   commit of `.cargo_vcs_info.json` checked against the tag.
+
+# T-018: Stop the releases of qemu and cloud-hypervisor when podos holds them (PodUtils/podos#5)
+
+**Source:** COORD-004 of podos (PodUtils/podos#5), the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** chore
+**Milestone:** M3
+**Priority:** P3
+**Effort:** S
+**Status:** blocked
+
+## Problem
+
+The owner (2026-12-03, "Distribution to podos") gives each kernel, image and hypervisor to podos. podos builds QEMU (with the variants `qemu-pcache` and `qemu-pcid`) and Cloud Hypervisor from source. static-pkgs must make no new release of them once a podos release holds them.
+
+## Premise
+
+* Read: PodUtils/podos#5, `catalog/tools.toml`, `pkgs/qemu*`, `pkgs/cloud-hypervisor`.
+* The existing releases stay: pins of `pod-services` point to them.
+
+## Approach
+
+1. When podos amends #5 with its tag: set the four tools of `catalog/tools.toml` to `blocked` (notes: the podos release), or remove their packages from `pkgs/`.
+2. Keep `scripts/binfmt.sh` on the qemu-user of `qemu-11.1.3.1` until a podos release has a static qemu-user; then pin it.
+3. Answer #5 by a COORD issue `(to podos)` with the commit.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+python3 -I scripts/catalog.py check
+```
+
+## Blocker
+
+A podos release with QEMU and Cloud Hypervisor (podos `T-021` to `T-023`).
+

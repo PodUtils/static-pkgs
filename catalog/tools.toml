@@ -11,6 +11,7 @@ release = "qemu-11.1.3.1"
 strategy = "source"
 upstream = "https://www.qemu.org"
 asked-by = "podvm (COORD-277)"
+notes = "Moves to podos (COORD-004 of podos, PodUtils/podos#5): no new release once a podos release holds it."
 
 [[tool]]
 name = "node"
@@ -118,7 +119,7 @@ package = "qemu-pcache"
 strategy = "source"
 upstream = "https://www.qemu.org"
 asked-by = "podvm (COORD-282)"
-notes = "A workflow artifact, not a release: podvm measures it first."
+notes = "A workflow artifact, not a release: podvm measures it first. Moves to podos (COORD-004 of podos, PodUtils/podos#5)."
 
 [[tool]]
 name = "qemu-system-x86_64 with TCG PCID"
@@ -127,7 +128,7 @@ package = "qemu-pcid"
 strategy = "source"
 upstream = "https://www.qemu.org"
 asked-by = "podvm (COORD-281)"
-notes = "A workflow artifact, not a release: podvm measures it first."
+notes = "A workflow artifact, not a release: podvm measures it first. Moves to podos (COORD-004 of podos, PodUtils/podos#5)."
 
 [[tool]]
 name = "vnstat"
@@ -859,6 +860,7 @@ package = "cloud-hypervisor"
 strategy = "mirror"
 upstream = "https://github.com/cloud-hypervisor/cloud-hypervisor"
 asked-by = "survey T-015"
+notes = "Moves to podos (COORD-004 of podos, PodUtils/podos#5): no new release once a podos release holds it."
 
 [[tool]]
 name = "websocat"
