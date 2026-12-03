@@ -1,0 +1,44 @@
+# The static vnStat of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "vnstat"
+version = "2.14"
+summary = "vnStat 2.14 (vnstat, vnstatd) with SQLite 3.54.1, fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "vnStat is GPL-2.0-only (COPYING of the source). SQLite is in the public domain. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/vergoh/vnstat.git"
+ref = "v2.14"
+commit = "e55b2c8c3db982b5c73e8d7a52ea3b0a67d63731"
+tarball = "https://github.com/vergoh/vnstat/releases/download/v2.14/vnstat-2.14.tar.gz"
+tarball-sha256 = "8ba2119b3c6f780775135f9c9fa7236867da67e2f93649f1313319b9cf48f87c"
+signature = "https://github.com/vergoh/vnstat/releases/download/v2.14/vnstat-2.14.tar.gz.asc"
+signer = "23EF1DD76E65248FB055201ADAFE84E63D140114"
+note = "The signer is Teemu Toivola, the author of vnStat; the key comes from keys.openpgp.org. The tag v2.14 is a lightweight tag."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "sqlite"
+version = "3.54.1"
+repo = "https://github.com/sqlite/sqlite.git"
+ref = "version-3.54.1"
+commit = "57520227c95396ce39ba6ecaac8d475b78dd3964"
+licence = "blessing"
+note = "The source of pkgs/sqlite: the git archive of the commit of the tag version-3.54.1 of the mirror of upstream (upstream signs no tarball). The build makes the amalgamation and links libsqlite3 (public domain)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
