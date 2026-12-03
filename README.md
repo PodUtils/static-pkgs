@@ -40,6 +40,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | bsdtar | recipe | [libarchive](pkgs/libarchive/README.md) | - | source | owner |
 | byacc | recipe | [byacc](pkgs/byacc/README.md) | - | source | owner |
 | cargo-deny | recipe | [cargo-deny](pkgs/cargo-deny/README.md) | - | mirror | the Rust projects (survey T-015) |
+| chroot | recipe | [coreutils](pkgs/coreutils/README.md) | - | source | owner |
 | cloud-hypervisor | recipe | [cloud-hypervisor](pkgs/cloud-hypervisor/README.md) | - | mirror | survey T-015 |
 | colorized logs | recipe | [colorized-logs](pkgs/colorized-logs/README.md) | - | source | owner |
 | coredns | recipe | [coredns](pkgs/coredns/README.md) | - | mirror | podcrates, podssh (survey T-015) |
@@ -125,15 +126,14 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zip | recipe | [gzip](pkgs/gzip/README.md) | - | source | owner |
 | zstd | recipe | [zstd](pkgs/zstd/README.md) | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | cargo-zigbuild | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
-| chroot | wanted | - | - | source | owner |
 | cryptsetup | wanted | - | - | source | owner |
 | docker static bundle | wanted | - | - | mirror | podrunner (survey T-015) |
-| firecracker | wanted | - | - | mirror | survey T-015 |
 | mtools | wanted | - | - | source | survey T-015 |
 | python3 | wanted | - | - | source | survey T-015 |
 | virtiofsd | wanted | - | - | source | survey T-015 |
 | xorriso | wanted | - | - | source | survey T-015 |
 | zig | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
+| firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 
 ## Releases

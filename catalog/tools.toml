@@ -595,11 +595,12 @@ asked-by = "owner"
 
 [[tool]]
 name = "chroot"
-state = "wanted"
+state = "recipe"
+package = "coreutils"
 strategy = "source"
 upstream = "https://www.gnu.org/software/coreutils/"
 asked-by = "owner"
-
+notes = "chroot is a program of pkgs/coreutils."
 [[tool]]
 name = "rlwrap"
 state = "recipe"
@@ -885,11 +886,11 @@ asked-by = "survey T-015"
 
 [[tool]]
 name = "firecracker"
-state = "wanted"
+state = "blocked"
 strategy = "mirror"
 upstream = "https://github.com/firecracker-microvm/firecracker"
 asked-by = "survey T-015"
-
+notes = "A hypervisor: podos builds each hypervisor (the owner, 2026-12-03, COORD-004 of podos, PodUtils/podos#5)."
 [[tool]]
 name = "cloud-hypervisor"
 state = "recipe"
