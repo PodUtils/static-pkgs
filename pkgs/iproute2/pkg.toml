@@ -1,0 +1,55 @@
+# The static iproute2 of PodUtils: ip, ss, tc, bridge and the other tools
+# of iproute2. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, each tarball by its
+# SHA-256 and its signature.
+name = "iproute2"
+version = "7.3.0"
+summary = "iproute2 7.3.0 (ip, ss, tc, bridge, devlink, rdma, dcb, vdpa and the other tools) with libmnl and libcap, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "iproute2 is GPL-2.0-or-later (COPYING of the source). libmnl is LGPL-2.1-or-later; libcap is BSD-3-Clause OR GPL-2.0-only. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.kernel.org/pub/scm/network/iproute2/iproute2.git"
+ref = "v7.3.0"
+commit = "19d1276f766daa458fb55096edb38818a7d19606"
+tarball = "https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.xz"
+tarball-sha256 = "5c1789d290bba048a6135ed1ab81b0402dd0fb528d1f1421765c42b1fc3d6289"
+signature = "https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.sign"
+signer = "9F6FC345B05BE7E766B83C8F80A77F6095CDE47E"
+note = "The signer is Stephen Hemminger, the maintainer of iproute2; a subkey signs. The key comes from keys.openpgp.org. The signature signs the uncompressed tar. The tag v7.3.0 is the tag object ec088debc4a68edf88a895592c5d8f3475a587c8."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libmnl"
+version = "1.0.5"
+tarball = "https://www.netfilter.org/projects/libmnl/files/libmnl-1.0.5.tar.bz2"
+tarball-sha256 = "274b9b919ef3152bfb3da3a13c950dd60d6e2bcd54230ffeca298d03b40d0525"
+signature = "https://www.netfilter.org/projects/libmnl/files/libmnl-1.0.5.tar.bz2.sig"
+signer = "37D964ACC04981C75500FB9BD55D978A8A1420E4"
+licence = "LGPL-2.1-or-later"
+note = "The signer is the Netfilter Core Team key (coreteam@netfilter.org); the key comes from keys.openpgp.org and is on https://www.netfilter.org/files/coreteam-gpg-key.txt."
+
+[[dep]]
+name = "libcap"
+version = "2.78"
+tarball = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz"
+tarball-sha256 = "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11"
+signature = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.sign"
+signer = "38A644698C69787344E954CE29EE848AE2CCF3F4"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The signer is Andrew G. Morgan, the maintainer of libcap; the key comes from keyserver.ubuntu.com. The signature signs the uncompressed tar. The build links libcap only."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
