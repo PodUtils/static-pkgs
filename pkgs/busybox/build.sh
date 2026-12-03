@@ -72,8 +72,16 @@ tree=$src/busybox-$PKG_VERSION
 mkdir -p "$src" /out/dist /out/source
 
 # The SHA-256 of pkg.toml and the signature of the release key.
-retry curl -qfsSL --max-time 900 -o "/out/source/$name" "$PKG_SOURCE_TARBALL"
-retry curl -qfsSL --max-time 60 -o "/out/source/$sig" "$PKG_SOURCE_SIGNATURE"
+# busybox.net does not answer for some minutes at times. The release
+# busybox-1.38.0 of this repository holds the same two files as source
+# assets: the checks below (SHA-256, signature) are the same for each copy.
+mirror=https://github.com/PodUtils/static-pkgs/releases/download/busybox-$PKG_VERSION
+fetch() {
+    curl -qfsSL --retry 2 --connect-timeout 30 --max-time "$1" -o "$2" "$3" ||
+        retry curl -qfsSL --max-time "$1" -o "$2" "$mirror/$(basename "$3")"
+}
+fetch 900 "/out/source/$name" "$PKG_SOURCE_TARBALL"
+fetch 60 "/out/source/$sig" "$PKG_SOURCE_SIGNATURE"
 (cd /out/source && echo "$PKG_SOURCE_TARBALL_SHA256  $name" | sha256sum -c - > /dev/null) ||
     die "$name has another SHA-256 than $PKG_SOURCE_TARBALL_SHA256"
 verify "/out/source/$sig" "/out/source/$name" "$PKG_SOURCE_SIGNER"
