@@ -2,7 +2,7 @@
 
 ## Current state
 
-`static-pkgs` builds each package of `pkgs/` (115 packages) in a
+`static-pkgs` builds each package of `pkgs/` (112 packages) in a
 digest-pinned Alpine container and publishes it from `release.yml`. A run
 on `main` with `dry_run: false` builds, checks the image, pushes the tag
 and starts the run on the tag; that run signs `SHA256SUMS`
