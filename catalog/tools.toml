@@ -508,7 +508,8 @@ asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "cryptsetup"
-state = "wanted"
+state = "recipe"
+package = "cryptsetup"
 strategy = "source"
 upstream = "https://gitlab.com/cryptsetup/cryptsetup"
 asked-by = "owner"
@@ -796,14 +797,16 @@ asked-by = "podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015)"
 
 [[tool]]
 name = "zig"
-state = "wanted"
+state = "recipe"
+package = "zig"
 strategy = "mirror"
 upstream = "https://ziglang.org"
 asked-by = "podcrates, podssh, podnet, podvm, podos (survey T-015)"
 
 [[tool]]
 name = "cargo-zigbuild"
-state = "wanted"
+state = "recipe"
+package = "cargo-zigbuild"
 strategy = "mirror"
 upstream = "https://github.com/rust-cross/cargo-zigbuild"
 asked-by = "podcrates, podssh, podnet, podvm, podos (survey T-015)"
@@ -818,7 +821,8 @@ asked-by = "the Rust projects (survey T-015)"
 
 [[tool]]
 name = "docker static bundle"
-state = "wanted"
+state = "recipe"
+package = "docker"
 strategy = "mirror"
 upstream = "https://download.docker.com/linux/static/stable/"
 asked-by = "podrunner (survey T-015)"
@@ -865,21 +869,24 @@ asked-by = "podcrates, podssh (survey T-015)"
 
 [[tool]]
 name = "python3"
-state = "wanted"
+state = "recipe"
+package = "python3"
 strategy = "source"
 upstream = "https://www.python.org"
 asked-by = "survey T-015"
 
 [[tool]]
 name = "xorriso"
-state = "wanted"
+state = "recipe"
+package = "xorriso"
 strategy = "source"
 upstream = "https://www.gnu.org/software/xorriso/"
 asked-by = "survey T-015"
 
 [[tool]]
 name = "mtools"
-state = "wanted"
+state = "recipe"
+package = "mtools"
 strategy = "source"
 upstream = "https://www.gnu.org/software/mtools/"
 asked-by = "survey T-015"
@@ -918,7 +925,8 @@ asked-by = "survey T-015"
 
 [[tool]]
 name = "virtiofsd"
-state = "wanted"
+state = "recipe"
+package = "virtiofsd"
 strategy = "source"
 upstream = "https://gitlab.com/virtio-fs/virtiofsd"
 asked-by = "survey T-015"
