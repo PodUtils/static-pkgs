@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 17 entries: 1 open, 5 partial, 1 blocked, 10 done.
+`TODO/INDEX.md` holds 17 entries: 1 open, 3 partial, 1 blocked, 12 done.
 
 ## State
 
@@ -43,10 +43,10 @@
 9. `T-009` (done): Test build of qemu-system-x86_64 with the PCID of
    x86 for TCG (`PodUtils/podvm#726`, COORD-281).
 10. `T-015` (done): Survey the sibling projects.
-11. `T-010` (partial): Bare binary assets `BIN-ARCH-Linux-SET`.
+11. `T-010` (done): Bare binary assets `BIN-ARCH-Linux-SET`.
 12. `T-011` (done): The catalog of the tools, checked for drift.
 13. `T-016` (partial): The tools of the list of the owner (a worker).
-14. `T-012` (partial): Mirror an official static release.
+14. `T-012` (done): Mirror an official static release.
 15. `T-013` (partial): A shared build cache.
 16. `T-017`: Rebuild the published tools with all their features.
 17. `T-014` (partial): Other architectures (qemu-user, then zig cc).

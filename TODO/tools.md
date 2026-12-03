@@ -9,7 +9,7 @@ the build cache, the other architectures, and the list of the owner.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -41,6 +41,14 @@ The owner (2026-12-03, "Bare binaries") asks for each binary of a release as a b
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-03. The release `jq-1.8.2.1` (run 47064119774) has the bare
+assets `jq-UNAME_M-Linux-full` for x86_64, aarch64, i686, armv7l, armv6l,
+riscv64, ppc64le and s390x, and `actionlint-1.7.12` has them for x86_64
+and aarch64. A download of `jq-riscv64-Linux-full` matches the signed
+`SHA256SUMS` and runs `jq -c '.a|map(.*2)'` under qemu-riscv64.
 
 # T-011: A catalog of the tools: published, missing, source and links, checked for drift
 
@@ -87,7 +95,7 @@ tool to published.
 **Milestone:** M2
 **Priority:** P2
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -122,6 +130,13 @@ The owner (2026-12-03, "Sources of a package") prefers an official static binary
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-03. The dry run 47034389472 and the release run 47063544020 of
+`actionlint` pass on both hosts. `actionlint-1.7.12` is published with
+the signature, the bare binaries and the image; a download of
+`actionlint-x86_64-Linux-full` matches `SHA256SUMS` and reports 1.7.12.
 
 # T-013: Share a build cache across packages
 
@@ -208,6 +223,10 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
 * 2026-12-03: a local test registers `qemu-riscv64` of `qemu-11.1.3.1`
   in binfmt_misc, and the Alpine image of linux/riscv64 gives `uname -m`
   `riscv64`. jq is the pilot of the eight hosts.
+
+* 2026-12-03: the dry run 47039045354 of jq passes on the eight hosts,
+  and the release `jq-1.8.2.1` publishes them. A local build of jq for
+  riscv64 under qemu-user takes 409 s (39 s on amd64).
 
 ## Prove
 

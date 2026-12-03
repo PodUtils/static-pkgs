@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**17 entries: 1 open, 5 partial, 1 blocked, 10 done.**
+**17 entries: 1 open, 3 partial, 1 blocked, 12 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 0 | 1 | 1 | 8 | 10 |
-| P2 | 1 | 4 | 0 | 2 | 7 |
+| P1 | 0 | 0 | 1 | 9 | 10 |
+| P2 | 1 | 3 | 0 | 3 | 7 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 1 | 5 | 1 | 10 | 17 |
+| **All** | 1 | 3 | 1 | 12 | 17 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -48,9 +48,9 @@ entries.
 | [T-007](podvm.md) | P1 | S | M2 | feature | done | Add a static erofs-utils (mkfs.erofs --tar=f) for linux-amd64 and linux-arm64 (PodUtils/podcrates#288) |
 | [T-008](podvm.md) | P1 | S | M2 | feature | done | Test build of qemu-user with the persistent translation cache of podvm (PodUtils/podvm#727) |
 | [T-009](podvm.md) | P1 | S | M2 | feature | done | Test build of qemu-system-x86_64 with the PCID of x86 for TCG (PodUtils/podvm#726) |
-| [T-010](tools.md) | P1 | S | M2 | feature | partial | Publish each binary as a bare asset BIN-ARCH-Linux-SET |
+| [T-010](tools.md) | P1 | S | M2 | feature | done | Publish each binary as a bare asset BIN-ARCH-Linux-SET |
 | [T-011](tools.md) | P1 | M | M2 | feature | done | A catalog of the tools: published, missing, source and links, checked for drift |
-| [T-012](tools.md) | P2 | S | M2 | feature | partial | Mirror an official static release of upstream |
+| [T-012](tools.md) | P2 | S | M2 | feature | done | Mirror an official static release of upstream |
 | [T-013](tools.md) | P2 | M | M2 | feature | partial | Share a build cache across packages |
 | [T-014](tools.md) | P2 | L | M3 | feature | partial | Build for the other architectures of the sibling projects with zig cc |
 | [T-015](tools.md) | P1 | S | M2 | feature | done | Survey the sibling projects for the tools, the targets and the features they need |
