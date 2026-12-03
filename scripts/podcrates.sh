@@ -9,9 +9,9 @@
 # check-static and release-index: write scripts/check-static.sh or
 # scripts/release-index.py of the tag PODCRATES_TAG to FILE, and check it
 # against CHECK_STATIC_SHA256 or RELEASE_INDEX_SHA256.
-# pod-release: build pod-release (crates/pod-release, the feature cli) from
-# the tag PODCRATES_TAG, check that the tag is the commit PODCRATES_COMMIT,
-# and copy the binary to FILE. Needs cargo.
+# pod-release: download the static pod-release-x86_64-unknown-linux-musl of
+# the release PODCRATES_TAG to FILE, and check it against
+# POD_RELEASE_SHA256. The runner is x86_64.
 # assets-run: check that the run RUN is a run of release.yml on main
 # (workflow_dispatch) of the commit GITHUB_SHA, and that its jobs assemble
 # and image passed. Needs gh with GH_TOKEN.
@@ -36,17 +36,12 @@ case $1 in
         echo "$sum  $2" | sha256sum -c - || die "$f is not the pin"
         ;;
     pod-release)
-        : "${PODCRATES_COMMIT:?}"
-        src=$(mktemp -d)
-        git init -q "$src"
-        git -C "$src" remote add origin https://github.com/PodUtils/podcrates.git
-        retry git -C "$src" fetch -q --depth=1 origin "refs/tags/$PODCRATES_TAG:refs/tags/$PODCRATES_TAG"
-        got=$(git -C "$src" rev-parse "refs/tags/$PODCRATES_TAG^{commit}")
-        [ "$got" = "$PODCRATES_COMMIT" ] || die "$PODCRATES_TAG is the commit $got, not $PODCRATES_COMMIT"
-        git -C "$src" checkout -q "$PODCRATES_COMMIT"
-        (cd "$src" && cargo build -q --locked --release -p pod-release --features cli)
-        install -m 0755 "$src/target/release/pod-release" "$2"
-        rm -rf "$src"
+        : "${POD_RELEASE_SHA256:?}"
+        [ "$(uname -m)" = x86_64 ] || die "the runner is $(uname -m), not x86_64"
+        retry curl -qfsSL --max-time 120 -o "$2" \
+            "https://github.com/PodUtils/podcrates/releases/download/$PODCRATES_TAG/pod-release-x86_64-unknown-linux-musl"
+        echo "$POD_RELEASE_SHA256  $2" | sha256sum -c - || die "pod-release is not the pin"
+        chmod 0755 "$2"
         "$2" --version
         ;;
     assets-run)

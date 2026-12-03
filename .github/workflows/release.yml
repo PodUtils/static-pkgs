@@ -44,9 +44,10 @@ env:
   # check-static.sh, release-index.py and pod-release of PodUtils/podcrates
   # at a tag (scripts/podcrates.sh).
   PODCRATES_TAG: v0.88.0
-  PODCRATES_COMMIT: ccfca29070521af2dfc9c9be78b740c8642e022d
   CHECK_STATIC_SHA256: a7209385c2f083973b820d88dc5777d34955794fc4a4a5a9d9dba0048d777df3
   RELEASE_INDEX_SHA256: 401c9975304391ff02d7c3169470e4f09790ea708fc55a237791983f5f766aee
+  # pod-release-x86_64-unknown-linux-musl of the release PODCRATES_TAG.
+  POD_RELEASE_SHA256: 419f6b5f939fc57e50c5b0c8c6761e6e3acbbbf410d9c12c0404cdfa02b559a1
   ISSUER: https://token.actions.githubusercontent.com
 
 jobs:

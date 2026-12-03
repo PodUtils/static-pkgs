@@ -156,8 +156,8 @@ shellcheck -s sh $(git ls-files '*.sh')
 
 * 2026-12-03: podcrates v0.88.0 (commit `ccfca29`) accepts the tags
   `NAME-VERSION` (COORD-002). `scripts/podcrates.sh` fetches
-  `release-index.py` (by SHA-256) and builds `pod-release` (the tag is
-  the commit). `scripts/assemble.sh` writes `release-index.json` before
+  `release-index.py` and the static `pod-release` of the release v0.88.0,
+  each by SHA-256 (COORD-164, PodUtils/podcrates#295). `scripts/assemble.sh` writes `release-index.json` before
   `SHA256SUMS`; the run on `main` checks it with `pod-release sums --all`,
   and the run on the tag with `pod-release verify --all` after the
   signature. A local test: the index of the files of `jq-1.8.2.1` passes
