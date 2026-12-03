@@ -6,7 +6,7 @@
 #
 # The archive holds each program of shadow in ./bin, each a static ELF,
 # and the links sg and vigr. Each program reports the version of pkg.toml
-# (the patch of pkg.toml adds --version). useradd, usermod, groupadd,
+# (the patches of pkg.toml add --version). useradd, usermod, groupadd,
 # chpasswd, passwd -S, pwck, grpck and userdel work on the files of a new
 # root directory (--root, as root). useradd reports its version in a
 # scratch container.

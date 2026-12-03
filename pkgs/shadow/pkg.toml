@@ -10,7 +10,7 @@ licence-note = "shadow is BSD-3-Clause; some files are GPL-2.0-or-later (COPYING
 hosts = ["amd64", "arm64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
-patches = ["patches/shadow-4.20.4-version.patch"]
+patches = ["patches/shadow-4.20.4-version-1.patch", "patches/shadow-4.20.4-version-2.patch"]
 
 [source]
 repo = "https://github.com/shadow-maint/shadow.git"

@@ -27,7 +27,7 @@ dep_acl
 # libattr (useradd and usermod copy them), the hashes SHA-512, SHA-256,
 # MD5 and bcrypt (crypt of musl), su, no PAM (a static program cannot load
 # a PAM module), no yescrypt (musl has none), no audit, no SELinux, no
-# tcb, no libbsd, no logind (libsystemd), no NLS. The patch adds --version to each program.
+# tcb, no libbsd, no logind (libsystemd), no NLS. The patches add --version to each program.
 # libtool links with -all-static; GNU ld writes the map of each link to
 # /work/maps/PROGRAM.map.
 cd "$tree"
