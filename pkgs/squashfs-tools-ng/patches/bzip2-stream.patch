@@ -1,0 +1,37 @@
+--- a/lib/io/compress/bzip2.c
++++ b/lib/io/compress/bzip2.c
+@@ -50,10 +50,14 @@
+ 		if (base->wrapped->append(base->wrapped, base->outbuf, have))
+ 			return -1;
+ 
+-		if (ret == BZ_STREAM_END || ret == BZ_OUTBUFF_FULL ||
+-		    bzip2->strm.avail_in == 0) {
++		/* With BZ_FINISH, BZ2_bzCompress gives BZ_FINISH_OK until
++		   it wrote the end of the stream (BZ_STREAM_END), also when
++		   it took all the input. */
++		if (ret == BZ_STREAM_END)
++			break;
++
++		if (!finish && bzip2->strm.avail_in == 0)
+ 			break;
+-		}
+ 	}
+ 
+ 	if (bzip2->strm.avail_in > 0) {
+--- a/lib/io/uncompress/bzip2.c
++++ b/lib/io/uncompress/bzip2.c
+@@ -87,6 +87,14 @@
+ 				base->eof = true;
+ 				break;
+ 			}
++		} else if (wrapped->eof && bzip2->strm.avail_in == 0 &&
++			   bzip2->strm.avail_out > 0) {
++			/* No more input and no end of the stream: the
++			   stream is truncated. Stop; do not loop. */
++			fprintf(stderr, "%s: unexpected end of bzip2 "
++				"stream.\n",
++				wrapped->get_filename(wrapped));
++			return -1;
+ 		}
+ 	}
+ 
