@@ -117,24 +117,23 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | xclip | recipe | [xclip](pkgs/xclip/README.md) | - | source | owner |
 | xdotool | recipe | [xdotool](pkgs/xdotool/README.md) | - | source | owner |
 | xz | recipe | [xz](pkgs/xz/README.md) | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
+| zip | recipe | [gzip](pkgs/gzip/README.md) | - | source | owner |
 | zstd | recipe | [zstd](pkgs/zstd/README.md) | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | cargo-zigbuild | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | chroot | wanted | - | - | source | owner |
 | colorized logs | wanted | - | - | source | owner |
 | cryptsetup | wanted | - | - | source | owner |
 | docker static bundle | wanted | - | - | mirror | podrunner (survey T-015) |
+| dwarfs | wanted | - | - | mirror | owner |
 | firecracker | wanted | - | - | mirror | survey T-015 |
 | mtools | wanted | - | - | source | survey T-015 |
 | netcat | wanted | - | - | source | owner |
 | python3 | wanted | - | - | source | survey T-015 |
+| sshpass | wanted | - | - | source | owner |
 | virtiofsd | wanted | - | - | source | survey T-015 |
+| which | wanted | - | - | source | owner |
 | xorriso | wanted | - | - | source | survey T-015 |
 | zig | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
-| dwarfs | blocked | - | - | source | owner |
-| fakeroot | blocked | - | - | source | owner |
-| sshpass | blocked | - | - | source | owner |
-| which | blocked | - | - | source | owner |
-| zip | blocked | - | - | source | owner |
 <!-- catalog:end -->
 
 ## Releases

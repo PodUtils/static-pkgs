@@ -140,12 +140,12 @@ asked-by = "owner"
 
 [[tool]]
 name = "zip"
-state = "blocked"
+state = "recipe"
 strategy = "source"
-upstream = "https://infozip.sourceforge.net"
+upstream = "https://www.gnu.org/software/gzip/"
 asked-by = "owner"
-notes = "Info-ZIP has no git repository. Debian salsa (debian/zip, debian/unzip) has the upstream tags and the security patches: it waits for a ruling of the owner on that source."
-
+package = "gzip"
+notes = "The owner: the zip of the list is gzip (pkgs/gzip)."
 [[tool]]
 name = "tar"
 state = "recipe"
@@ -420,11 +420,10 @@ asked-by = "owner"
 
 [[tool]]
 name = "dwarfs"
-state = "blocked"
-strategy = "source"
+state = "wanted"
+strategy = "mirror"
 upstream = "https://github.com/mhx/dwarfs"
 asked-by = "owner"
-notes = "A build from source is a large C++20 job (Boost, folly, fmt, range-v3 and 12 C libraries). A mirror of the static binaries of upstream cannot give the exact source of their LGPL parts (libfuse3 and others)."
 
 [[tool]]
 name = "gettext"
@@ -433,14 +432,6 @@ package = "gettext"
 strategy = "source"
 upstream = "https://www.gnu.org/software/gettext/"
 asked-by = "owner"
-
-[[tool]]
-name = "fakeroot"
-state = "blocked"
-strategy = "source"
-upstream = "https://salsa.debian.org/clint/fakeroot"
-asked-by = "owner"
-notes = "fakeroot works by LD_PRELOAD of libfakeroot.so, a shared library by design. Use proot -0 or bwrap."
 
 [[tool]]
 name = "findutils"
@@ -565,7 +556,7 @@ asked-by = "survey T-015, owner"
 name = "netcat"
 state = "wanted"
 strategy = "source"
-upstream = "https://github.com/openbsd/src"
+upstream = "https://github.com/libressl/portable"
 asked-by = "owner"
 
 [[tool]]
@@ -649,11 +640,10 @@ asked-by = "owner"
 
 [[tool]]
 name = "sshpass"
-state = "blocked"
+state = "wanted"
 strategy = "source"
-upstream = "https://sourceforge.net/projects/sshpass/"
+upstream = "https://git.code.sf.net/p/sshpass/code-git"
 asked-by = "owner"
-notes = "Upstream has only SourceForge SVN and no git repository: the build cannot check a tag against a commit."
 
 [[tool]]
 name = "sqlite"
@@ -708,9 +698,8 @@ notes = "tailscale/tailcat: netcat over the data plane of Tailscale."
 name = "colorized logs"
 state = "wanted"
 strategy = "source"
-upstream = "https://github.com/garabik/grc"
+upstream = "https://github.com/kilobyte/colorized-logs"
 asked-by = "owner"
-notes = "A log colorizer: grc or ccze (the worker chooses). ccze: upstream is gone and it needs PCRE1 (end of life); Debian carries a PCRE2 port. grc is Python, not a static binary."
 
 [[tool]]
 name = "zstd"
@@ -738,11 +727,10 @@ asked-by = "owner"
 
 [[tool]]
 name = "which"
-state = "blocked"
+state = "wanted"
 strategy = "source"
-upstream = "https://savannah.gnu.org/projects/which/"
+upstream = "https://www.gnu.org/software/which/"
 asked-by = "owner"
-notes = "The savannah repository which.git has no tag: the tag check cannot pass. busybox has which."
 
 [[tool]]
 name = "xclip"
