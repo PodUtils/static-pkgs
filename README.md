@@ -76,6 +76,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | less | recipe | [less](pkgs/less/README.md) | - | source | owner |
 | libcap | recipe | [libcap](pkgs/libcap/README.md) | - | source | owner |
 | libcap-ng | recipe | [libcap-ng](pkgs/libcap-ng/README.md) | - | source | owner |
+| moreutils | recipe | [moreutils](pkgs/moreutils/README.md) | - | source | owner |
 | nano | recipe | [nano](pkgs/nano/README.md) | - | source | owner |
 | net-tools | recipe | [net-tools](pkgs/net-tools/README.md) | - | source | owner |
 | nftables | recipe | [nftables](pkgs/nftables/README.md) | - | source | podnet, podinit (survey T-015) |
@@ -93,6 +94,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | rsync | recipe | [rsync](pkgs/rsync/README.md) | - | source | owner |
 | sed | recipe | [sed](pkgs/sed/README.md) | - | source | owner |
 | shadow | recipe | [shadow](pkgs/shadow/README.md) | - | source | owner |
+| shellcheck | recipe | [shellcheck](pkgs/shellcheck/README.md) | - | mirror | all projects (survey T-015) |
 | skopeo | recipe | [skopeo](pkgs/skopeo/README.md) | - | source | podrunner, podos (survey T-015) |
 | slirp4netns | recipe | [slirp4netns](pkgs/slirp4netns/README.md) | - | source | owner |
 | sqlite | recipe | [sqlite](pkgs/sqlite/README.md) | - | source | owner |
@@ -125,13 +127,11 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | mtools | wanted | - | - | source | survey T-015 |
 | netcat | wanted | - | - | source | owner |
 | python3 | wanted | - | - | source | survey T-015 |
-| shellcheck | wanted | - | - | mirror | all projects (survey T-015) |
 | virtiofsd | wanted | - | - | source | survey T-015 |
 | xorriso | wanted | - | - | source | survey T-015 |
 | zig | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | dwarfs | blocked | - | - | source | owner |
 | fakeroot | blocked | - | - | source | owner |
-| moreutils | blocked | - | - | source | owner |
 | sshpass | blocked | - | - | source | owner |
 | which | blocked | - | - | source | owner |
 | zip | blocked | - | - | source | owner |

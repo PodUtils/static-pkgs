@@ -292,11 +292,11 @@ asked-by = "owner"
 
 [[tool]]
 name = "moreutils"
-state = "blocked"
+state = "recipe"
+package = "moreutils"
 strategy = "source"
-upstream = "https://joeyh.name/code/moreutils/"
+upstream = "https://github.com/pgdr/moreutils"
 asked-by = "owner"
-notes = "git.joeyh.name serves dumb HTTP only, so the shallow fetch of the tag fails; its C tools also need a --version patch."
 
 [[tool]]
 name = "cron"
@@ -786,11 +786,11 @@ asked-by = "all projects (survey T-015)"
 
 [[tool]]
 name = "shellcheck"
-state = "wanted"
+state = "recipe"
+package = "shellcheck"
 strategy = "mirror"
 upstream = "https://github.com/koalaman/shellcheck"
 asked-by = "all projects (survey T-015)"
-notes = "The static binary of upstream may link GMP (LGPL): find the parts of its link before a mirror, or build it from source."
 
 [[tool]]
 name = "cosign"
