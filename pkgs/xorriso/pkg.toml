@@ -1,0 +1,92 @@
+# The static GNU xorriso of PodUtils: the tool that makes, reads and
+# changes ISO 9660 images with Rock Ridge, Joliet and El Torito, and
+# writes optical media. scripts/pkg.py reads this file. Each pin is exact:
+# the image by its digest, each tarball by its SHA-256 and its signature.
+name = "xorriso"
+version = "1.5.8"
+summary = "GNU xorriso 1.5.8.pl02 (xorriso, xorrisofs, osirrox, xorrecord) with zlib, bzip2 (jigdo), ACL, xattr and GNU readline, fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU xorriso is GPL-3.0-or-later; it holds libburn, libisofs and libisoburn (GPL-2.0-or-later) and libjte (GPL-2.0-or-later), COPYING and COPYRIGHT of the source. GNU readline is GPL-3.0-or-later, ncurses is X11-distribute-modifications-variant, zlib is Zlib, bzip2 is bzip2-1.0.6, attr and acl are LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+tarball = "https://ftp.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz"
+tarball-sha256 = "b1455ecafbf0692ddafe1d71002a96f2ce2d77f4deae602678261ce033f97bc8"
+signature = "https://ftp.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz.sig"
+signer = "44BC9FD0D688EB007C4DD029E9CBDFC0ABC0A854"
+note = "GNU xorriso (www.gnu.org/software/xorriso): the release tarball holds libburn, libisofs, libisoburn and libjte. 1.5.8.pl02 is the latest release on 2026-12-03 (the second patch level of 1.5.8): the version of the package is 1.5.8, and xorriso -version reports 1.5.8.pl02. A source with no tag (the owner, 2026-12-03): the GNU tarball has no git tag, it is pinned by its SHA-256 and the version. The signer is Thomas Schmitt, the maintainer (a DSA key); the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git). libisofs uses zlib for the zisofs compression."
+
+[[dep]]
+name = "bzip2"
+version = "1.0.8"
+tarball = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+tarball-sha256 = "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+signature = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz.sig"
+signer = "EC3CFE88F6CA0788774F5C1D1AA44BE649DE760A"
+licence = "bzip2-1.0.6"
+note = "The pin of pkgs/libarchive. The signer is Mark Wielaard, the maintainer of bzip2; a subkey signs. libjte uses libbz2 for jigdo templates."
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux). readline takes the terminfo library."
+
+[[dep]]
+name = "readline"
+version = "8.3"
+tarball = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz"
+tarball-sha256 = "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc"
+signature = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The pin of pkgs/gawk. The signer is Chet Ramey, the maintainer of readline; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The dialog mode of xorriso uses it."
+
+[[dep]]
+name = "attr"
+version = "2.6.0"
+tarball = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz"
+tarball-sha256 = "6c8a2148a7b85043b68492bce43316b0e2e214fc4e628c7ede078e76e216330b"
+signature = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The pin of pkgs/coreutils. The signer is Andreas Gruenbacher, the maintainer of attr and acl. acl needs it."
+
+[[dep]]
+name = "acl"
+version = "2.4.0"
+tarball = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz"
+tarball-sha256 = "e661131456d2708a01c614a0f400e11d7d1bfaeb6f3e74b75bb980b72f0161a3"
+signature = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The pin of pkgs/coreutils. The signer is Andreas Gruenbacher, the maintainer of attr and acl. libisofs records and restores ACLs with libacl."
