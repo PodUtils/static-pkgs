@@ -1,0 +1,20 @@
+OpenDoas 6.8.2 has no option that reports the version. Add --version as
+the only argument: doas prints "doas (OpenDoas) 6.8.2" and exits 0 (before
+each check of the user). The rule of static-pkgs asks each binary to
+report its version. Reproduce: run "doas --version"; doas 6.8.2 gives its
+usage text and exits 1.
+
+--- a/doas.c
++++ b/doas.c
+@@ -271,6 +271,11 @@
+ 
+ 	uid = getuid();
+ 
++	if (argc == 2 && strcmp(argv[1], "--version") == 0) {
++		printf("doas (OpenDoas) 6.8.2\n");
++		return 0;
++	}
++
+ 	while ((ch = getopt(argc, argv, "+C:Lnsu:")) != -1) {
+ 		switch (ch) {
+ 		case 'C':
