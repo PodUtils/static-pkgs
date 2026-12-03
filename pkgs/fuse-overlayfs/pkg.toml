@@ -1,0 +1,41 @@
+# The static fuse-overlayfs of PodUtils: an overlay file system in user
+# space (FUSE). scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit and its signed tag,
+# the tarball of libfuse by its SHA-256 and its signature of signify
+# (build.sh checks it).
+name = "fuse-overlayfs"
+version = "1.18"
+summary = "fuse-overlayfs 1.18 with libfuse 3.18.3, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "fuse-overlayfs is GPL-2.0-or-later (COPYING and the headers of the source); lib/ is of gnulib (LGPL-2.1-or-later or GPL). libfuse3 is LGPL-2.1-only. The source of each is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/containers/fuse-overlayfs.git"
+ref = "v1.18"
+commit = "899cdaab386dc37b3dddc1c5d9cc3c093960e7cd"
+signer = "AC404C1C0BF735C63FF4D562263D6DF2E163E1EA"
+note = "Upstream publishes no source tarball: the source asset is the git archive of the commit. The signer is Giuseppe Scrivano, the maintainer of fuse-overlayfs; a subkey (AF60FCA3CDAA6DEAD157EA3A67E38F7A8BA21772) signs the tag object 7ac958c6973436133b668668a7a5c5f1bf7f811e. The key comes from https://github.com/giuseppe.gpg (keys.openpgp.org has the same key). The static binaries of the release of upstream link LGPL libraries with no source asset: this recipe builds from the source."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libfuse"
+version = "3.18.3"
+tarball = "https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz"
+tarball-sha256 = "bcd19582c5e30f7fe45dd86a5540e998590aa01903afc7ebcbeea6c8ac5421ee"
+licence = "LGPL-2.1-only"
+note = "The pin of pkgs/fuse3. libfuse signs with signify, not with OpenPGP: build.sh checks fuse-3.18.3.tar.gz.sig with keys/fuse-3.18.pub (signify/fuse-3.18.pub of the tag fuse-3.18.3). The build links lib/ only (libfuse3, LGPL-2.1-only)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
