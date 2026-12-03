@@ -1,0 +1,60 @@
+# The static virtiofsd of PodUtils: the vhost-user virtio-fs device
+# backend that shares a directory of the host with a virtual machine.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the crate by its SHA-256, the git source by its commit, and
+# each tarball by its SHA-256 and its signature.
+name = "virtiofsd"
+version = "1.15.0"
+summary = "virtiofsd 1.15.0, the vhost-user virtio-fs daemon (seccomp sandbox with libseccomp, capabilities with libcap-ng, post-copy migration), fully static with musl"
+licence = "Apache-2.0 AND BSD-3-Clause"
+licence-note = "virtiofsd is Apache-2.0 AND BSD-3-Clause (LICENSE-APACHE, LICENSE-BSD-3-Clause of the source). The crates of the link have the licences of their Cargo.toml (the column LICENCE of linked.txt). libseccomp is LGPL-2.1-only and libcap-ng is LGPL-2.1-or-later: their source is an asset. The crate, the vendored crates and the source of each library are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://gitlab.com/virtio-fs/virtiofsd.git"
+ref = "v1.15.0"
+commit = "697f63cebc85d7fa06995599116e0e15b4591d7c"
+tarball = "https://static.crates.io/crates/virtiofsd/virtiofsd-1.15.0.crate"
+tarball-sha256 = "aeac41b813d490bb11941595b0ba09e49b8884dbe0d47f5df2fd891c8e0ecace"
+extra-sources = ["virtiofsd-1.15.0-vendor.tar.xz"]
+note = "soarpkgs 55c774a has no recipe of virtiofsd: the source is the official upstream (gitlab.com/virtio-fs/virtiofsd). 1.15.0 is the latest release on 2026-12-03. The crate of crates.io is the source release of upstream (cargo package; its SHA-256 is the cksum of the index of crates.io). Its .cargo_vcs_info.json names the commit; the tag v1.15.0 is the tag object 2bd7dffe942288c6258ceeacab01ad4a810b9282. The build checks that each file of the commit in the crate has the same bytes, but Cargo.toml and Cargo.lock (cargo package writes them). cargo vendor gives virtiofsd-1.15.0-vendor.tar.xz."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libatomic"
+reason = "libatomic of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
+
+# The seccomp sandbox (the feature seccomp of virtiofsd). The pin of
+# pkgs/slirp4netns.
+[[dep]]
+name = "libseccomp"
+version = "2.6.2"
+tarball = "https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz"
+tarball-sha256 = "6b845d352c6d7887d8d134c43d86850d40f5dcee11ad1675c18197ae4d869d42"
+signature = "https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz.asc"
+signer = "47A68FCE37C7D7024FD65E11356CE62C2B524099"
+licence = "LGPL-2.1-only"
+note = "The signer is Tom Hromatka, a maintainer of libseccomp; the key comes from keys.openpgp.org (keyserver.ubuntu.com has the same key)."
+
+# The capabilities of the daemon (the crate capng). The pin of
+# pkgs/util-linux.
+[[dep]]
+name = "libcap-ng"
+version = "1.0"
+repo = "https://github.com/stevegrubb/libcap-ng.git"
+ref = "v1.0"
+commit = "442be80d643ba0cb5f8d43b4588621440cc248cd"
+licence = "LGPL-2.1-or-later"
+note = "Upstream publishes no tarball of 1.0. The source asset is the git archive of the commit of the tag; the build makes configure with autoreconf. The build links the library only (LGPL-2.1-or-later)."
