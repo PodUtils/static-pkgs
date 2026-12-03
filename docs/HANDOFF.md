@@ -2,7 +2,7 @@
 
 ## Current state
 
-`static-pkgs` builds each package of `pkgs/` (57 packages) in a
+`static-pkgs` builds each package of `pkgs/` (115 packages) in a
 digest-pinned Alpine container and publishes it from `release.yml`. A run
 on `main` with `dry_run: false` builds, checks the image, pushes the tag
 and starts the run on the tag; that run signs `SHA256SUMS`
@@ -17,23 +17,32 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-Work in progress (2026-12-03):
+State (2026-12-03, evening):
 
-* `T-016`: the recipes of the tool list of the owner. Two agents write
-  recipes in local worktrees; the lead merges them, runs a dry run of
-  each, and releases the packages that pass.
-* `T-017`: features. socat links OpenSSL, ripgrep has PCRE2, erofs-utils
-  has LZMA and DEFLATE (the rebuilds `.1` and `.2` wait for a release).
-* The shared runners of the organization run few jobs at once. A queue
-  of dry runs can wait for hours. The run name gives the package.
-* `T-002` waits for COORD-002 (`#3`).
+* 111 of the 115 tools of `catalog/tools.toml` are published (120
+  releases). Each release from `coreutils-9.12.1` has
+  `release-index.json` (`T-002`, done).
+* zig: the release `zig-0.17.1` runs again (the armv7 fix of the check).
+* qemu-pcache and qemu-pcid are test builds; they and cloud-hypervisor
+  move to podos (`T-018`, PodUtils/podos#5). firecracker belongs to podos.
+* The rulings of 2026-12-03 (`docs/decisions.md`): sources with no tag
+  (a tarball by SHA-256), licences do not block a tool, soarpkgs at
+  `55c774a` is the reference of the sources, no fakeroot.
+* CI runs shellcheck 0.9.0: it flags SC2015 where 0.11 does not. Check
+  with 0.9.0 before a push.
+* A check that needs root uses `ck_root` (`scripts/pkgchecklib.sh`):
+  the runners of GitHub run `check.sh` as a user, with `sudo -n`.
+* Do not change a workflow while a release with `dry_run: false` waits:
+  GitHub refuses its tag (`docs/maintenance.md`).
+* Open: `T-013` (download cache), `T-014` (loongarch64 with zig cc),
+  `T-017` (more features).
 
 ## Open GitHub issues
 
 | Issue | Kind | Subject | Entries |
 | --- | --- | --- | --- |
 | #1 | report | Generalize build/release pipeline beyond qemu and add attested static musl devbox tool recipes | `T-001` to `T-004` |
-| #3 | coord | COORD-002: release-index.v1 and pod-release: accept the tags NAME-VERSION of static-pkgs (to podcrates) | `T-002` |
+| #8 | coord | COORD-007: static-pkgs takes podcrates v0.88.0 (to podcrates) | `T-002` |
 
 ## First steps for a new session
 
