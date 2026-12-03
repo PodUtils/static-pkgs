@@ -89,7 +89,8 @@ ck_root() {
     if [ "$(id -u)" = 0 ]; then
         "$@"
     elif sudo -n true 2> /dev/null; then
-        sudo -n "$@"
+        # env -i: no SUDO_* variables (sudoedit refuses a run via sudo).
+        sudo -n env -i PATH="$PATH" "$@"
     else
         echo "check: no root and no sudo: cannot run $1" >&2
         return 77
