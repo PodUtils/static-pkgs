@@ -1,0 +1,54 @@
+# The static GNU tar of PodUtils. scripts/pkg.py reads this file. Each
+# pin is exact: the image by its digest, the git source by its commit,
+# each tarball by its SHA-256 and its signature.
+name = "tar"
+version = "1.35"
+summary = "GNU tar 1.35 with POSIX ACLs (libacl) and extended attributes; gzip, bzip2, xz, lzma, lzip, lzop and zstd by external programs; fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU tar is GPL-3.0-or-later (COPYING of the source); the files of gnulib are GPL-3.0-or-later or LGPL. acl and attr are LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/tar.git"
+ref = "v1.35"
+commit = "e545d446dfe6564265cdf4186641ee76f4acc7fa"
+tarball = "https://ftp.gnu.org/gnu/tar/tar-1.35.tar.xz"
+tarball-sha256 = "4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16"
+signature = "https://ftp.gnu.org/gnu/tar/tar-1.35.tar.xz.sig"
+signer = "325F650C4C2B6AD58807327A3602B07F55D0C732"
+note = "The signer is Sergey Poznyakoff, the maintainer of GNU tar; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v1.35 is the tag object 83a2ec14c09099e7253f65e681574769b3d820ed."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "attr"
+version = "2.6.0"
+tarball = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz"
+tarball-sha256 = "6c8a2148a7b85043b68492bce43316b0e2e214fc4e628c7ede078e76e216330b"
+signature = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The signer is Andreas Gruenbacher, the maintainer of attr and acl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links libattr only (LGPL-2.1-or-later)."
+
+[[dep]]
+name = "acl"
+version = "2.4.0"
+tarball = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz"
+tarball-sha256 = "e661131456d2708a01c614a0f400e11d7d1bfaeb6f3e74b75bb980b72f0161a3"
+signature = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The signer is Andreas Gruenbacher, the maintainer of attr and acl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links libacl only (LGPL-2.1-or-later)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
