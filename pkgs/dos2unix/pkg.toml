@@ -1,0 +1,35 @@
+# The static dos2unix of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "dos2unix"
+version = "7.5.7"
+summary = "dos2unix 7.5.7 (dos2unix, unix2dos, mac2unix, unix2mac) with Unicode (UTF-16), fully static with musl"
+licence = "BSD-2-Clause"
+licence-note = "dos2unix is BSD-2-Clause (COPYING.txt of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.code.sf.net/p/dos2unix/dos2unix"
+ref = "dos2unix-7.5.7"
+commit = "5a6f3306165567e9828d694d73705ad86366cc61"
+tarball = "https://downloads.sourceforge.net/project/dos2unix/dos2unix/7.5.7/dos2unix-7.5.7.tar.gz"
+tarball-sha256 = "669ee27120ae71589f638fe3a167d6ea54f8633f5ab1b282551bd7a7c9510dfa"
+signature = "https://downloads.sourceforge.net/project/dos2unix/dos2unix/7.5.7/dos2unix-7.5.7.tar.gz.asc"
+signer = "F8F1BEA490496A09CCA328CC38C1F572B12725BE"
+note = "The signer is Erwin Waterlander, the author of dos2unix; the key comes from keys.openpgp.org. The tarball holds the directory dos2unix/ of the commit. The tag dos2unix-7.5.7 is the tag object 0cd12b4461631c5c6a5dfde42ba8eb222c821021."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
