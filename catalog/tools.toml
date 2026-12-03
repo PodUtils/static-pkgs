@@ -148,7 +148,7 @@ name = "tar"
 state = "wanted"
 strategy = "source"
 upstream = "https://www.gnu.org/software/tar/"
-asked-by = "owner"
+asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "bsdtar"
@@ -162,7 +162,7 @@ name = "xz"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/tukaani-project/xz"
-asked-by = "owner"
+asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "bash"
@@ -176,7 +176,7 @@ name = "curl"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/curl/curl"
-asked-by = "owner"
+asked-by = "podvm, podssh, podnet, podcrates, podrunner (survey T-015), owner"
 
 [[tool]]
 name = "wget"
@@ -232,7 +232,7 @@ name = "openssl"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/openssl/openssl"
-asked-by = "owner"
+asked-by = "podssh, podcrates, podrunner, podvm (survey T-015), owner"
 
 [[tool]]
 name = "libcap"
@@ -253,7 +253,7 @@ name = "e2fsprogs"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/tytso/e2fsprogs"
-asked-by = "owner"
+asked-by = "survey T-015, owner"
 
 [[tool]]
 name = "shadow"
@@ -330,7 +330,7 @@ name = "iproute2"
 state = "wanted"
 strategy = "source"
 upstream = "https://git.kernel.org/pub/scm/network/iproute2/iproute2.git"
-asked-by = "owner"
+asked-by = "podnet, podinit (survey T-015), owner"
 
 [[tool]]
 name = "diffutils"
@@ -358,14 +358,14 @@ name = "dropbear"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/mkj/dropbear"
-asked-by = "owner"
+asked-by = "podssh (survey T-015), owner"
 
 [[tool]]
 name = "openssh"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/openssh/openssh-portable"
-asked-by = "owner"
+asked-by = "podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner"
 
 [[tool]]
 name = "fuse-exfat"
@@ -463,7 +463,7 @@ name = "gzip"
 state = "wanted"
 strategy = "source"
 upstream = "https://www.gnu.org/software/gzip/"
-asked-by = "owner"
+asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "cryptsetup"
@@ -505,7 +505,7 @@ name = "squashfs-tools"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/plougher/squashfs-tools"
-asked-by = "owner"
+asked-by = "survey T-015, owner"
 
 [[tool]]
 name = "netcat"
@@ -617,7 +617,7 @@ name = "wireguard-tools"
 state = "wanted"
 strategy = "source"
 upstream = "https://git.zx2c4.com/wireguard-tools"
-asked-by = "owner"
+asked-by = "podnet, podinit (survey T-015), owner"
 
 [[tool]]
 name = "tailscale"
@@ -647,7 +647,7 @@ name = "zstd"
 state = "wanted"
 strategy = "source"
 upstream = "https://github.com/facebook/zstd"
-asked-by = "owner"
+asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "nano"
@@ -697,3 +697,150 @@ state = "wanted"
 strategy = "mirror"
 upstream = "https://github.com/lxc/incus"
 asked-by = "owner"
+[[tool]]
+name = "shellcheck"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/koalaman/shellcheck"
+asked-by = "all projects (survey T-015)"
+
+[[tool]]
+name = "actionlint"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/rhysd/actionlint"
+asked-by = "all projects (survey T-015)"
+
+[[tool]]
+name = "cosign"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/sigstore/cosign"
+asked-by = "podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015)"
+
+[[tool]]
+name = "zig"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://ziglang.org"
+asked-by = "podcrates, podssh, podnet, podvm, podos (survey T-015)"
+
+[[tool]]
+name = "cargo-zigbuild"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/rust-cross/cargo-zigbuild"
+asked-by = "podcrates, podssh, podnet, podvm, podos (survey T-015)"
+
+[[tool]]
+name = "cargo-deny"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/EmbarkStudios/cargo-deny"
+asked-by = "the Rust projects (survey T-015)"
+
+[[tool]]
+name = "docker static bundle"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://download.docker.com/linux/static/stable/"
+asked-by = "podrunner (survey T-015)"
+
+[[tool]]
+name = "skopeo"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/containers/skopeo"
+asked-by = "podrunner, podos (survey T-015)"
+
+[[tool]]
+name = "swtpm"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/stefanberger/swtpm"
+asked-by = "podcrates, podssh (survey T-015)"
+
+[[tool]]
+name = "nftables"
+state = "wanted"
+strategy = "source"
+upstream = "https://git.netfilter.org/nftables/"
+asked-by = "podnet, podinit (survey T-015)"
+
+[[tool]]
+name = "unbound"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/NLnetLabs/unbound"
+asked-by = "podcrates, podssh (survey T-015)"
+
+[[tool]]
+name = "coredns"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/coredns/coredns"
+asked-by = "podcrates, podssh (survey T-015)"
+
+[[tool]]
+name = "python3"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.python.org"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "xorriso"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/xorriso/"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "mtools"
+state = "wanted"
+strategy = "source"
+upstream = "https://www.gnu.org/software/mtools/"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "firecracker"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/firecracker-microvm/firecracker"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "cloud-hypervisor"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/cloud-hypervisor/cloud-hypervisor"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "websocat"
+state = "wanted"
+strategy = "mirror"
+upstream = "https://github.com/vi/websocat"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "earlyoom"
+state = "wanted"
+strategy = "source"
+upstream = "https://github.com/rfjakob/earlyoom"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "virtiofsd"
+state = "wanted"
+strategy = "source"
+upstream = "https://gitlab.com/virtio-fs/virtiofsd"
+asked-by = "survey T-015"
+
+[[tool]]
+name = "passt"
+state = "wanted"
+strategy = "source"
+upstream = "https://passt.top"
+asked-by = "survey T-015"
+

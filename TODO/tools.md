@@ -154,7 +154,8 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
 
 ## Premise
 
-* Read: the survey of `T-015`.
+* The survey of `T-015`: armv7 (musleabihf), riscv64, i686,
+  loongarch64, ppc64le, and armv6 for podnet.
 * The static qemu-user of `qemu-11.1.3.1` can run the checks of a foreign binary on an amd64 runner.
 
 ## Approach
@@ -176,7 +177,7 @@ python3 -I scripts/pkg.py check
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -196,6 +197,25 @@ The owner (2026-12-03) asks for a survey of the other projects of PodUtils: whic
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-03. A worker cloned the 26 repositories of PodUtils (all read; 20
+hold only a planned scope) and read their COORD issues. The projects with
+code are podvm, podssh, podnet, podcrates, podrunner and podos. Each COORD
+ask to static-pkgs is published or answered. The tools that they use,
+by rank: openssh, curl, shellcheck, actionlint, cosign, zig with
+cargo-zigbuild, cargo-deny, the openssl CLI, tar, gzip, xz and zstd with
+xattrs, a static Docker bundle, skopeo, swtpm, dropbear, iproute2,
+nftables, wireguard-tools, unbound, coredns; then python3, e2fsprogs,
+xorriso, mtools, squashfs-tools, firecracker, cloud-hypervisor, websocat,
+earlyoom, virtiofsd, passt. `catalog/tools.toml` holds each of them, with
+the projects in `asked-by`. The architectures beyond x86_64 and aarch64,
+by the number of projects: armv7 (musleabihf), riscv64, i686,
+loongarch64, ppc64le, armv6 (podnet only); s390x only as a guest of
+podvm and podos. podnet and podssh run their foreign CI jobs under the
+qemu-user of a pinned `tonistiigi/binfmt` image; `qemu-11.1.3.1` can
+take that place.
 
 # T-016: Add the tools of the list of the owner
 

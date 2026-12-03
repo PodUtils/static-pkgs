@@ -42,7 +42,7 @@
    translation cache of podvm (`PodUtils/podvm#727`, COORD-282).
 9. `T-009` (done): Test build of qemu-system-x86_64 with the PCID of
    x86 for TCG (`PodUtils/podvm#726`, COORD-281).
-10. `T-015` (partial): Survey the sibling projects (a worker).
+10. `T-015` (done): Survey the sibling projects.
 11. `T-010` (partial): Bare binary assets `BIN-ARCH-Linux-SET`.
 12. `T-011` (done): The catalog of the tools, checked for drift.
 13. `T-016` (partial): The tools of the list of the owner (a worker).

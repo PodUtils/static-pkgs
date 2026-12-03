@@ -34,29 +34,38 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
 | 7z | wanted | - | - | source | owner |
+| actionlint | wanted | - | - | mirror | all projects (survey T-015) |
 | bash | wanted | - | - | source | owner |
 | binutils | wanted | - | - | source | owner |
 | bsdtar | wanted | - | - | source | owner |
 | byacc | wanted | - | - | source | owner |
+| cargo-deny | wanted | - | - | mirror | the Rust projects (survey T-015) |
+| cargo-zigbuild | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | chroot | wanted | - | - | source | owner |
+| cloud-hypervisor | wanted | - | - | mirror | survey T-015 |
 | colorized logs | wanted | - | - | source | owner |
+| coredns | wanted | - | - | mirror | podcrates, podssh (survey T-015) |
 | coreutils | wanted | - | - | source | owner |
+| cosign | wanted | - | - | mirror | podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015) |
 | cron | wanted | - | - | source | owner |
 | cryptsetup | wanted | - | - | source | owner |
-| curl | wanted | - | - | source | owner |
+| curl | wanted | - | - | source | podvm, podssh, podnet, podcrates, podrunner (survey T-015), owner |
 | dash | wanted | - | - | source | owner |
 | dateutils | wanted | - | - | source | owner |
 | dbus | wanted | - | - | source | owner |
 | diffutils | wanted | - | - | source | owner |
 | doas | wanted | - | - | source | owner |
+| docker static bundle | wanted | - | - | mirror | podrunner (survey T-015) |
 | dos2unix | wanted | - | - | source | owner |
-| dropbear | wanted | - | - | source | owner |
+| dropbear | wanted | - | - | source | podssh (survey T-015), owner |
 | dwarfs | wanted | - | - | source | owner |
-| e2fsprogs | wanted | - | - | source | owner |
+| e2fsprogs | wanted | - | - | source | survey T-015, owner |
+| earlyoom | wanted | - | - | source | survey T-015 |
 | execline | wanted | - | - | source | owner |
 | exfatprogs | wanted | - | - | source | owner |
 | fakeroot | wanted | - | - | source | owner |
 | findutils | wanted | - | - | source | owner |
+| firecracker | wanted | - | - | mirror | survey T-015 |
 | fuse | wanted | - | - | source | owner |
 | fuse-exfat | wanted | - | - | source | owner |
 | fuse-overlayfs | wanted | - | - | source | owner |
@@ -65,55 +74,67 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | gdb | wanted | - | - | source | owner |
 | gettext | wanted | - | - | source | owner |
 | grep | wanted | - | - | source | owner |
-| gzip | wanted | - | - | source | owner |
+| gzip | wanted | - | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | incus | wanted | - | - | mirror | owner |
 | inotify-tools | wanted | - | - | source | owner |
 | iperf3 | wanted | - | - | source | owner |
-| iproute2 | wanted | - | - | source | owner |
+| iproute2 | wanted | - | - | source | podnet, podinit (survey T-015), owner |
 | iputils | wanted | - | - | source | owner |
 | kmod | wanted | - | - | source | owner |
 | less | wanted | - | - | source | owner |
 | libcap | wanted | - | - | source | owner |
 | libcap-ng | wanted | - | - | source | owner |
 | moreutils | wanted | - | - | source | owner |
+| mtools | wanted | - | - | source | survey T-015 |
 | nano | wanted | - | - | source | owner |
 | net-tools | wanted | - | - | source | owner |
 | netcat | wanted | - | - | source | owner |
-| openssh | wanted | - | - | source | owner |
-| openssl | wanted | - | - | source | owner |
+| nftables | wanted | - | - | source | podnet, podinit (survey T-015) |
+| openssh | wanted | - | - | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
+| openssl | wanted | - | - | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
 | openvpn | wanted | - | - | source | owner |
+| passt | wanted | - | - | source | survey T-015 |
 | patchelf | wanted | - | - | source | owner |
 | pkgconf | wanted | - | - | source | owner |
 | procps | wanted | - | - | source | owner |
 | proot | wanted | - | - | source | owner |
 | psmisc | wanted | - | - | source | owner |
+| python3 | wanted | - | - | source | survey T-015 |
 | rclone | wanted | - | - | mirror | owner |
 | rlwrap | wanted | - | - | source | owner |
 | rsync | wanted | - | - | source | owner |
 | sed | wanted | - | - | source | owner |
 | shadow | wanted | - | - | source | owner |
+| shellcheck | wanted | - | - | mirror | all projects (survey T-015) |
+| skopeo | wanted | - | - | source | podrunner, podos (survey T-015) |
 | slirp4netns | wanted | - | - | source | owner |
 | sqlite | wanted | - | - | source | owner |
-| squashfs-tools | wanted | - | - | source | owner |
+| squashfs-tools | wanted | - | - | source | survey T-015, owner |
 | squashfs-tools-ng | wanted | - | - | source | owner |
 | sshpass | wanted | - | - | source | owner |
 | strace | wanted | - | - | source | owner |
 | sudo | wanted | - | - | source | owner |
+| swtpm | wanted | - | - | source | podcrates, podssh (survey T-015) |
 | tailcat | wanted | - | - | source | owner |
 | tailscale | wanted | - | - | mirror | owner |
-| tar | wanted | - | - | source | owner |
+| tar | wanted | - | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | tree | wanted | - | - | source | owner |
+| unbound | wanted | - | - | source | podcrates, podssh (survey T-015) |
 | util-linux | wanted | - | - | source | owner |
 | vim | wanted | - | - | source | owner |
+| virtiofsd | wanted | - | - | source | survey T-015 |
 | vnstat | wanted | - | - | source | owner |
+| websocat | wanted | - | - | mirror | survey T-015 |
 | wget | wanted | - | - | source | owner |
 | which | wanted | - | - | source | owner |
-| wireguard-tools | wanted | - | - | source | owner |
+| wireguard-tools | wanted | - | - | source | podnet, podinit (survey T-015), owner |
 | xclip | wanted | - | - | source | owner |
 | xdotool | wanted | - | - | source | owner |
-| xz | wanted | - | - | source | owner |
+| xorriso | wanted | - | - | source | survey T-015 |
+| xz | wanted | - | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
+| zig | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | zip | wanted | - | - | source | owner |
-| zstd | wanted | - | - | source | owner |
+| zstd | wanted | - | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 <!-- catalog:end -->
 
 ## Releases
