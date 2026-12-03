@@ -5,8 +5,8 @@
 #
 # INDIR holds one directory out-ARCH for each host of pkgs/NAME/pkg.toml,
 # each with dist/ and source/ (scripts/build.sh). OUTDIR gets each file of
-# each dist/, each ./bin/NAME of each archive as the bare asset
-# NAME-ARCH-Linux-SET (ARCH as uname -m; SET is `set` of pkg.toml, default
+# each dist/, each ./bin/NAME of each archive (not a symbolic link) as the
+# bare asset NAME-ARCH-Linux-SET (ARCH as uname -m; SET is `set` of pkg.toml, default
 # full), the files of source/ (the same bytes on each host, else exit 1),
 # and SHA256SUMS of them all. NOTES gets the body of the release.
 # It fails when a source asset of `scripts/pkg.py sources` is missing, when
@@ -61,12 +61,15 @@ for h in $hosts; do
         rm -rf "$bare/x" && mkdir "$bare/x"
         tar -xzf "$a" -C "$bare/x" --no-same-owner
         [ -d "$bare/x/bin" ] || continue
-        # A symbolic link (unxz to xz) gives the bytes of its target under
-        # its own name: a multi-call binary takes its command from argv[0].
+        # A symbolic link (unxz to xz, ls to coreutils) gives no bare asset:
+        # its target has one, and a multi-call binary takes its command from
+        # argv[0] (a link of the user). Each bare asset is one call of the API
+        # of GitHub: coreutils for nine hosts would need about 1000.
         for f in "$bare/x/bin"/*; do
             t=$(readlink -f "$f")
             case $t in "$bare/x"/*) ;; *) die "./bin/$(basename "$f") of $(basename "$a") leaves the archive" ;; esac
             [ -f "$t" ] || continue
+            [ ! -L "$f" ] || continue
             # A name with a character other than A-Z a-z 0-9 . _ + - (the [
             # of coreutils) gets no bare asset: gh release create reads each
             # name as a glob pattern. The program stays in the archive.
@@ -145,7 +148,7 @@ EOF
     echo
     echo "The files \`*.linked.txt\` give each input file of the static link, its owner, its licence and its source asset."
     echo
-    echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool."
+    echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool. A tool that is a symbolic link to a multi-call binary (\`ls\` to \`coreutils\`) has no bare asset: make the link to the bare binary, with the name of the tool."
     echo
     echo "Each file and its SHA-256:"
     echo
