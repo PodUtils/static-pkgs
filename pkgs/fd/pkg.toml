@@ -32,3 +32,7 @@ reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its s
 [[exception]]
 owner = "apk:libgcc-static"
 reason = "libgcc.a, crtbeginS.o and crtendS.o of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libatomic"
+reason = "libatomic of GCC (riscv64 and other hosts with no native atomics of some sizes): the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
