@@ -1,0 +1,83 @@
+# The static nftables of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "nftables"
+version = "1.1.7"
+summary = "nftables 1.1.7 (nft) with libnftnl, libmnl, JSON (jansson), the line editor libedit and mini-gmp, fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "nftables is GPL-2.0-only (COPYING of the source); libnftables is GPL-2.0-or-later. libnftnl is GPL-2.0-or-later, libmnl is LGPL-2.1-or-later, jansson is MIT, libedit is BSD-3-Clause, ncurses is X11-distribute-modifications-variant. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.netfilter.org/nftables"
+ref = "v1.1.7"
+commit = "8c2f60661c9e8e85869f82db25961b45a8d07554"
+tarball = "https://www.netfilter.org/projects/nftables/files/nftables-1.1.7.tar.xz"
+tarball-sha256 = "a6fbf060d8d4fff001517a2b94f356bb4366bfbf0ba366366f9d27cc38caa58f"
+signature = "https://www.netfilter.org/projects/nftables/files/nftables-1.1.7.tar.xz.sig"
+signer = "8C5F7146A1757A65E2422A94D70D1A666ACF2B21"
+note = "The signer is the Netfilter Core Team key of the current releases; the key comes from keyserver.ubuntu.com (coreteam-gpg-key.txt of netfilter.org still shows the older key). The tag v1.1.7 is the tag object 4af22fb3bef5f1672878fd7ee373947c36d33dbd."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libmnl"
+version = "1.0.5"
+tarball = "https://www.netfilter.org/projects/libmnl/files/libmnl-1.0.5.tar.bz2"
+tarball-sha256 = "274b9b919ef3152bfb3da3a13c950dd60d6e2bcd54230ffeca298d03b40d0525"
+signature = "https://www.netfilter.org/projects/libmnl/files/libmnl-1.0.5.tar.bz2.sig"
+signer = "37D964ACC04981C75500FB9BD55D978A8A1420E4"
+licence = "LGPL-2.1-or-later"
+note = "The signer is the Netfilter Core Team key (coreteam@netfilter.org); the key comes from keys.openpgp.org and is on https://www.netfilter.org/files/coreteam-gpg-key.txt."
+
+[[dep]]
+name = "libnftnl"
+version = "1.3.2"
+tarball = "https://www.netfilter.org/projects/libnftnl/files/libnftnl-1.3.2.tar.xz"
+tarball-sha256 = "c97abc3409f8fa396b4462b2bb7f147a3a47a4ddc97cfa0b2f18890c9cfde8b0"
+signature = "https://www.netfilter.org/projects/libnftnl/files/libnftnl-1.3.2.tar.xz.sig"
+signer = "8C5F7146A1757A65E2422A94D70D1A666ACF2B21"
+licence = "GPL-2.0-or-later"
+note = "The signer is the Netfilter Core Team key (coreteam@netfilter.org) of the current releases; the key comes from keyserver.ubuntu.com. https://www.netfilter.org/files/coreteam-gpg-key.txt still shows the older key 02ACE2A474DD09D7FD452E2E35FA89CCCA9A8D5B."
+
+[[dep]]
+name = "jansson"
+version = "2.15.1"
+tarball = "https://github.com/akheron/jansson/releases/download/v2.15.1/jansson-2.15.1.tar.gz"
+tarball-sha256 = "0c7114dc0b2d22a670724a1f95922029d7077c19dbf79a584cb8084d2f267f2f"
+signature = "https://github.com/akheron/jansson/releases/download/v2.15.1/jansson-2.15.1.tar.gz.asc"
+signer = "B5D6953E6D5059ED7ADA0F2FD3657D24D058434C"
+licence = "MIT"
+note = "The signer is Petri Lehtinen, the author of jansson; the key comes from keyserver.ubuntu.com."
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "libedit"
+version = "20260512.3.1"
+tarball = "https://thrysoee.dk/editline/libedit-20260512-3.1.tar.gz"
+tarball-sha256 = "432d5e7ea8b0116dd39f2eca7bc11d0eed77faa6b77ea526ace89907c23ea4a0"
+licence = "BSD-3-Clause"
+note = "The portable libedit of Jess Thrysoee. Upstream signs no tarball."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
