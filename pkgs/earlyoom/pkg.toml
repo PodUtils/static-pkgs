@@ -1,0 +1,31 @@
+# The static earlyoom of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "earlyoom"
+version = "1.9.0"
+summary = "earlyoom 1.9.0, the early out-of-memory daemon, fully static with musl"
+licence = "MIT"
+licence-note = "earlyoom is MIT (LICENSE of the source). The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/rfjakob/earlyoom.git"
+ref = "v1.9.0"
+commit = "202d4db0d308ca6478f68de68b46cae34896ddaf"
+note = "Upstream publishes no tarball. The source asset earlyoom-1.9.0.tar.xz is the git archive of the commit. The tag v1.9.0 is the tag object 66d78843fd675859a09a52d3f17b1c408a827a34."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
