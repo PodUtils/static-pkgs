@@ -1,0 +1,55 @@
+# The static GNU awk of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "gawk"
+version = "5.4.2"
+summary = "GNU awk 5.4.2 with GMP and MPFR (-M), fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU awk is GPL-3.0-or-later (COPYING of the source). GMP is LGPL-3.0-or-later OR GPL-2.0-or-later, MPFR is LGPL-3.0-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/gawk.git"
+ref = "gawk-5.4.2"
+commit = "fbf218a5c15705b108d38a78804f2fe52175e6c7"
+tarball = "https://ftp.gnu.org/gnu/gawk/gawk-5.4.2.tar.xz"
+tarball-sha256 = "b95e4909533b5f988c6b5e5539b3b3ddf76e7d7df02ca2e5b5b7d6f62db78e6a"
+signature = "https://ftp.gnu.org/gnu/gawk/gawk-5.4.2.tar.xz.sig"
+signer = "D1967C63788713177D861ED7DF597815937EC0D2"
+note = "The signer is Arnold Robbins, the maintainer of gawk; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag gawk-5.4.2 is a lightweight tag."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "gmp"
+version = "6.3.0"
+tarball = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz"
+tarball-sha256 = "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"
+signature = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz.sig"
+signer = "343C2FF0FBEE5EC2EDBEF399F3599FF828C67298"
+licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+note = "The signer is Niels Moeller, a maintainer of GMP; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+[[dep]]
+name = "mpfr"
+version = "4.2.2"
+tarball = "https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz"
+tarball-sha256 = "b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01"
+signature = "https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz.sig"
+signer = "A534BE3F83E241D918280AEB5831D11A0D4DB02A"
+licence = "LGPL-3.0-or-later"
+note = "The signer is Vincent Lefevre, a maintainer of MPFR; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
