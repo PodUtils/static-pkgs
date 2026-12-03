@@ -36,3 +36,19 @@ pkg_source_tarball() {
     export SOURCE_DATE_EPOCH
     say "$t_name: SHA-256 $PKG_SOURCE_TARBALL_SHA256 (no tag); SOURCE_DATE_EPOCH $SOURCE_DATE_EPOCH"
 }
+
+# On loongarch64: each config.guess and config.sub of DIR that does not
+# know loongarch64 (files of before 2021) takes the file of automake.
+# Reproduce: build jq 1.8.2 (vendor/oniguruma) in the Alpine minirootfs
+# of loongarch64; configure stops at "cannot guess build type".
+aux_update() {
+    [ "$(uname -m)" = loongarch64 ] || return 0
+    find "$1" \( -name config.guess -o -name config.sub \) -type f > /work/aux.txt
+    [ -s /work/aux.txt ] || return 0
+    ls -d /usr/share/automake-* > /dev/null 2>&1 || retry apk add automake > /dev/null
+    while read -r a_f; do
+        grep -q loongarch64 "$a_f" && continue
+        cp /usr/share/automake-*/"$(basename "$a_f")" "$a_f"
+        say "${a_f#/work/}: the file of automake (loongarch64)"
+    done < /work/aux.txt
+}

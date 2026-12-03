@@ -60,8 +60,7 @@ verify() {
     say "$(basename "$v_data"): the signature of $v_signer (of the uncompressed tar) passes"
 }
 
-# Download URL to OUT and check its SHA-256.
-download() {
+download() { # Download URL to OUT and check its SHA-256.
     retry curl -qfsSL --max-time 900 -o "$3" "$1"
     echo "$2  $3" | sha256sum -c - > /dev/null || die "$1 has another SHA-256 than $2"
     say "$(basename "$3"): SHA-256 $2 passes"
@@ -73,6 +72,7 @@ unpack() {
     [ -n "$u_top" ] || die "$1 has no top directory"
     tar -xf "$1" -C "$2"
     [ -d "$2/$u_top" ] || die "$1 has no directory $u_top/"
+    aux_update "$2/$u_top" >&2
     echo "$u_top"
 }
 
@@ -483,9 +483,7 @@ start() {
     export CFLAGS="${CFLAGS:--O2}"
 }
 
-# Strip each ELF file of /work/stage and check that it is static: no
-# PT_INTERP, no DT_NEEDED.
-stage_check() {
+stage_check() { # Strip each ELF file of /work/stage; no PT_INTERP, no DT_NEEDED.
     find /work/stage -type f | sort > /work/files.txt
     : > /work/elf.txt
     while read -r c_f; do
@@ -498,3 +496,5 @@ stage_check() {
     [ -s /work/elf.txt ] || die "no ELF file in /work/stage"
     say "$(wc -l < /work/elf.txt) static ELF files in the stage"
 }
+# shellcheck source=/dev/null # aux_update, apply_patches, pkg_source_tarball.
+. /scripts/pkglib2.sh

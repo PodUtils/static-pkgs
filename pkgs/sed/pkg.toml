@@ -7,7 +7,7 @@ version = "4.10"
 summary = "GNU sed 4.10 with ACLs (libacl), fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "GNU sed is GPL-3.0-or-later (COPYING of the source); the files of gnulib are GPL-3.0-or-later or LGPL. acl and attr are LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.savannah.gnu.org/git/sed.git"
