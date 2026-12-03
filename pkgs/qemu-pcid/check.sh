@@ -6,6 +6,7 @@
 # CHECK_STATIC is scripts/check-static.sh of PodUtils/podcrates. For
 # qemu-system-x86_64 and qemu-img: the one member ./bin/NAME, a static ELF,
 # the version of pkg.toml in --version. The firmware of the data archive.
+# KVM in -accel help (amd64 only).
 # The CPU model max under TCG has the feature pcid (QMP
 # query-cpu-model-expansion); the qemu-system-x86_64 of the release
 # qemu-11.1.3.1 (pinned by its SHA-256) does not. The boots of pkgs/qemu
@@ -48,7 +49,10 @@ for f in bios-256k.bin qboot.rom kvmvapic.bin; do
     [ -s "$work/share/qemu/$f" ] || die "$data has no share/qemu/$f"
 done
 qemu=$work/bin/qemu-system-x86_64
-"$qemu" -accel help | grep -qx kvm || die "qemu-system-x86_64 does not advertise kvm"
+# KVM runs an x86_64 guest on an x86_64 host only.
+if [ "$arch" = amd64 ]; then
+    "$qemu" -accel help | grep -qx kvm || die "qemu-system-x86_64 does not advertise kvm"
+fi
 
 # The value of the feature pcid of the CPU model max under TCG: true,
 # false, or none.
