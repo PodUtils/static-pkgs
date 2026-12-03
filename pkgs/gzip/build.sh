@@ -19,7 +19,14 @@ pkg_source
 # gunzip, and writes to stdout when its name is zcat. The scripts zgrep, zdiff, zless, zmore,
 # znew, zcmp, zforce and gzexe are not in the archive. GNU ld writes the
 # map of the link to /work/maps/gzip.map.
+# gzip.h defines the macro head, and gzip.c includes signal.h after
+# gzip.h. On aarch64, bits/signal.h of musl has the member head (struct
+# _aarch64_ctx head). So gzip.c includes signal.h before gzip.h.
+# Reproduce: build gzip 1.15 in the Alpine image of linux/arm64; gzip.h:120
+# stops with "expected ')' before '+' token".
 cd "$tree"
+sed -i 's|^#include "gzip.h"$|#include <signal.h>\n#include "gzip.h"|' gzip.c
+grep -q '^#include <signal.h>$' gzip.c || die "gzip.c does not include signal.h before gzip.h"
 ./configure --prefix=/usr CPPFLAGS=-DGNU_STANDARD=0 LDFLAGS="-static -Wl,-Map=/work/maps/" || ac_fail
 make -j"$(nproc)"
 cd /
