@@ -1,0 +1,32 @@
+# The static sshpass of PodUtils. scripts/pkg.py reads this file. Each
+# pin is exact: the image by its digest, the git source by its commit,
+# the tarball by its SHA-256.
+name = "sshpass"
+version = "1.10"
+summary = "sshpass 1.10, the non-interactive password authentication of ssh, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "sshpass is GPL-2.0-or-later (COPYING and main.c of the source). The binary also links musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source tarball of upstream is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.code.sf.net/p/sshpass/code-git"
+ref = "v1.10"
+commit = "ef1034d5f0b31fee6f27dce15a47a90f08935622"
+tarball = "https://downloads.sourceforge.net/project/sshpass/sshpass/1.10/sshpass-1.10.tar.gz"
+tarball-sha256 = "ad1106c203cbb56185ca3bad8c6ccafca3b4064696194da879f81c8d7bdfeeda"
+note = "The source of soarpkgs 55c774a (binaries/sshpass/static.musl.source.yaml) is the git repository of upstream on SourceForge. 1.10 is the latest release on 2026-12-03 (the HEAD of main has later commits with no release). The tag v1.10 is a lightweight tag. Upstream signs no file. The release tarball holds each file of the commit with the same bytes, and configure."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
