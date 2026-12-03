@@ -51,7 +51,7 @@ retry apk upgrade
 # The build of jq: a C compiler and make. The tarball holds configure and
 # the source of Oniguruma; no library of Alpine but musl and the runtime
 # of GCC is in the link. python3 runs link-inputs.py.
-retry apk add gcc make musl-dev
+retry apk add gcc make musl-dev automake
 retry apk add binutils curl diffutils file git gpg gpgv gzip python3 tar
 
 src=/work/src
@@ -115,6 +115,11 @@ rm -rf /work/git /work/tree /work/onig /work/onig-tree
 # --enable-all-static: libtool links jq with -all-static. GNU ld writes
 # the map of the link of jq to /work/maps/jq.map.
 cd "$tree"
+# config.guess and config.sub of automake: the files of vendor/oniguruma
+# (2020-08-17) do not know loongarch64. Reproduce: build jq 1.8.2 in the
+# Alpine minirootfs of loongarch64; configure of oniguruma stops.
+find . \( -name config.guess -o -name config.sub \) -exec sh -c \
+    'for f; do cp /usr/share/automake-*/"$(basename "$f")" "$f"; done' sh {} +
 ./configure --disable-shared --enable-static --enable-all-static \
     --with-oniguruma=builtin --disable-docs --disable-valgrind \
     LDFLAGS=-Wl,-Map=/work/maps/

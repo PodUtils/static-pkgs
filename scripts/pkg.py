@@ -71,6 +71,9 @@ HOSTS = {
     "riscv64": ("ubuntu-24.04", "linux/riscv64", "riscv64", "riscv64", "riscv64"),
     "ppc64le": ("ubuntu-24.04", "linux/ppc64le", "ppc64le", "ppc64le", "ppc64le"),
     "s390x": ("ubuntu-24.04", "linux/s390x", "s390x", "s390x", "s390x"),
+    # The Alpine image has no loongarch64: scripts/rootfs.sh imports the
+    # minirootfs of the same release.
+    "loongarch64": ("ubuntu-24.04", "linux/loong64", "loongarch64", "loongarch64", "loongarch64"),
 }
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VERSION = re.compile(r"^[0-9]+(\.[0-9]+)*$")

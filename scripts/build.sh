@@ -28,6 +28,10 @@ pkgdir=$root/pkgs/$name
 pkg() { python3 -I "$root/scripts/pkg.py" "$@"; }
 
 image=$(pkg get "$pkgdir" build.image)
+# A host that the image of pkg.toml does not have (loongarch64): the image
+# of the minirootfs of the same Alpine release (scripts/rootfs.sh).
+rootfs=$(sh "$root/scripts/rootfs.sh" image "$arch")
+[ -z "$rootfs" ] || image=$rootfs
 script=$(pkg get "$pkgdir" build.script)
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
