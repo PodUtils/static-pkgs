@@ -295,13 +295,13 @@ dep_expat() { dep_ac expat --without-docbook --without-examples --without-tests 
 # pcre2: the static libpcre2-8 with the JIT, its headers and its files
 # of pkg-config.
 dep_pcre2() { dep_ac pcre2 --enable-jit --disable-pcre2grep-libz --disable-pcre2grep-libbz2 CFLAGS="-O2 -fPIC"; }
-# gmp: the static libgmp for the machine of the host and its header (no
-# code for the CPU of the build host: the binary runs on each CPU of the
-# architecture). The configure of GMP 6.3.0 fails with C23, the default
-# of GCC 15: gnu17. The build of GMP needs m4.
+# gmp: the static libgmp and its header, with no code for the CPU of the
+# build host (--build: the generic triple; --enable-fat on x86). Under
+# qemu, config.guess of GMP finds a new CPU, and as refuses its code.
+# GMP 6.3.0 fails with C23 (GCC 15): gnu17. The build needs m4.
 dep_gmp() {
     retry apk add m4
-    dep_ac gmp --enable-fat CFLAGS="-O2 -fPIC -std=gnu17"
+    dep_ac gmp --build="$(gcc -dumpmachine)" --enable-fat CFLAGS="-O2 -fPIC -std=gnu17"
 }
 # libcap-ng: the static library, its header and libcap-ng.pc. Its git
 # archive has no configure and no NEWS: touch and autoreconf make them.
