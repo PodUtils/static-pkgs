@@ -41,16 +41,20 @@ case $cmd in
         ctx=$5
         mkdir -p "$ctx"
         [ -z "$(find "$ctx" -mindepth 1 -maxdepth 1)" ] || die "$ctx is not empty"
+        # rootfs-TARGETARCHTARGETVARIANT: the platform with no linux/ and no
+        # / (linux/arm/v7 gives armv7, linux/386 gives 386).
         for h in $(python3 -I "$root/scripts/pkg.py" get "$pkgdir" hosts); do
-            mkdir "$ctx/rootfs-$h"
-            unpack "$h" "$ctx/rootfs-$h"
-            echo "rootfs-$h: $(find "$ctx/rootfs-$h" -type f | wc -l) files"
+            r=rootfs-$(python3 -I "$root/scripts/pkg.py" host "$h" platform | sed -e 's|^linux/||' -e 's|/||g')
+            mkdir "$ctx/$r"
+            unpack "$h" "$ctx/$r"
+            echo "$r ($h): $(find "$ctx/$r" -type f | wc -l) files"
         done
         # No RUN: buildx makes the image of each host with no emulation.
         cat > "$ctx/Dockerfile" <<EOF
 FROM scratch
 ARG TARGETARCH
-COPY rootfs-\${TARGETARCH}/ /
+ARG TARGETVARIANT
+COPY rootfs-\${TARGETARCH}\${TARGETVARIANT}/ /
 ENV PATH=/bin
 LABEL org.opencontainers.image.title="$tag"
 EOF

@@ -84,12 +84,9 @@ fallbacks=xterm-256color,xterm,screen-256color,screen,tmux-256color,tmux,linux,v
 : "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}"
 : "${DEP_LIBEVENT_VERSION:?}" "${DEP_LIBEVENT_TARBALL:?}" "${DEP_LIBEVENT_TARBALL_SHA256:?}" "${DEP_LIBEVENT_ASSET:?}"
 : "${DEP_NCURSES_VERSION:?}" "${DEP_NCURSES_TARBALL:?}" "${DEP_NCURSES_TARBALL_SHA256:?}" "${DEP_NCURSES_ASSET:?}"
-case $(uname -m) in
-    x86_64) arch=amd64 ;;
-    aarch64) arch=arm64 ;;
-    *) die "no host $(uname -m)" ;;
-esac
-[ "$arch" = "$PKG_ARCH" ] || die "the container runs on $arch, not on $PKG_ARCH"
+# shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
+. /scripts/host.sh
+host_check
 
 retry apk update
 retry apk upgrade

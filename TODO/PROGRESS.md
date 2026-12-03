@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 17 entries: 2 open, 4 partial, 1 blocked, 10 done.
+`TODO/INDEX.md` holds 17 entries: 1 open, 5 partial, 1 blocked, 10 done.
 
 ## State
 
@@ -49,7 +49,7 @@
 14. `T-012` (partial): Mirror an official static release.
 15. `T-013` (partial): A shared build cache.
 16. `T-017`: Rebuild the published tools with all their features.
-17. `T-014`: Other architectures with zig cc (after `T-015`).
+17. `T-014` (partial): Other architectures (qemu-user, then zig cc).
 
 ## Questions for the owner
 

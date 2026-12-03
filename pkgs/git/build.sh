@@ -92,12 +92,9 @@ dep_asset() {
 : "${DEP_ZLIB_VERSION:?}" "${DEP_ZLIB_TARBALL:?}" "${DEP_ZLIB_TARBALL_SHA256:?}" "${DEP_ZLIB_ASSET:?}"
 : "${DEP_MBEDTLS_VERSION:?}" "${DEP_MBEDTLS_TARBALL:?}" "${DEP_MBEDTLS_TARBALL_SHA256:?}" "${DEP_MBEDTLS_ASSET:?}"
 : "${DEP_CURL_VERSION:?}" "${DEP_CURL_TARBALL:?}" "${DEP_CURL_TARBALL_SHA256:?}" "${DEP_CURL_ASSET:?}"
-case $(uname -m) in
-    x86_64) arch=amd64 ;;
-    aarch64) arch=arm64 ;;
-    *) die "no host $(uname -m)" ;;
-esac
-[ "$arch" = "$PKG_ARCH" ] || die "the container runs on $arch, not on $PKG_ARCH"
+# shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
+. /scripts/host.sh
+host_check
 
 retry apk update
 retry apk upgrade

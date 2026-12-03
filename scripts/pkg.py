@@ -8,6 +8,8 @@
   python3 -I scripts/pkg.py env PKGDIR RELEASE ARCH
   python3 -I scripts/pkg.py sources PKGDIR
   python3 -I scripts/pkg.py linked PKGDIR LINKED SOURCEDIR
+  python3 -I scripts/pkg.py host HOST FIELD
+  python3 -I scripts/pkg.py platforms PKGDIR
 
 check: the rules of each pkg.toml (all of pkgs/ when no PKGDIR is given).
 get: one value; KEY is a dotted path (build.image). A list gives one line
@@ -30,6 +32,11 @@ DEP_NAME_SIGNATURE, DEP_NAME_SIGNER when the dep has them.
 With [mirror] (an official static release of upstream), env also gives
 PKG_MIRROR_URL and PKG_MIRROR_SHA256 (the asset of ARCH) and
 PKG_MIRROR_BINARIES (mirror.binaries, comma-separated).
+host: one field of the host HOST: runner, platform (of docker), uname
+(the names of `uname -m` in its container), bare (the `uname -m` of its
+bare assets) or emulate (the qemu-user target on an amd64 runner).
+platforms: the platforms of docker of the hosts, comma-separated.
+env also gives PKG_UNAME_M: the names of `uname -m` of the host, comma-separated.
 sources: one line PART<TAB>ASSET for each source asset of a release.
 linked: check the file LINKED (NAME-RELEASE-linux-ARCH.linked.txt of the
 build: one line FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE for each
@@ -48,7 +55,20 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HOSTS = {"amd64", "arm64"}
+# Each host: the runner of its job, the platform of docker, the names that
+# `uname -m` gives in its container, the `uname -m` of its bare assets,
+# and the qemu-user target that runs it on an amd64 runner (none: native).
+# The image of Alpine has no loongarch64: that host needs zig (T-014).
+HOSTS = {
+    "amd64": ("ubuntu-24.04", "linux/amd64", "x86_64", "x86_64", ""),
+    "arm64": ("ubuntu-24.04-arm", "linux/arm64", "aarch64", "aarch64", ""),
+    "i686": ("ubuntu-24.04", "linux/386", "i686 i386 x86_64", "i686", ""),
+    "armv7": ("ubuntu-24.04", "linux/arm/v7", "armv7l armv8l", "armv7l", "arm"),
+    "armv6": ("ubuntu-24.04", "linux/arm/v6", "armv6l armv7l armv8l", "armv6l", "arm"),
+    "riscv64": ("ubuntu-24.04", "linux/riscv64", "riscv64", "riscv64", "riscv64"),
+    "ppc64le": ("ubuntu-24.04", "linux/ppc64le", "ppc64le", "ppc64le", "ppc64le"),
+    "s390x": ("ubuntu-24.04", "linux/s390x", "s390x", "s390x", "s390x"),
+}
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VERSION = re.compile(r"^[0-9]+(\.[0-9]+)*$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
@@ -108,7 +128,7 @@ def faults(pkgdir: Path) -> list[str]:
     need(p, "summary", None, "")
     need(p, "licence", None, "")
     hosts = p.get("hosts")
-    if not isinstance(hosts, list) or not hosts or not set(hosts) <= HOSTS or len(set(hosts)) != len(hosts):
+    if not isinstance(hosts, list) or not hosts or not set(hosts) <= set(HOSTS) or len(set(hosts)) != len(hosts):
         out.append(f"{where}: hosts must be a list of distinct items of {sorted(HOSTS)}")
     # The feature set: the last word of the name of each bare asset.
     if "set" in p and not (isinstance(p["set"], str) and NAME.match(p["set"])):
@@ -336,6 +356,13 @@ def main(argv: list[str]) -> int:
             print(fault)
         print(f"pkg: {len(dirs)} packages, {len(found)} faults")
         return 1 if found else 0
+    if cmd == "host" and len(args) == 2:
+        # host HOST FIELD: runner, platform, uname, bare, emulate.
+        fields = ("runner", "platform", "uname", "bare", "emulate")
+        if args[0] not in HOSTS or args[1] not in fields:
+            raise Usage(f"host HOST FIELD: HOST of {sorted(HOSTS)}, FIELD of {fields}")
+        print(HOSTS[args[0]][fields.index(args[1])])
+        return 0
     if not args:
         raise Usage(f"{cmd}: no PKGDIR")
     pkgdir = Path(args[0])
@@ -350,13 +377,14 @@ def main(argv: list[str]) -> int:
     elif cmd == "release" and len(args) == 2:
         print(release(p, args[1]))
     elif cmd == "matrix" and len(args) == 1:
-        runners = {"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
-        print(json.dumps({"include": [{"arch": h, "runner": runners[h]} for h in p["hosts"]]}))
+        print(json.dumps({"include": [{"arch": h, "runner": HOSTS[h][0], "platform": HOSTS[h][1],
+                                       "emulate": HOSTS[h][4]} for h in p["hosts"]]}))
     elif cmd == "env" and len(args) == 3:
         release(p, args[1])
         if args[2] not in p["hosts"]:
             raise Usage(f"arch {args[2]!r} is not a host of {p['name']}: {p['hosts']}")
-        pairs = flat(p) + [("PKG_RELEASE", args[1]), ("PKG_ARCH", args[2])]
+        pairs = flat(p) + [("PKG_RELEASE", args[1]), ("PKG_ARCH", args[2]),
+                           ("PKG_UNAME_M", HOSTS[args[2]][2].replace(" ", ","))]
         if "mirror" in p:
             a = next(a for a in p["mirror"]["asset"] if a["host"] == args[2])
             pairs += [("PKG_MIRROR_URL", a["url"]), ("PKG_MIRROR_SHA256", a["sha256"]),
@@ -365,6 +393,8 @@ def main(argv: list[str]) -> int:
             if not SAFE.match(value):
                 raise Usage(f"the value of {key} is not safe in a shell word")
             print(f"{key}={value}")
+    elif cmd == "platforms" and len(args) == 1:
+        print(",".join(HOSTS[h][1] for h in p["hosts"]))
     elif cmd == "sources" and len(args) == 1:
         for part, asset in sources(p):
             print(f"{part}\t{asset}")

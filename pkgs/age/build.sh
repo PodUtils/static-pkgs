@@ -51,12 +51,9 @@ licence_of() {
 : "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}"
 : "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
 : "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}"
-case $(uname -m) in
-    x86_64) arch=amd64 ;;
-    aarch64) arch=arm64 ;;
-    *) die "no host $(uname -m)" ;;
-esac
-[ "$arch" = "$PKG_ARCH" ] || die "the container runs on $arch, not on $PKG_ARCH"
+# shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
+. /scripts/host.sh
+host_check
 
 retry apk update
 retry apk upgrade

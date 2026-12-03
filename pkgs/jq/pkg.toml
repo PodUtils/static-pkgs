@@ -7,7 +7,7 @@ version = "1.8.2"
 summary = "jq, the command-line JSON processor, with the built-in Oniguruma, fully static with musl"
 licence = "MIT"
 licence-note = "jq is MIT. The tarball also holds Oniguruma (BSD-2-Clause, vendor/oniguruma), decNumber (ICU) and dtoa.c of David M. Gay (a permissive notice); COPYING of the source gives each notice. None asks for the source of a static link. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
 
 [source]
 repo = "https://github.com/jqlang/jq.git"

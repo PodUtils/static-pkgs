@@ -46,7 +46,7 @@ echo "build: $name $release for linux/$arch in $image"
 sed 's/^/build: /' "$envfile"
 
 # shellcheck disable=SC2086 # STATIC_PKGS_DOCKER_ARGS is a list of words.
-docker run --rm --platform "linux/$arch" --env-file "$envfile" \
+docker run --rm --platform "$(python3 -I "$root/scripts/pkg.py" host "$arch" platform)" --env-file "$envfile" \
     -v "$pkgdir:/recipe:ro" -v "$root/scripts:/scripts:ro" -v "$root/pkgs:/pkgs:ro" -v "$out:/out" \
     ${cache:+-v "$cache:/cache"} ${STATIC_PKGS_DOCKER_ARGS:-} \
     "$image" /bin/sh /scripts/prelude.sh "/recipe/$script"

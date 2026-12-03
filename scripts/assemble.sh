@@ -54,11 +54,7 @@ done
 set_name=$(pkg get "$pkgdir" set 2> /dev/null || echo full)
 bare=$(mktemp -d)
 for h in $hosts; do
-    case $h in
-        amd64) m=x86_64 ;;
-        arm64) m=aarch64 ;;
-        *) die "no uname -m for the host $h" ;;
-    esac
+    m=$(python3 -I "$root/scripts/pkg.py" host "$h" bare)
     for a in "$out"/*-"$release"-linux-"$h".tar.gz; do
         [ -f "$a" ] || continue
         rm -rf "$bare/x" && mkdir "$bare/x"

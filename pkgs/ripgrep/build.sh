@@ -31,12 +31,9 @@ retry() {
 : "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}"
 : "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
 : "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}"
-case $(uname -m) in
-    x86_64) arch=amd64 ;;
-    aarch64) arch=arm64 ;;
-    *) die "no host $(uname -m)" ;;
-esac
-[ "$arch" = "$PKG_ARCH" ] || die "the container runs on $arch, not on $PKG_ARCH"
+# shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
+. /scripts/host.sh
+host_check
 
 retry apk update
 retry apk upgrade
@@ -102,7 +99,7 @@ say "$vendor_asset: $(find /work/vendor -mindepth 1 -maxdepth 1 | wc -l) crates"
 # arm64, jemalloc takes pages up to 64 KiB (the host of the build has 4
 # KiB pages; a host with 16 or 64 KiB pages runs the binary too).
 target=$(rustc -vV | sed -n 's/^host: //p')
-[ "$arch" = amd64 ] || export JEMALLOC_SYS_WITH_LG_PAGE=16
+[ "$PKG_ARCH" = amd64 ] || export JEMALLOC_SYS_WITH_LG_PAGE=16
 cargo metadata --format-version 1 --frozen --filter-platform "$target" > /work/metadata.json
 RUSTFLAGS='-C target-feature=+crt-static' cargo rustc --release --frozen --target "$target" --bin "$bin" \
     --message-format=json-render-diagnostics -- -C save-temps -C "link-arg=-Wl,-Map=/work/maps/$bin.map" \

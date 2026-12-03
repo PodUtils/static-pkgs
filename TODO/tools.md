@@ -173,7 +173,7 @@ python3 -I scripts/pkg.py check
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -190,6 +190,24 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
 1. A pinned zig toolchain (SHA-256).
 2. Cross targets in `pkg.toml`, a cross build, and the checks under qemu-user.
 3. Start with the tools that the survey names.
+
+## Decision
+
+* 2026-12-03, phase 1: a foreign host builds with the same recipe,
+  natively, in the Alpine image of its platform, under the static
+  qemu-user of `qemu-11.1.3.1` in binfmt_misc with the flag `F`
+  (`scripts/binfmt.sh`) on an amd64 runner. i686 runs natively on amd64.
+  The table `HOSTS` of `scripts/pkg.py` gives each host: its runner, its
+  platform, its names of `uname -m`, the `uname -m` of its bare assets,
+  and its qemu target. Each recipe checks its host with
+  `scripts/host.sh`. The hosts: amd64, arm64, i686, armv7, armv6,
+  riscv64, ppc64le, s390x.
+* The image of Alpine has no loongarch64: that host needs `zig cc`
+  (phase 2), as do the packages that are too slow under emulation (qemu,
+  node).
+* 2026-12-03: a local test registers `qemu-riscv64` of `qemu-11.1.3.1`
+  in binfmt_misc, and the Alpine image of linux/riscv64 gives `uname -m`
+  `riscv64`. jq is the pilot of the eight hosts.
 
 ## Prove
 

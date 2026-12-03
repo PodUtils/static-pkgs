@@ -151,6 +151,12 @@ jobs:
           curl -qfsSL --retry 5 --max-time 60 -o "$f" \
             "https://raw.githubusercontent.com/PodUtils/podcrates/$PODCRATES_TAG/scripts/check-static.sh"
           echo "$CHECK_STATIC_SHA256  $f" | sha256sum -c -
+      # A foreign host: the static qemu-user of qemu-11.1.3.1 in binfmt_misc.
+      - name: qemu-user for the host
+        if: matrix.emulate != ''
+        env:
+          EMULATE: ${{ matrix.emulate }}
+        run: sh scripts/binfmt.sh "$EMULATE"
       # The shared build cache of the host (docs/release.md): the newest
       # cache of any package of this host.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -245,13 +251,13 @@ jobs:
       - name: The images of each host, as files
         run: |
           set -eu
-          hosts=$(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts | sed 's|^|linux/|' | paste -sd, -)
+          hosts=$(python3 -I scripts/pkg.py platforms "pkgs/$PACKAGE")
           docker buildx build --platform "$hosts" --provenance=false --sbom=false \
             --output "type=local,dest=$RUNNER_TEMP/fs" "$RUNNER_TEMP/ctx"
           for h in $(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts); do
             # One platform: buildx writes its files into dest, with no
             # directory linux_ARCH.
-            d=$RUNNER_TEMP/fs/linux_$h
+            d=$RUNNER_TEMP/fs/$(python3 -I scripts/pkg.py host "$h" platform | tr / _)
             case $hosts in *,*) ;; *) d=$RUNNER_TEMP/fs ;; esac
             sh scripts/image.sh compare "$RUNNER_TEMP/in/assets" "$PACKAGE" "$RELEASE" "$h" "$d"
           done
@@ -396,7 +402,7 @@ jobs:
           cmp "$RUNNER_TEMP/published/SHA256SUMS" "$RUNNER_TEMP/in/assets/SHA256SUMS"
           sh scripts/image.sh context "$RUNNER_TEMP/in/assets" "$PACKAGE" "$RELEASE" "$RUNNER_TEMP/ctx"
           repo="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
-          hosts=$(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts | sed 's|^|linux/|' | paste -sd, -)
+          hosts=$(python3 -I scripts/pkg.py platforms "pkgs/$PACKAGE")
           {
             echo "repo=$repo"
             echo "platforms=$hosts"
@@ -436,12 +442,13 @@ jobs:
           rows=$RUNNER_TEMP/rows.md
           echo "| \`$REPO:$TAG\` | each | \`$DIGEST\` |" > "$rows"
           for h in $(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts); do
-            d=$(jq -r --arg a "$h" '.manifests[] | select(.platform.architecture == $a) | .digest' "$RUNNER_TEMP/index.json")
-            case "$d" in sha256:*) ;; *) echo "the index has no linux/$h"; exit 1 ;; esac
-            printf 'FROM %s\n' "$REPO@$d" | docker buildx build --platform "linux/$h" \
+            pl=$(python3 -I scripts/pkg.py host "$h" platform)
+            d=$(jq -r --arg p "$pl" '.manifests[] | select(("\(.platform.os)/\(.platform.architecture)\(if .platform.variant then "/" + .platform.variant else "" end)" | sub("/v8$"; "")) == $p) | .digest' "$RUNNER_TEMP/index.json")
+            case "$d" in sha256:*) ;; *) echo "the index has no $pl"; exit 1 ;; esac
+            printf 'FROM %s\n' "$REPO@$d" | docker buildx build --platform "$pl" \
               --output "type=local,dest=$RUNNER_TEMP/pulled-$h" -
             sh scripts/image.sh compare "$RUNNER_TEMP/in/assets" "$PACKAGE" "$RELEASE" "$h" "$RUNNER_TEMP/pulled-$h"
-            echo "| | linux/$h | \`$d\` |" >> "$rows"
+            echo "| | $pl | \`$d\` |" >> "$rows"
           done
           cat "$rows"
       - name: The provenance of the index, in the registry

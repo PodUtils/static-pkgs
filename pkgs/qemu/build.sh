@@ -179,12 +179,9 @@ linked_list() {
 : "${DEP_LIBSLIRP_VERSION:?}" "${DEP_LIBSLIRP_REPO:?}" "${DEP_LIBSLIRP_REF:?}" "${DEP_LIBSLIRP_COMMIT:?}" "${DEP_LIBSLIRP_ASSET:?}"
 : "${DEP_GLIB_VERSION:?}" "${DEP_GLIB_TARBALL:?}" "${DEP_GLIB_TARBALL_SHA256:?}" "${DEP_GLIB_ASSET:?}"
 : "${DEP_LIBAIO_VERSION:?}" "${DEP_LIBAIO_REPO:?}" "${DEP_LIBAIO_REF:?}" "${DEP_LIBAIO_COMMIT:?}" "${DEP_LIBAIO_ASSET:?}"
-case $(uname -m) in
-    x86_64) arch=amd64 ;;
-    aarch64) arch=arm64 ;;
-    *) die "no host $(uname -m)" ;;
-esac
-[ "$arch" = "$PKG_ARCH" ] || die "the container runs on $arch, not on $PKG_ARCH"
+# shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
+. /scripts/host.sh
+host_check
 
 retry apk update
 retry apk upgrade
