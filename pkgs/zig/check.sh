@@ -21,7 +21,10 @@ export ZIG_GLOBAL_CACHE_DIR="$work/cache" ZIG_LOCAL_CACHE_DIR="$work/cache"
 "$z" env | grep -qF ".lib_dir = \"$work/lib/zig\"" || die "zig env does not give the lib/zig of the archive"
 cd "$work"
 printf '#include <stdio.h>\nint main(void) { printf("hello c\\n"); return 0; }\n' > hello.c
-"$z" cc -static -O2 -o hello-c hello.c || die "zig cc fails"
+# native-linux-musl: the libc of zig. With the native target, zig reads the
+# headers of the system of the runner (glibc of Ubuntu); under qemu-user
+# the architecture of the runner is not the architecture of zig.
+"$z" cc -target native-linux-musl -static -O2 -o hello-c hello.c || die "zig cc fails"
 [ "$(./hello-c)" = "hello c" ] || die "the program of zig cc does not run"
 printf 'const std = @import("std");\npub fn main() void {\n    std.debug.print("hello zig\\n", .{});\n}\n' > hello.zig
 "$z" build-exe -O ReleaseSmall -femit-bin=hello-zig hello.zig || die "zig build-exe fails"
