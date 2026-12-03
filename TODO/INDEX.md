@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**8 entries: 0 open, 0 partial, 1 blocked, 7 done.**
+**9 entries: 0 open, 1 partial, 1 blocked, 7 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 0 | 0 | 1 | 5 | 6 |
+| P1 | 0 | 1 | 1 | 5 | 7 |
 | P2 | 0 | 0 | 0 | 2 | 2 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 0 | 0 | 1 | 7 | 8 |
+| **All** | 0 | 1 | 1 | 7 | 9 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -47,3 +47,4 @@ entries.
 | [T-006](podvm.md) | P1 | M | M2 | feature | done | Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718) |
 | [T-007](podvm.md) | P1 | S | M2 | feature | done | Add a static erofs-utils (mkfs.erofs --tar=f) for linux-amd64 and linux-arm64 (PodUtils/podcrates#288) |
 | [T-008](podvm.md) | P1 | S | M2 | feature | done | Test build of qemu-user with the persistent translation cache of podvm (PodUtils/podvm#727) |
+| [T-009](podvm.md) | P1 | S | M2 | feature | partial | Test build of qemu-system-x86_64 with the PCID of x86 for TCG (PodUtils/podvm#726) |

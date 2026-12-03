@@ -309,3 +309,51 @@ for a new ask of podvm.
   no directory `out-ARCH`, and buildx writes one platform with no
   directory `linux_ARCH`. Not tested: the job `push` of a run on a tag
   for one platform (no release of one host yet).
+
+# T-009: Test build of qemu-system-x86_64 with the PCID of x86 for TCG (PodUtils/podvm#726)
+
+**Source:** PodUtils/podvm#726
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** S
+**Status:** partial
+
+## Problem
+
+podvm asks by COORD-281 (`PodUtils/podvm#726`, author `MEMBER`) to keep
+a QEMU 11.1.3 patch that gives TCG the PCID of x86 (podvm `T-2129`), and
+to build a static `qemu-system-x86_64` from it as a workflow artifact or
+a pre-release, with the boot checks run with `-smp 4`. Under TCG each
+write of CR3 empties the whole software TLB; a PVM guest writes CR3 at
+each system call. podvm measures the build before a release.
+
+## Premise
+
+* Read on 2026-12-03: the body of `PodUtils/podvm#726` (the search API;
+  `read.` gives only the patch block). The patch is in the body
+  (602 lines, 9 files).
+* Measured on 2026-12-03: `git apply --check` of the patch passes on the
+  files of `qemu-11.1.3.tar.xz`. QMP `query-cpu-model-expansion` of `max`
+  under TCG gives `pcid` false on the `qemu-system-x86_64` of
+  `qemu-11.1.3.1`.
+* The session missed this issue on 2026-12-02: it was opened while the
+  issue monitor was down. COORD-288 (`PodUtils/podvm#733`) named it.
+
+## Approach
+
+1. `pkgs/qemu-pcid/`: the target `x86_64-softmmu`, the hosts amd64 and
+   arm64, the patch in `patches/`; `build.sh` runs `/pkgs/qemu/build.sh`.
+2. `check.sh`: the static and version checks, `pcid` true under TCG
+   (false on the control of `qemu-11.1.3.1`), and four boots with
+   `-smp 4`.
+3. A dry run of `release.yml`: its artifact `assets` is the test build.
+4. Answer by a COORD issue of static-pkgs `(to podvm)`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+shellcheck -s sh pkgs/qemu-pcid/build.sh pkgs/qemu-pcid/check.sh
+gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu-pcid -f release=11.1.3 -f dry_run=true
+```
