@@ -1,0 +1,72 @@
+# dwarfs: the deduplicating compressed read-only file system. A mirror
+# (the owner, 2026-12-03, "Sources of a package"): upstream publishes a
+# static multi-call binary (dwarfs-universal) for each Linux host;
+# scripts/mirror.sh pins and checks it.
+name = "dwarfs"
+version = "0.15.10"
+summary = "DwarFS 0.15.10: dwarfs (the FUSE driver), mkdwarfs, dwarfsck and dwarfsextract in the static multi-call binary dwarfs-universal of upstream"
+licence = "GPL-3.0-or-later AND MIT"
+licence-note = "DwarFS is GPL-3.0-or-later (the tools, dwarfs_writer and dwarfs_rewrite) and MIT (the libraries that read an image), LICENSE of the source. The binary of upstream also links its libraries (fuse3, boost, jemalloc, FLAC, brotli, LibreSSL libcrypto, fmt, lz4, xz, xxhash, zstd and others; dwarfs --help lists them) with their licences. The source tarball of upstream is an asset (the owner, 2026-12-03: a mirror of the static binaries of upstream is fine)."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
+
+[source]
+repo = "https://github.com/mhx/dwarfs.git"
+ref = "v0.15.10"
+commit = "cd45711fe6528eca4d4b8e11f851d45da41e57e1"
+tarball = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-0.15.10.tar.xz"
+tarball-sha256 = "036109bc210b5afa593a005f798918aacdd412a3d9dbf703bed2e70477454027"
+note = "The release of soarpkgs 55c774a (binaries/dwarfs/static.multicall.stable.yaml) is the latest release of upstream: v0.15.10 on 2026-12-03. The tag is an annotated tag with no signature. Upstream signs no file; the GitHub API and the SHA-256 list of the release notes give the SHA-256 of each asset below. The source asset is the source tarball of the release (with the submodules). The binary of upstream for arm is for armv6 with hard float (.docker/toolchain-install.sh of the source: --with-arch=armv6 --with-fpu=vfp --with-float=hard): the hosts armv6 and armv7 use it. The asset of i386 is for the host i686."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# The multi-call binary is ./bin/dwarfs; mkdwarfs, dwarfsck and
+# dwarfsextract are symbolic links to it (it takes its tool from argv[0]).
+# Each tool reports the version in the first lines of --help.
+[mirror]
+binaries = ["dwarfs", "mkdwarfs", "dwarfsck", "dwarfsextract"]
+multicall = true
+version-args = ["--help"]
+version-text = "v0.15.10"
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-x86_64"
+sha256 = "197ca64cd0e6d3a84b76991bdf237d24aaeaee148821a27743b39e10e7c57c1a"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-aarch64"
+sha256 = "97245a3504891b6e54a2f91fea76885d446098e6dd084b32a094425d024a1234"
+
+[[mirror.asset]]
+host = "i686"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-i386"
+sha256 = "59e9f2d9c66e012c76582616da85c301cf5181c77681805b289ea244b91cc316"
+
+[[mirror.asset]]
+host = "armv7"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-arm"
+sha256 = "1bbbf96db095f61d153fe5a483a6522d370733f01f05f70ae3cc5954bab66c1a"
+
+[[mirror.asset]]
+host = "armv6"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-arm"
+sha256 = "1bbbf96db095f61d153fe5a483a6522d370733f01f05f70ae3cc5954bab66c1a"
+
+[[mirror.asset]]
+host = "riscv64"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-riscv64"
+sha256 = "645bc1ebfdc4ab9e4b803d387623569246749d7e347022939f087ccb71d6441b"
+
+[[mirror.asset]]
+host = "ppc64le"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-ppc64le"
+sha256 = "db8fd1dc775b8f9ff4a1437748e845716a33168957ea2d89746eac5dda1495a4"
+
+[[mirror.asset]]
+host = "s390x"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-s390x"
+sha256 = "2e4471ac24edd04ac2af83c82953cf5c690204e78aa8e7d74988820584ce0f96"

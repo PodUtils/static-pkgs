@@ -31,7 +31,8 @@ dep) or DEP_NAME_TARBALL, DEP_NAME_TARBALL_SHA256 (a tarball dep), and
 DEP_NAME_SIGNATURE, DEP_NAME_SIGNER when the dep has them.
 With [mirror] (an official static release of upstream), env also gives
 PKG_MIRROR_URL and PKG_MIRROR_SHA256 (the asset of ARCH) and
-PKG_MIRROR_BINARIES (mirror.binaries, comma-separated).
+PKG_MIRROR_BINARIES (mirror.binaries, comma-separated) and
+PKG_MIRROR_MULTICALL (1 when mirror.multicall is true, else empty).
 host: one field of the host HOST: runner, platform (of docker), uname
 (the names of `uname -m` in its container), bare (the `uname -m` of its
 bare assets) or emulate (the qemu-user target on an amd64 runner).
@@ -209,6 +210,10 @@ def faults(pkgdir: Path) -> list[str]:
         text = m.get("version-text", p.get("version", "")) if isinstance(m, dict) else ""
         if not isinstance(text, str) or not text or not SAFE.match(text):
             out.append(f"{where}: mirror.version-text must be a plain word")
+        # A multi-call binary: the first binary is the file of the asset,
+        # each other binary a symbolic link to it (scripts/mirror.sh).
+        if isinstance(m, dict) and not isinstance(m.get("multicall", False), bool):
+            out.append(f"{where}: mirror.multicall must be true or false")
         assets = m.get("asset", []) if isinstance(m, dict) else []
         got = []
         for i, a in enumerate(assets if isinstance(assets, list) else []):
@@ -394,7 +399,8 @@ def main(argv: list[str]) -> int:
         if "mirror" in p:
             a = next(a for a in p["mirror"]["asset"] if a["host"] == args[2])
             pairs += [("PKG_MIRROR_URL", a["url"]), ("PKG_MIRROR_SHA256", a["sha256"]),
-                      ("PKG_MIRROR_BINARIES", ",".join(p["mirror"]["binaries"]))]
+                      ("PKG_MIRROR_BINARIES", ",".join(p["mirror"]["binaries"])),
+                      ("PKG_MIRROR_MULTICALL", "1" if p["mirror"].get("multicall") else "")]
         for key, value in pairs:
             if not SAFE.match(value):
                 raise Usage(f"the value of {key} is not safe in a shell word")

@@ -6,7 +6,8 @@
 #
 # CHECK_STATIC is scripts/check-static.sh of PodUtils/podcrates. For each
 # binary of mirror.binaries: the member ./bin/NAME of the archive,
-# check-static.sh, mirror.version-text (default: the version of pkg.toml)
+# check-static.sh (with mirror.multicall, each binary after the first is
+# a symbolic link to the first), mirror.version-text (default: the version of pkg.toml)
 # in the output of NAME mirror.version-args (default --version), and the same run in a
 # scratch container when docker is present. Then scripts/pkg.py linked.
 set -eu
@@ -31,6 +32,13 @@ want=$(for b in $bins; do echo "./bin/$b"; done | sort)
 got=$(tar -tzf "$a" | grep -v '/$' | sort)
 [ "$got" = "$want" ] || die "$a holds $(echo "$got" | tr '\n' ' '), not $(echo "$want" | tr '\n' ' ')"
 tar -xzf "$a" -C "$work"
+# mirror.multicall: each binary after the first is a symbolic link to it.
+if [ "$(pkg get "$pkgdir" mirror.multicall 2> /dev/null)" = True ]; then
+    first=$(echo "$bins" | head -n1)
+    for b in $bins; do
+        [ "$b" = "$first" ] || [ "$(readlink "$work/bin/$b")" = "$first" ] || die "./bin/$b is not a link to $first"
+    done
+fi
 for b in $bins; do
     sh "$CHECK_STATIC" "$work/bin/$b"
     # shellcheck disable=SC2086 # the words of mirror.version-args.

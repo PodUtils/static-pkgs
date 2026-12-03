@@ -4,10 +4,13 @@
 # package runs it from its build.sh: exec /bin/sh /scripts/mirror.sh.
 #
 # In: /recipe (pkgs/NAME, read-only), the values of scripts/pkg.py env
-# (PKG_MIRROR_URL, PKG_MIRROR_SHA256 and PKG_MIRROR_BINARIES of the host,
-# and [source]), PKG_OUT_OWNER (UID:GID of the files of /out).
+# (PKG_MIRROR_URL, PKG_MIRROR_SHA256, PKG_MIRROR_BINARIES and
+# PKG_MIRROR_MULTICALL of the host, and [source]), PKG_OUT_OWNER (UID:GID
+# of the files of /out).
 # Out: /out/dist/NAME-RELEASE-linux-ARCH.tar.gz (./bin/BINARY for each
-# binary), NAME-RELEASE-linux-ARCH.linked.txt (each binary, its owner and
+# binary; with mirror.multicall, each binary after the first is a
+# symbolic link to the first: the multi-call binary takes its tool from
+# argv[0]), NAME-RELEASE-linux-ARCH.linked.txt (each binary, its owner and
 # its source asset), NAME-RELEASE-linux-ARCH.components.txt (the asset of
 # upstream), and the source of [source] in /out/source.
 set -eu
@@ -33,6 +36,7 @@ mkdir -p /work/in /work/x /work/stage/bin /out/dist /out/source
 
 # The asset of upstream, by its SHA-256.
 name=$(basename "$PKG_MIRROR_URL")
+first=$(echo "$PKG_MIRROR_BINARIES" | cut -d, -f1)
 retry curl -qfsSL --max-time 900 -o "/work/in/$name" "$PKG_MIRROR_URL"
 (cd /work/in && echo "$PKG_MIRROR_SHA256  $name" | sha256sum -c - > /dev/null) ||
     die "$name has another SHA-256 than $PKG_MIRROR_SHA256"
@@ -42,11 +46,17 @@ case $name in
     *.tar.xz) tar -xJf "/work/in/$name" -C /work/x ;;
     *.tar.zst) tar --zstd -xf "/work/in/$name" -C /work/x ;;
     *.zip) unzip -q "/work/in/$name" -d /work/x ;;
-    *) cp "/work/in/$name" "/work/x/$(echo "$PKG_MIRROR_BINARIES" | cut -d, -f1)" ;;
+    *) cp "/work/in/$name" "/work/x/$first" ;;
 esac
 
 # Each binary: one regular file of that name in the asset, a static ELF.
+# With mirror.multicall, each binary after the first is a symbolic link
+# to the first.
 for b in $(echo "$PKG_MIRROR_BINARIES" | tr , ' '); do
+    if [ -n "${PKG_MIRROR_MULTICALL:-}" ] && [ "$b" != "$first" ]; then
+        ln -s "$first" "/work/stage/bin/$b"
+        continue
+    fi
     found=$(find /work/x -type f -name "$b")
     [ -n "$found" ] || die "$name has no file $b"
     [ "$(echo "$found" | wc -l)" = 1 ] || die "$name has more than one file $b: $found"
