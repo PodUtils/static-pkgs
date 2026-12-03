@@ -24,7 +24,10 @@ printf '#include <stdio.h>\nint main(void) { printf("hello c\\n"); return 0; }\n
 # native-linux-musl: the libc of zig. With the native target, zig reads the
 # headers of the system of the runner (glibc of Ubuntu); under qemu-user
 # the architecture of the runner is not the architecture of zig.
-"$z" cc -target native-linux-musl -static -O2 -o hello-c hello.c || die "zig cc fails"
+# 32-bit ARM needs the ABI in full: zig has no libc for arm-linux-musl.
+abi=musl
+[ "$3" != armv7 ] || abi=musleabihf
+"$z" cc -target "native-linux-$abi" -static -O2 -o hello-c hello.c || die "zig cc fails"
 [ "$(./hello-c)" = "hello c" ] || die "the program of zig cc does not run"
 printf 'const std = @import("std");\npub fn main() void {\n    std.debug.print("hello zig\\n", .{});\n}\n' > hello.zig
 "$z" build-exe -O ReleaseSmall -femit-bin=hello-zig hello.zig || die "zig build-exe fails"
