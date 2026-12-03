@@ -1,0 +1,34 @@
+# The static wireguard-tools of PodUtils: wg and wg-quick. scripts/pkg.py
+# reads this file. Each pin is exact: the image by its digest, the git
+# source by its commit, the tarball by its SHA-256 and its signature.
+name = "wireguard-tools"
+version = "1.0.20260223"
+summary = "wireguard-tools 1.0.20260223: wg (static with musl) and the bash script wg-quick"
+licence = "GPL-2.0-only"
+licence-note = "wireguard-tools is GPL-2.0-only (COPYING of the source); some files are MIT. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.zx2c4.com/wireguard-tools"
+ref = "v1.0.20260223"
+commit = "49ce333da02056ae7b22ee2aeb6afe8aaed79b19"
+tarball = "https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-1.0.20260223.tar.xz"
+tarball-sha256 = "af459827b80bfd31b83b08077f4b5843acb7d18ad9a33a2ef532d3090f291fbf"
+signature = "https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-1.0.20260223.tar.asc"
+signer = "AB9942E6D4A4CFC3412620A749FC7012A5DE03AE"
+note = "The signer is Jason A. Donenfeld, the author of WireGuard; the key comes from keys.openpgp.org. The release is the snapshot of the tag; the signature signs the uncompressed tar. The tag v1.0.20260223 is the tag object 14017be296394e087b66662649c6374629a91580."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
