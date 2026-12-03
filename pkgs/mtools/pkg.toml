@@ -1,0 +1,32 @@
+# The static GNU mtools of PodUtils: the tools that read and write an
+# MS-DOS (FAT) file system in an image or on a device with no mount.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the tarball by its SHA-256 and its signature.
+name = "mtools"
+version = "4.0.50"
+summary = "GNU mtools 4.0.50 (mtools and its links mcopy, mdir, mformat, mlabel, ...; mkmanifest), fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU mtools is GPL-3.0-or-later (COPYING of the source). The binary also links musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source tarball of upstream and its signature are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+tarball = "https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz"
+tarball-sha256 = "7f078accae7551c6b3a316ccd8296357329f7bbbc09583dcd1a2bbaeb081a7a4"
+signature = "https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz.sig"
+signer = "51A23D9D7C4DF41AA48FA893E99CF5537790B839"
+note = "The source of soarpkgs 55c774a (binaries/mtools/static.nixpkgs.stable.yaml) is the release of GNU mtools (nixpkgs takes ftp.gnu.org). 4.0.50 is the latest release on 2026-12-03. Upstream has no public git tag: a source with no tag (the owner, 2026-12-03), pinned by its SHA-256 and the version. The signer is Alain Knaff, the maintainer; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
