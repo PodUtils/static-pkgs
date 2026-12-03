@@ -1,0 +1,60 @@
+--- a/tools/dbus-send.c
++++ b/tools/dbus-send.c
+@@ -293,6 +293,12 @@
+   int is_bus = FALSE;
+   int session_or_system = FALSE;
+ 
++  if (argc == 2 && strcmp (argv[1], "--version") == 0)
++    {
++      printf ("dbus-send %s\n", DBUS_VERSION_STRING);
++      return 0;
++    }
++
+   appname = argv[0];
+   
+   if (argc < 3)
+--- a/tools/dbus-monitor.c
++++ b/tools/dbus-monitor.c
+@@ -367,6 +367,12 @@
+   int i = 0, j = 0, numFilters = 0;
+   char **filters = NULL;
+ 
++  if (argc == 2 && strcmp (argv[1], "--version") == 0)
++    {
++      printf ("dbus-monitor %s\n", DBUS_VERSION_STRING);
++      return 0;
++    }
++
+   /* Set stdout to be unbuffered; this is basically so that if people
+    * do dbus-monitor > file, then send SIGINT via Control-C, they
+    * don't lose the last chunk of messages.
+--- a/tools/test-tool.c
++++ b/tools/test-tool.c
+@@ -73,6 +73,12 @@
+ {
+   int i;
+ 
++  if (argc == 2 && strcmp (argv[1], "--version") == 0)
++    {
++      printf ("dbus-test-tool %s\n", DBUS_VERSION_STRING);
++      return 0;
++    }
++
+   if (argc < 2)
+     {
+       usage (2);
+--- a/tools/dbus-update-activation-environment.c
++++ b/tools/dbus-update-activation-environment.c
+@@ -141,6 +141,12 @@
+   dbus_bool_t systemd = FALSE;
+ #endif
+ 
++  if (argc == 2 && strcmp (argv[1], "--version") == 0)
++    {
++      printf ("dbus-update-activation-environment %s\n", DBUS_VERSION_STRING);
++      return 0;
++    }
++
+   for (i = 1; i < argc; i++)
+     {
+       if (argv[i][0] != '-')

@@ -1,0 +1,46 @@
+# The static dbus of PodUtils: the message bus daemon of D-Bus and its
+# tools. scripts/pkg.py reads this file. Each pin is exact: the image by
+# its digest, the git source by its commit, each tarball by its SHA-256
+# and its signature.
+name = "dbus"
+version = "1.16.4"
+summary = "dbus-daemon, dbus-send, dbus-monitor, dbus-launch, dbus-run-session and the other tools of D-Bus 1.16.4 with expat, fully static with musl"
+licence = "AFL-2.1 OR GPL-2.0-or-later"
+licence-note = "dbus is AFL-2.1 OR GPL-2.0-or-later; some files are MIT or BSD (COPYING and the SPDX lines of the source). expat is MIT. The source tarball of each and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+patches = ["patches/version-option.patch"]
+
+[source]
+repo = "https://gitlab.freedesktop.org/dbus/dbus.git"
+ref = "dbus-1.16.4"
+commit = "5a5d900180296686a7604b04a0185b034a073b15"
+tarball = "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz"
+tarball-sha256 = "d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac"
+signature = "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz.asc"
+signer = "DA98F25C0871C49A59EAFF2C4DE8FF2A63C7CC90"
+note = "The signer is Simon McVittie, a maintainer of D-Bus; a subkey (7A073AD1AE694FA25BFF62E5235C099D3EB33076) signs. The key comes from keys.openpgp.org (keyserver.ubuntu.com has the same key). The tag dbus-1.16.4 is the tag object b7fe98a02198ab451a6afe260aa3e0fe21810d25."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "expat"
+version = "2.11.0"
+tarball = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz"
+tarball-sha256 = "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+signature = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz.asc"
+signer = "3176EF7DB2367F1FCA4F306B1F9B0E909AF37285"
+licence = "MIT"
+note = "The signer is Sebastian Pipping, the maintainer of expat; a subkey signs. The key comes from keys.openpgp.org."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
