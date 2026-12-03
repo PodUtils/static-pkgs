@@ -1,0 +1,52 @@
+# The static dash of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "dash"
+version = "0.5.13.6"
+summary = "dash 0.5.13.6, the Debian Almquist shell, with libedit (line editing and history), fully static with musl"
+licence = "BSD-3-Clause AND GPL-2.0-or-later"
+licence-note = "dash is BSD-3-Clause; mksignames.c of the build is GPL-2.0-or-later (COPYING of the source). libedit is BSD-3-Clause, ncurses is X11-distribute-modifications-variant. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/dash-0.5.13.6-version.patch"]
+
+[source]
+repo = "https://git.kernel.org/pub/scm/utils/dash/dash.git"
+ref = "v0.5.13.6"
+commit = "0a896bfccbefdd5e79ae8ef6061f7e17e20c03f4"
+note = "The tarball of Herbert Xu, the maintainer, is on a host with no HTTPS and no signature; the source asset is the git archive of the commit of the tag v0.5.13.6 (a lightweight tag) instead."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "libedit"
+version = "20260512.3.1"
+tarball = "https://thrysoee.dk/editline/libedit-20260512-3.1.tar.gz"
+tarball-sha256 = "432d5e7ea8b0116dd39f2eca7bc11d0eed77faa6b77ea526ace89907c23ea4a0"
+licence = "BSD-3-Clause"
+note = "The portable libedit of Jess Thrysoee. Upstream signs no tarball."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"

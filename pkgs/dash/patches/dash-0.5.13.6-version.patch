@@ -1,0 +1,27 @@
+dash 0.5.13.6 has no option that reports its version. Add --version as
+the first argument: dash prints "dash VERSION" and exits 0. The rule of
+static-pkgs asks each binary to report its version. Reproduce: run
+"dash --version"; dash 0.5.13.6 stops with "Illegal option --".
+
+--- a/src/options.c
++++ b/src/options.c
+@@ -35,6 +35,7 @@
+ #include <signal.h>
+ #include <unistd.h>
+ #include <stdlib.h>
++#include <string.h>
+ 
+ #include "shell.h"
+ #define DEFINE_OPTIONS
+@@ -125,6 +126,11 @@
+ 	int login;
+ 
+ 	login = xargv[0] && xargv[0][0] == '-';
++	if (xargv[0] && xargv[1] && !strcmp(xargv[1], "--version")) {
++		out1str("dash " PACKAGE_VERSION "\n");
++		flushall();
++		_exit(0);
++	}
+ 	arg0 = xargv[0];
+ 	if (xargv[0])
+ 		xargv++;
