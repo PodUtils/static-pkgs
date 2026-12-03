@@ -143,7 +143,12 @@ rm -rf /work/git /work/tree
 # zlib: the static archive only.
 dep_source "$DEP_ZLIB_ASSET" "$DEP_ZLIB_TARBALL" "$DEP_ZLIB_TARBALL_SHA256" zlib signed
 cd "$src/zlib-$DEP_ZLIB_VERSION"
-CFLAGS=-O2 ./configure --static --prefix="$deps/zlib"
+# On s390x, contrib/crc32vx of zlib 1.4 names HWCAP_S390_VX, which musl
+# names HWCAP_S390_VXRS (the same bit). Reproduce: build zlib 1.4 in the
+# Alpine image of linux/s390x; crc32_vx.c stops at HWCAP_S390_VX.
+z_cflags=-O2
+[ "$PKG_ARCH" != s390x ] || z_cflags="$z_cflags -DHWCAP_S390_VX=HWCAP_S390_VXRS"
+CFLAGS=$z_cflags ./configure --static --prefix="$deps/zlib"
 make -j"$(nproc)"
 make install
 [ -f "$deps/zlib/lib/libz.a" ] || die "no static libz.a"
