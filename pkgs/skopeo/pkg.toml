@@ -1,0 +1,20 @@
+# The static skopeo of PodUtils: the tool of container images and
+# registries. scripts/pkg.py reads this file. Each pin is exact: the image
+# by its digest and the git source by its commit.
+name = "skopeo"
+version = "1.25.2"
+summary = "skopeo 1.25.2, the tool of container images and registries, fully static (Go, CGO_ENABLED=0, the OpenPGP of Go)"
+licence = "Apache-2.0"
+licence-note = "skopeo is Apache-2.0 (LICENSE of the source). The git archive of the commit holds vendor/ with the source of each Go module of the link (Apache-2.0, BSD, MIT, MPL-2.0 and ISC; vendor/*/LICENSE). The Go standard library is BSD-3-Clause. The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/containers/skopeo.git"
+ref = "v1.25.2"
+commit = "bd981d14098835b559d02e7ca46d2a9696490e12"
+note = "Upstream publishes no tarball and no Linux binary. The source asset skopeo-1.25.2.tar.xz is the git archive of the commit; it holds vendor/ (go mod vendor). The tag v1.25.2 is the tag object 6a844a8e84811c153017c1a629531870f5601983."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
