@@ -1,0 +1,83 @@
+# The static cryptsetup of PodUtils: cryptsetup, veritysetup and
+# integritysetup. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, each tarball by its
+# SHA-256 and, when upstream signs it, by its signature.
+name = "cryptsetup"
+version = "2.8.9"
+summary = "cryptsetup 2.8.9: cryptsetup (LUKS1, LUKS2, plain, TrueCrypt, BitLocker, FileVault2), veritysetup and integritysetup with OpenSSL, libdevmapper, libblkid and the kernel keyring, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "cryptsetup is GPL-2.0-or-later with an exception for the link with OpenSSL; libcryptsetup is LGPL-2.1-or-later; the internal Argon2 is CC0-1.0 OR Apache-2.0 (COPYING, COPYING.LGPL and lib/crypto_backend/argon2 of the source). libdevmapper of LVM2 and libblkid of util-linux are LGPL-2.1-or-later (libuuid is BSD-3-Clause), json-c and popt are MIT, OpenSSL is Apache-2.0. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://gitlab.com/cryptsetup/cryptsetup.git"
+ref = "v2.8.9"
+commit = "25d1fb4892b0390dba18a044342a8f4b18f03068"
+tarball = "https://www.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.9.tar.xz"
+tarball-sha256 = "8667085a4f59174928948b501b4a2a68f7f1cce1cfe46170b8f40fa6534742b3"
+signature = "https://www.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.9.tar.sign"
+signer = "2A2918243FDE46648D0686F9D9B0577BD93E98FC"
+note = "The source of soarpkgs 55c774a (binaries/cryptsetup/static.nixpkgs.stable.yaml) is gitlab.com/cryptsetup/cryptsetup; its release tarballs are on kernel.org. 2.8.9 is the latest release on 2026-12-03. The signer is Milan Broz, the maintainer of cryptsetup; the key comes from keyserver.ubuntu.com. The signature signs the uncompressed tar. The tag v2.8.9 is the tag object d6e9e8d17211b110955af41906f59326fbabf0ac."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+# OpenSSL: the crypto backend (hashes, ciphers, PBKDF2 and Argon2). The
+# pin of pkgs/openssl.
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+[[dep]]
+name = "util-linux"
+version = "2.42.4"
+tarball = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz"
+tarball-sha256 = "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec"
+signature = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.sign"
+signer = "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284"
+licence = "LGPL-2.1-or-later"
+note = "The pin of pkgs/util-linux. The signer is Karel Zak, the maintainer of util-linux; the signature signs the uncompressed tar. The build links libblkid (LGPL-2.1-or-later) and libuuid (BSD-3-Clause)."
+
+[[dep]]
+name = "lvm2"
+version = "2.03.44"
+tarball = "https://sourceware.org/pub/lvm2/LVM2.2.03.44.tgz"
+tarball-sha256 = "42f829927d2d459f5733fcdb38a5bf2455a8b84072193092450a9c69d6596eca"
+signature = "https://sourceware.org/pub/lvm2/LVM2.2.03.44.tgz.asc"
+signer = "D501A478440AE2FD130A1BE8B9112431E509039F"
+licence = "LGPL-2.1-only"
+note = "The latest release of LVM2 on 2026-12-03 (the tag v2_03_44 is the commit 78606201edbdb0d1a47d622dd4a58fd52aaae4a1). The signer is Marian Csontos, a maintainer of LVM2; the key is https://sourceware.org/pub/lvm2/mcsontos.pubkey.asc (keyserver.ubuntu.com has an expired copy). The build links libdevmapper only (LGPL-2.1-only, COPYING.LIB)."
+
+[[dep]]
+name = "json-c"
+version = "0.19"
+tarball = "https://s3.amazonaws.com/json-c_releases/releases/json-c-0.19.tar.gz"
+tarball-sha256 = "37ad0249902e301bd9052bf712e511fcc6acff4ecaad4b5900aad9ce564e26de"
+licence = "MIT"
+note = "The release tarball that the home page of json-c (github.com/json-c/json-c) names; the tag json-c-0.19-20260627 is the commit aa716cd8d663c976b99b0f30f102ee1d8ef63146. Upstream signs no tarball."
+
+[[dep]]
+name = "popt"
+version = "1.19"
+tarball = "https://ftp.osuosl.org/pub/rpm/popt/releases/popt-1.x/popt-1.19.tar.gz"
+tarball-sha256 = "c25a4838fc8e4c1c8aacb8bd620edb3084a3d63bf8987fdad3ca2758c63240f9"
+licence = "MIT"
+note = "The release tarball of popt (github.com/rpm-software-management/popt names it); the tag popt-1.19-release is the commit 916e61045d268f7e37ade5ec047eb77e8299e6ad. Upstream signs no tarball."
