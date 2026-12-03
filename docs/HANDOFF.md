@@ -9,8 +9,9 @@ and starts the run on the tag; that run signs `SHA256SUMS`
 (`SHA256SUMS.sigstore.json`), makes the release, and pushes
 `ghcr.io/podutils/static-pkgs:TAG` (`README.md`, "Make a release"). Each
 release also has the bare binaries `NAME-UNAME_M-Linux-SET` (`T-010`).
-Foreign hosts (i686, armv7, armv6, riscv64, ppc64le, s390x) build in an
-emulated container (`scripts/binfmt.sh`, `T-014`).
+Foreign hosts (i686, armv7, armv6, riscv64, ppc64le, s390x and
+loongarch64) build in an emulated container (`scripts/binfmt.sh`,
+`T-014`); loongarch64 takes the Alpine minirootfs (`scripts/rootfs.sh`).
 
 `catalog/tools.toml` is the state of each tool: published, a recipe that
 waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py

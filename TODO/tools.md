@@ -227,6 +227,14 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
 * 2026-12-03: the dry run 47039045354 of jq passes on the eight hosts,
   and the release `jq-1.8.2.1` publishes them. A local build of jq for
   riscv64 under qemu-user takes 409 s (39 s on amd64).
+* 2026-12-03, phase 2: loongarch64 needs no zig cc. Alpine publishes
+  `alpine-minirootfs-3.24.4-loongarch64.tar.gz`, signed by its release
+  key. `scripts/rootfs.sh` downloads it (SHA-256, signature of
+  `scripts/keys/0482D840...asc`) and imports it as the build image of the
+  host loongarch64 (`linux/loong64`); `scripts/build.sh` uses it, and
+  the recipes stay the same. A recipe with an old `config.guess` or
+  `config.sub` takes the files of automake (jq: vendor/oniguruma). A local
+  build of jq for loongarch64 takes 272 s and passes its check.
 
 ## Prove
 
