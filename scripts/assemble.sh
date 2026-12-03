@@ -66,6 +66,10 @@ for h in $hosts; do
             t=$(readlink -f "$f")
             case $t in "$bare/x"/*) ;; *) die "./bin/$(basename "$f") of $(basename "$a") leaves the archive" ;; esac
             [ -f "$t" ] || continue
+            # A name with a character other than A-Z a-z 0-9 . _ + - (the [
+            # of coreutils) gets no bare asset: gh release create reads each
+            # name as a glob pattern. The program stays in the archive.
+            case $(basename "$f") in *[!A-Za-z0-9._+-]*) continue ;; esac
             b=$(basename "$f")-$m-Linux-$set_name
             [ ! -e "$out/$b" ] || die "two archives give the bare asset $b"
             cp "$t" "$out/$b"
