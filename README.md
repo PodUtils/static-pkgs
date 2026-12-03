@@ -41,6 +41,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | byacc | recipe | [byacc](pkgs/byacc/README.md) | - | source | owner |
 | cargo-deny | recipe | [cargo-deny](pkgs/cargo-deny/README.md) | - | mirror | the Rust projects (survey T-015) |
 | cloud-hypervisor | recipe | [cloud-hypervisor](pkgs/cloud-hypervisor/README.md) | - | mirror | survey T-015 |
+| colorized logs | recipe | [colorized-logs](pkgs/colorized-logs/README.md) | - | source | owner |
 | coredns | recipe | [coredns](pkgs/coredns/README.md) | - | mirror | podcrates, podssh (survey T-015) |
 | coreutils | recipe | [coreutils](pkgs/coreutils/README.md) | - | source | owner |
 | cosign | recipe | [cosign](pkgs/cosign/README.md) | - | mirror | podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015) |
@@ -53,6 +54,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | doas | recipe | [doas](pkgs/doas/README.md) | - | source | owner |
 | dos2unix | recipe | [dos2unix](pkgs/dos2unix/README.md) | - | source | owner |
 | dropbear | recipe | [dropbear](pkgs/dropbear/README.md) | - | source | podssh (survey T-015), owner |
+| dwarfs | recipe | [dwarfs](pkgs/dwarfs/README.md) | - | mirror | owner |
 | e2fsprogs | recipe | [e2fsprogs](pkgs/e2fsprogs/README.md) | - | source | survey T-015, owner |
 | earlyoom | recipe | [earlyoom](pkgs/earlyoom/README.md) | - | source | survey T-015 |
 | execline | recipe | [execline](pkgs/execline/README.md) | - | source | owner |
@@ -79,6 +81,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | moreutils | recipe | [moreutils](pkgs/moreutils/README.md) | - | source | owner |
 | nano | recipe | [nano](pkgs/nano/README.md) | - | source | owner |
 | net-tools | recipe | [net-tools](pkgs/net-tools/README.md) | - | source | owner |
+| netcat | recipe | [netcat](pkgs/netcat/README.md) | - | source | owner |
 | nftables | recipe | [nftables](pkgs/nftables/README.md) | - | source | podnet, podinit (survey T-015) |
 | openssh | recipe | [openssh](pkgs/openssh/README.md) | - | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
 | openssl | recipe | [openssl](pkgs/openssl/README.md) | - | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
@@ -100,6 +103,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | sqlite | recipe | [sqlite](pkgs/sqlite/README.md) | - | source | owner |
 | squashfs-tools | recipe | [squashfs-tools](pkgs/squashfs-tools/README.md) | - | source | survey T-015, owner |
 | squashfs-tools-ng | recipe | [squashfs-tools-ng](pkgs/squashfs-tools-ng/README.md) | - | source | owner |
+| sshpass | recipe | [sshpass](pkgs/sshpass/README.md) | - | source | owner |
 | strace | recipe | [strace](pkgs/strace/README.md) | - | source | owner |
 | sudo | recipe | [sudo](pkgs/sudo/README.md) | - | source | owner |
 | swtpm | recipe | [swtpm](pkgs/swtpm/README.md) | - | source | podcrates, podssh (survey T-015) |
@@ -113,6 +117,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | vnstat | recipe | [vnstat](pkgs/vnstat/README.md) | - | source | owner |
 | websocat | recipe | [websocat](pkgs/websocat/README.md) | - | mirror | survey T-015 |
 | wget | recipe | [wget](pkgs/wget/README.md) | - | source | owner |
+| which | recipe | [which](pkgs/which/README.md) | - | source | owner |
 | wireguard-tools | recipe | [wireguard-tools](pkgs/wireguard-tools/README.md) | - | source | podnet, podinit (survey T-015), owner |
 | xclip | recipe | [xclip](pkgs/xclip/README.md) | - | source | owner |
 | xdotool | recipe | [xdotool](pkgs/xdotool/README.md) | - | source | owner |
@@ -121,17 +126,12 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zstd | recipe | [zstd](pkgs/zstd/README.md) | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | cargo-zigbuild | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | chroot | wanted | - | - | source | owner |
-| colorized logs | wanted | - | - | source | owner |
 | cryptsetup | wanted | - | - | source | owner |
 | docker static bundle | wanted | - | - | mirror | podrunner (survey T-015) |
-| dwarfs | wanted | - | - | mirror | owner |
 | firecracker | wanted | - | - | mirror | survey T-015 |
 | mtools | wanted | - | - | source | survey T-015 |
-| netcat | wanted | - | - | source | owner |
 | python3 | wanted | - | - | source | survey T-015 |
-| sshpass | wanted | - | - | source | owner |
 | virtiofsd | wanted | - | - | source | survey T-015 |
-| which | wanted | - | - | source | owner |
 | xorriso | wanted | - | - | source | survey T-015 |
 | zig | wanted | - | - | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 <!-- catalog:end -->

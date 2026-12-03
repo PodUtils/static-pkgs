@@ -420,7 +420,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "dwarfs"
-state = "wanted"
+state = "recipe"
+package = "dwarfs"
 strategy = "mirror"
 upstream = "https://github.com/mhx/dwarfs"
 asked-by = "owner"
@@ -554,7 +555,8 @@ asked-by = "survey T-015, owner"
 
 [[tool]]
 name = "netcat"
-state = "wanted"
+state = "recipe"
+package = "netcat"
 strategy = "source"
 upstream = "https://github.com/libressl/portable"
 asked-by = "owner"
@@ -640,7 +642,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "sshpass"
-state = "wanted"
+state = "recipe"
+package = "sshpass"
 strategy = "source"
 upstream = "https://git.code.sf.net/p/sshpass/code-git"
 asked-by = "owner"
@@ -696,7 +699,8 @@ notes = "tailscale/tailcat: netcat over the data plane of Tailscale."
 
 [[tool]]
 name = "colorized logs"
-state = "wanted"
+state = "recipe"
+package = "colorized-logs"
 strategy = "source"
 upstream = "https://github.com/kilobyte/colorized-logs"
 asked-by = "owner"
@@ -727,7 +731,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "which"
-state = "wanted"
+state = "recipe"
+package = "which"
 strategy = "source"
 upstream = "https://www.gnu.org/software/which/"
 asked-by = "owner"
