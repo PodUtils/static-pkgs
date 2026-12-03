@@ -13,9 +13,9 @@ hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390
 repo = "https://git.savannah.gnu.org/git/coreutils.git"
 ref = "v9.12"
 commit = "c0f8514d989184921d9b12a4d103a7b23abc5af8"
-tarball = "https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz"
 tarball-sha256 = "a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210"
-signature = "https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz.sig"
 signer = "6C37DC12121A5006BC1DB804DF6FD971306037D9"
 note = "The signer is Padraig Brady, the maintainer of coreutils; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v9.12 is the tag object d71f03761e55d88272bbc3c04261b517a630210e."
 
@@ -47,9 +47,9 @@ note = "The signer is Andreas Gruenbacher, the maintainer of attr and acl; the k
 [[dep]]
 name = "gmp"
 version = "6.3.0"
-tarball = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz"
 tarball-sha256 = "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"
-signature = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz.sig"
 signer = "343C2FF0FBEE5EC2EDBEF399F3599FF828C67298"
 licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
 note = "The signer is Niels Moeller, a maintainer of GMP; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."

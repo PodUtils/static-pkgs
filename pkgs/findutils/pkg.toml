@@ -13,9 +13,9 @@ hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390
 repo = "https://git.savannah.gnu.org/git/findutils.git"
 ref = "v4.11.0"
 commit = "66fc81d477f9e0e3dadeb80800c967d901f43ca7"
-tarball = "https://ftp.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz"
 tarball-sha256 = "bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd"
-signature = "https://ftp.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz.sig"
 signer = "0CF4E8D871593224842832B888DD9E08C5DDACB9"
 note = "The signer is James Youngman, the maintainer of findutils; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v4.11.0 is the tag object 15b6a82045cc12f8963b19dd2ae0fe5775702673."
 

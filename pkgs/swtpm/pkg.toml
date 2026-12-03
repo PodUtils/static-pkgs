@@ -81,9 +81,9 @@ note = "GNOME signs no tarball; the SHA-256 is the one of json-glib-1.10.8.sha25
 [[dep]]
 name = "libtasn1"
 version = "4.21.0"
-tarball = "https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz"
+tarball = "https://ftpmirror.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz"
 tarball-sha256 = "1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87"
-signature = "https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz.sig"
 signer = "A3CC9C870B9D310ABAD4CF2F51722B08FE4745A2"
 licence = "LGPL-2.1-or-later"
 note = "The signer is Simon Josefsson, the maintainer of libtasn1; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links the library only (LGPL-2.1-or-later)."
@@ -101,9 +101,9 @@ note = "The signer is Stefan Berger, the author of libtpms and swtpm; the key co
 [[dep]]
 name = "gmp"
 version = "6.3.0"
-tarball = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz"
 tarball-sha256 = "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"
-signature = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz.sig"
 signer = "343C2FF0FBEE5EC2EDBEF399F3599FF828C67298"
 licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
 note = "The signer is Niels Moeller, a maintainer of GMP; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."

@@ -10,9 +10,9 @@ licence-note = "GNU mtools is GPL-3.0-or-later (COPYING of the source). The bina
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
-tarball = "https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz"
+tarball = "https://ftpmirror.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz"
 tarball-sha256 = "7f078accae7551c6b3a316ccd8296357329f7bbbc09583dcd1a2bbaeb081a7a4"
-signature = "https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz.sig"
 signer = "51A23D9D7C4DF41AA48FA893E99CF5537790B839"
 note = "The source of soarpkgs 55c774a (binaries/mtools/static.nixpkgs.stable.yaml) is the release of GNU mtools (nixpkgs takes ftp.gnu.org). 4.0.50 is the latest release on 2026-12-03. Upstream has no public git tag: a source with no tag (the owner, 2026-12-03), pinned by its SHA-256 and the version. The signer is Alain Knaff, the maintainer; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
 

@@ -13,9 +13,9 @@ hosts = ["amd64", "arm64"]
 repo = "https://sourceware.org/git/binutils-gdb.git"
 ref = "binutils-2_47"
 commit = "6ce87bbc521cf46eaee9a1f7ef61cee2cdfb3e32"
-tarball = "https://ftp.gnu.org/gnu/binutils/binutils-2.47.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/binutils/binutils-2.47.tar.xz"
 tarball-sha256 = "154ab23b60070e8f27013c22977f1129425d67d1e8acd6e13010e617811e4cff"
-signature = "https://ftp.gnu.org/gnu/binutils/binutils-2.47.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/binutils/binutils-2.47.tar.xz.sig"
 signer = "3A24BC1E8FB409FA9F14371813FCEF89DD9E3C4F"
 note = "The signer is Nick Clifton, the chief maintainer of GNU Binutils; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag binutils-2_47 is the tag object 3fa8a79c148c5b0e3bf1ec766ab8a07d56a79167."
 

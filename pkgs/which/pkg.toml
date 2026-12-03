@@ -9,9 +9,9 @@ licence-note = "GNU which is GPL-3.0-or-later (COPYING and which.c of the source
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
-tarball = "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz"
+tarball = "https://ftpmirror.gnu.org/gnu/which/which-2.26.tar.gz"
 tarball-sha256 = "758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2"
-signature = "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/which/which-2.26.tar.gz.sig"
 signer = "8020B2666305EE2FD53E6827C155A4EEE4E527A2"
 note = "The source of soarpkgs 55c774a (binaries/which/static.nixpkgs.stable.yaml) is the release tarball of GNU (www.gnu.org/software/which). 2.26 is the latest release on 2026-12-03. A source with no tag (the owner, 2026-12-03): the tarball is pinned by its SHA-256 and the version. The signer is Carlo Wood, the maintainer; the same key signs which 2.23. The key is from gnu-keyring.gpg of ftp.gnu.org."
 

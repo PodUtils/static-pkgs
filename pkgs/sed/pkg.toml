@@ -13,9 +13,9 @@ hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390
 repo = "https://git.savannah.gnu.org/git/sed.git"
 ref = "v4.10"
 commit = "89b7a2224d4faa9d8baf76094b1232ad1477ef3e"
-tarball = "https://ftp.gnu.org/gnu/sed/sed-4.10.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/sed/sed-4.10.tar.xz"
 tarball-sha256 = "b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7"
-signature = "https://ftp.gnu.org/gnu/sed/sed-4.10.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/sed/sed-4.10.tar.xz.sig"
 signer = "155D3FC500C834486D1EEA677FD9FCCB000BEEEE"
 note = "The signer is Jim Meyering, a maintainer of sed; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v4.10 is the tag object f3fdfe80154191f4ed936003c12b515e506423af."
 

@@ -12,9 +12,9 @@ hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390
 repo = "https://git.savannah.gnu.org/git/tar.git"
 ref = "v1.35"
 commit = "e545d446dfe6564265cdf4186641ee76f4acc7fa"
-tarball = "https://ftp.gnu.org/gnu/tar/tar-1.35.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/tar/tar-1.35.tar.xz"
 tarball-sha256 = "4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16"
-signature = "https://ftp.gnu.org/gnu/tar/tar-1.35.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/tar/tar-1.35.tar.xz.sig"
 signer = "325F650C4C2B6AD58807327A3602B07F55D0C732"
 note = "The signer is Sergey Poznyakoff, the maintainer of GNU tar; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v1.35 is the tag object 83a2ec14c09099e7253f65e681574769b3d820ed."
 

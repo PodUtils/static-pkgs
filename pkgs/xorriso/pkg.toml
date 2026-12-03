@@ -10,9 +10,9 @@ licence-note = "GNU xorriso is GPL-3.0-or-later; it holds libburn, libisofs and 
 hosts = ["amd64", "arm64"]
 
 [source]
-tarball = "https://ftp.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz"
+tarball = "https://ftpmirror.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz"
 tarball-sha256 = "b1455ecafbf0692ddafe1d71002a96f2ce2d77f4deae602678261ce033f97bc8"
-signature = "https://ftp.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz.sig"
 signer = "44BC9FD0D688EB007C4DD029E9CBDFC0ABC0A854"
 note = "GNU xorriso (www.gnu.org/software/xorriso): the release tarball holds libburn, libisofs, libisoburn and libjte. 1.5.8.pl02 is the latest release on 2026-12-03 (the second patch level of 1.5.8): the version of the package is 1.5.8, and xorriso -version reports 1.5.8.pl02. A source with no tag (the owner, 2026-12-03): the GNU tarball has no git tag, it is pinned by its SHA-256 and the version. The signer is Thomas Schmitt, the maintainer (a DSA key); the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
 
@@ -54,9 +54,9 @@ note = "The pin of pkgs/libarchive. The signer is Mark Wielaard, the maintainer 
 [[dep]]
 name = "ncurses"
 version = "6.6"
-tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball = "https://ftpmirror.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
 tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
-signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
 signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
 licence = "X11-distribute-modifications-variant"
 note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux). readline takes the terminfo library."
@@ -64,9 +64,9 @@ note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pk
 [[dep]]
 name = "readline"
 version = "8.3"
-tarball = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz"
+tarball = "https://ftpmirror.gnu.org/gnu/readline/readline-8.3.tar.gz"
 tarball-sha256 = "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc"
-signature = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/readline/readline-8.3.tar.gz.sig"
 signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
 licence = "GPL-3.0-or-later"
 note = "The pin of pkgs/gawk. The signer is Chet Ramey, the maintainer of readline; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The dialog mode of xorriso uses it."

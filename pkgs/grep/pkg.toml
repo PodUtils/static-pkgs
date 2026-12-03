@@ -13,9 +13,9 @@ hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390
 repo = "https://git.savannah.gnu.org/git/grep.git"
 ref = "v3.12"
 commit = "3f8c09ec197a2ced82855f9ecd2cbc83874379ab"
-tarball = "https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/grep/grep-3.12.tar.xz"
 tarball-sha256 = "2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9"
-signature = "https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/grep/grep-3.12.tar.xz.sig"
 signer = "155D3FC500C834486D1EEA677FD9FCCB000BEEEE"
 note = "The signer is Jim Meyering, the maintainer of grep; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v3.12 is the tag object 847dcfb763d3fc305275e0d25ed99e92dd1e4094."
 

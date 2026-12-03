@@ -13,9 +13,9 @@ hosts = ["amd64", "arm64"]
 repo = "https://git.savannah.gnu.org/git/gettext.git"
 ref = "v1.0"
 commit = "53bcae93fbd26e0e816f0e8e6dd3524ebdc67618"
-tarball = "https://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.xz"
+tarball = "https://ftpmirror.gnu.org/gnu/gettext/gettext-1.0.tar.xz"
 tarball-sha256 = "71132a3fb71e68245b8f2ac4e9e97137d3e5c02f415636eb508ae607bc01add7"
-signature = "https://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.xz.sig"
+signature = "https://ftpmirror.gnu.org/gnu/gettext/gettext-1.0.tar.xz.sig"
 signer = "E0FFBD975397F77A32AB76ECB6301D9E1BBEAC08"
 note = "The signer is Bruno Haible, the maintainer of GNU gettext; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg (the key of pkgs/curl). The tag v1.0 is the tag object 6333e8cce785da1daad2227f0fc8ac18faa9f3a0."
 
