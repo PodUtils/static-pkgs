@@ -1,0 +1,30 @@
+nc of LibreSSL 4.4.1 (OpenBSD netcat) has no option that reports the
+version. With the one argument --version, nc prints "nc (OpenBSD netcat)
+LibreSSL 4.4.1" (LIBRESSL_VERSION_TEXT of openssl/opensslv.h) and exits
+0. The rule of static-pkgs asks each binary to report its version.
+Reproduce: run "nc --version"; nc 4.4.1 gives "nc: unknown option -- -"
+and its usage, and exits 1. Run "nc -h"; nc 4.4.1 shows its usage with
+no version.
+
+--- a/apps/nc/netcat.c
++++ b/apps/nc/netcat.c
+@@ -55,6 +55,7 @@
+ #include <string.h>
+ #include <time.h>
+ #include <tls.h>
++#include <openssl/opensslv.h>
+ #include <unistd.h>
+ 
+ #include "atomicio.h"
+@@ -177,6 +178,11 @@
+ 
+ 	signal(SIGPIPE, SIG_IGN);
+ 
++	if (argc == 2 && strcmp(argv[1], "--version") == 0) {
++		printf("nc (OpenBSD netcat) %s\n", LIBRESSL_VERSION_TEXT);
++		return 0;
++	}
++
+ 	while ((ch = getopt(argc, argv,
+ 	    "46C:cDde:FH:hI:i:K:klM:m:NnO:o:P:p:R:rSs:T:tUuV:vW:w:X:x:Z:z"))
+ 	    != -1) {

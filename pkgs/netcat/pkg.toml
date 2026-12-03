@@ -1,0 +1,38 @@
+# The static netcat of PodUtils: nc of LibreSSL (OpenBSD netcat) with TLS.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the git source by its commit, the tarball by its SHA-256 and
+# its signature.
+name = "netcat"
+version = "4.4.1"
+summary = "nc of LibreSSL 4.4.1 (OpenBSD netcat), with TLS by libtls of the same build, fully static with musl"
+licence = "BSD-3-Clause AND ISC AND OpenSSL"
+licence-note = "nc (apps/nc of LibreSSL) is BSD-3-Clause; libtls is ISC; libssl and libcrypto of LibreSSL are under the OpenSSL and SSLeay licences and ISC (COPYING of the source). The binary also links musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source tarball of upstream, its signature and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/netcat-4.4.1-version.patch"]
+
+[source]
+repo = "https://github.com/libressl/portable.git"
+ref = "v4.4.1"
+commit = "c4a8f5f86d15b08eb2f5dfb2aa44e90a0c1f6a3d"
+tarball = "https://cdn.openbsd.org/pub/OpenBSD/LibreSSL/libressl-4.4.1.tar.gz"
+tarball-sha256 = "290cdf1b53c086255dc302f118b98602a444e9ae6d11e9bfdd8c9b1b60aa3a22"
+signature = "https://cdn.openbsd.org/pub/OpenBSD/LibreSSL/libressl-4.4.1.tar.gz.asc"
+signer = "A1EB079B8D3EB92B4EBD3139663AF51BD5E4D8D5"
+note = "The source of soarpkgs 55c774a (binaries/netcat/static.nixpkgs.libressl.yaml, pkgsStatic.netcat of nixpkgs) is LibreSSL portable. 4.4.1 is the latest stable release on 2026-12-03 (www.libressl.org). The tag v4.4.1 of libressl/portable is a lightweight tag. The release tarball adds the sources of OpenBSD to the commit; ChangeLog of the tarball differs from the commit (the build.sh gives TREE_DIFF_OK). The signer is Brent Cook, the release manager of LibreSSL portable (the subkey 6F67522EC596C025B24549911FFAA0B24B708F96 signs). The tarball and its signature are from cdn.openbsd.org, the CDN of the OpenBSD mirrors (the same bytes as ftp.openbsd.org). The key is libressl.asc of ftp.openbsd.org/pub/OpenBSD/LibreSSL; keyserver.ubuntu.com gives the same primary key and subkeys with an earlier expiry."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
