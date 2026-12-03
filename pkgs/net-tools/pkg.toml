@@ -1,0 +1,36 @@
+# The static net-tools of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "net-tools"
+version = "2.10"
+summary = "net-tools 2.10 (ifconfig, netstat, route, arp, hostname, ...), fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "net-tools is GPL-2.0-or-later (COPYING of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/net-tools-2.10-nameif-version.patch"]
+
+[source]
+repo = "https://git.code.sf.net/p/net-tools/code"
+ref = "v2.10"
+commit = "80d7b95067f1f22fece9537dea6dff53081f4886"
+tarball = "https://downloads.sourceforge.net/project/net-tools/net-tools-2.10.tar.xz"
+tarball-sha256 = "b262435a5241e89bfa51c3cabd5133753952f7a7b7b93f32e08cb9d96f580d69"
+note = "Upstream signs no tarball of 2.10. The tag v2.10 is a lightweight tag (github.com/ecki/net-tools has the same commit)."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"

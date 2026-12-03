@@ -1,0 +1,34 @@
+net-tools 2.10: nameif is the one program of net-tools with no -V option.
+Add -V: nameif prints "net-tools VERSION" (version.h) and exits as the
+-V of the other programs. The rule of static-pkgs asks each binary to
+report its version. Reproduce: run "nameif -V"; nameif gives its usage
+text.
+
+--- a/nameif.c
++++ b/nameif.c
+@@ -24,6 +24,7 @@
+ #include "intl.h"
+ #include "net-support.h"
+ #include "util.h"
++#include "version.h"
+ 
+ /* Current limitation of Linux network device ioctl(2) interface */
+ #define MAC_ADDRESS_MAX_LENGTH (sizeof(((struct ifreq *)0)->ifr_hwaddr.sa_data))
+@@ -211,13 +212,16 @@
+ 	int ret = 0;
+ 
+ 	for (;;) {
+-		int c = getopt_long(ac,av,"c:sh",lopt,NULL);
++		int c = getopt_long(ac,av,"c:shV",lopt,NULL);
+ 		if (c == -1) break;
+ 		switch (c) {
+ 		default:
+ 			usage(E_OPTERR);
+ 		case 'h':
+ 			usage(E_USAGE);
++		case 'V':
++			printf("%s\n", RELEASE);
++			exit(E_VERSION);
+ 		case 'c':
+ 			fname = optarg;
+ 			break;
