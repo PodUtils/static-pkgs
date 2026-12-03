@@ -109,6 +109,13 @@ dispatch:
 
 ## A release
 
+The job `tag` pushes the tag with `github.token`, which has no
+permission `workflows`. GitHub refuses the tag when `.github/workflows/`
+of its commit is not the same as on `main`. So do not change a workflow
+while a run with `dry_run: false` waits in the queue. When the job `tag`
+fails with "refusing to allow a GitHub App to create or update workflow",
+dispatch the release again from the current `main`.
+
 1. Verify `python3 -I scripts/pkg.py check`, `sh -n`, `shellcheck -s sh`,
    `python3 -I -m py_compile scripts/pkg.py`, and workflow checks on `main`.
 2. Run `.github/workflows/release.yml` with `dry_run: true` for the target

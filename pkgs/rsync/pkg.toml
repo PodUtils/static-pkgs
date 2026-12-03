@@ -17,7 +17,7 @@ tarball = "https://download.samba.org/pub/rsync/src/rsync-3.5.2.tar.gz"
 tarball-sha256 = "a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8"
 signature = "https://download.samba.org/pub/rsync/src/rsync-3.5.2.tar.gz.asc"
 signer = "C0E1054505704F757D925AB26A64E8AA2EFBCF5D"
-note = "The signer is the key that signs the release 3.5.2 (a subkey signs; the key comes from keys.openpgp.org). The lead checks it against the release announcement of rsync. The tag v3.5.2 is the tag object 8f7c8bb71f5276115a60afce578a235fbec519ab."
+note = "The signer is the key that signs the release 3.5.2 (a subkey signs; the key comes from keys.openpgp.org). https://rsync.samba.org/download.html names this fingerprint, of Zen Dodd, for the releases from 3.5.1. The tag v3.5.2 is the tag object 8f7c8bb71f5276115a60afce578a235fbec519ab."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"

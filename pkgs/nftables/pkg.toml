@@ -17,7 +17,7 @@ tarball = "https://www.netfilter.org/projects/nftables/files/nftables-1.1.7.tar.
 tarball-sha256 = "a6fbf060d8d4fff001517a2b94f356bb4366bfbf0ba366366f9d27cc38caa58f"
 signature = "https://www.netfilter.org/projects/nftables/files/nftables-1.1.7.tar.xz.sig"
 signer = "8C5F7146A1757A65E2422A94D70D1A666ACF2B21"
-note = "The signer is the Netfilter Core Team key of the current releases; the key comes from keyserver.ubuntu.com (coreteam-gpg-key.txt of netfilter.org still shows the older key). The tag v1.1.7 is the tag object 4af22fb3bef5f1672878fd7ee373947c36d33dbd."
+note = "The signer is the Netfilter Core Team key of the current releases; the key comes from keyserver.ubuntu.com, and https://www.netfilter.org/projects/nftables/downloads.html links it (coreteam-gpg-key-0xD70D1A666ACF2B21.txt, the same fingerprint) for nftables 1.1.7. The tag v1.1.7 is the tag object 4af22fb3bef5f1672878fd7ee373947c36d33dbd."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
