@@ -1,0 +1,72 @@
+# The static xdotool of PodUtils: fake input of the keyboard and the
+# mouse, and the control of the windows of X11, from the command line.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the git source by its commit, each tarball by its SHA-256 and
+# its signature.
+name = "xdotool"
+version = "4.20260303.1"
+summary = "xdotool 4.20260303.1 with a static X11 stack (libX11, libxcb, libXtst, libXinerama, libxkbcommon), fully static with musl"
+licence = "BSD-3-Clause"
+licence-note = "xdotool is BSD-3-Clause (COPYRIGHT of the source). The libraries of X.Org (libX11, libxcb, libXau, libXdmcp, libXext, libXi, libXfixes, libXtst, libXinerama) are MIT or X11; libxkbcommon is MIT. The source of xdotool and of each [[dep]] is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/jordansissel/xdotool.git"
+ref = "v4.20260303.1"
+commit = "d37c16111dbe38ea29194f20ac9de03cff8dfc1c"
+note = "The tag v4.20260303.1 is a light tag (no signature), and the release of upstream has no source tarball: the source asset is the git archive of the commit."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libxau"
+version = "1.0.12"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXau-1.0.12.tar.xz"
+tarball-sha256 = "74d0e4dfa3d39ad8939e99bda37f5967aba528211076828464d2777d477fc0fb"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXau-1.0.12.tar.xz.sig"
+signer = "4A193C06D35E7C670FA4EF0BA2FB9E081F2D130E"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2007; the subkey 2F7DBCAD5B30E668BBD516C1CFDF148828C642A7 signs), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXau)."
+
+[[dep]]
+name = "libxdmcp"
+version = "1.1.5"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXdmcp-1.1.5.tar.xz"
+tarball-sha256 = "d8a5222828c3adab70adf69a5583f1d32eb5ece04304f7f8392b6a353aa2228c"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXdmcp-1.1.5.tar.xz.sig"
+signer = "4A193C06D35E7C670FA4EF0BA2FB9E081F2D130E"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2007; the subkey 2F7DBCAD5B30E668BBD516C1CFDF148828C642A7 signs), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXdmcp)."
+
+[[dep]]
+name = "libxfixes"
+version = "6.0.2"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXfixes-6.0.2.tar.xz"
+tarball-sha256 = "39f115d72d9c5f8111e4684164d3d68cc1fd21f9b27ff2401b08fddfc0f409ba"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXfixes-6.0.2.tar.xz.sig"
+signer = "3AB285232C46AE43D8E192F4DAB0F78EA6E7E2D2"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2024), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXfixes)."
+
+[[dep]]
+name = "libxinerama"
+version = "1.1.6"
+tarball = "https://xorg.freedesktop.org/releases/individual/lib/libXinerama-1.1.6.tar.xz"
+tarball-sha256 = "d00fc1599c303dc5cbc122b8068bdc7405d6fcb19060f4597fc51bd3a8be51d7"
+signature = "https://xorg.freedesktop.org/releases/individual/lib/libXinerama-1.1.6.tar.xz.sig"
+signer = "3AB285232C46AE43D8E192F4DAB0F78EA6E7E2D2"
+licence = "MIT"
+note = "The signer is Alan Coopersmith (his key of 2024), a maintainer of X.Org; the key comes from keyserver.ubuntu.com. The build links the static library (libXinerama)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
