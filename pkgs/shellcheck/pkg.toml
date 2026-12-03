@@ -1,0 +1,46 @@
+# ShellCheck: the static analysis tool for shell scripts. A mirror (the
+# owner, 2026-12-03): upstream publishes static binaries for Linux;
+# scripts/mirror.sh pins and checks them.
+name = "shellcheck"
+version = "0.12.0"
+summary = "ShellCheck, the static analysis tool for shell scripts: the static binary of upstream"
+licence = "GPL-3.0-or-later"
+licence-note = "ShellCheck is GPL-3.0-or-later (LICENSE and the headers of the source). The binary of upstream is built with GHC: the Haskell packages of Hackage in it are BSD, MIT or ISC, the runtime of GHC is BSD-3-Clause, and it links GMP (LGPL-3.0-or-later OR GPL-2.0-or-later) of Alpine. The owner accepts the licences of the binaries of upstream (2026-12-03). The source tarball of upstream is an asset."
+hosts = ["amd64", "arm64", "armv6", "riscv64"]
+
+[source]
+repo = "https://github.com/koalaman/shellcheck.git"
+ref = "v0.12.0"
+commit = "5e068a5700cfc7e21db525029ec393626d36fbd4"
+tarball = "https://hackage.haskell.org/package/ShellCheck-0.12.0/ShellCheck-0.12.0.tar.gz"
+tarball-sha256 = "a82490087c5ab6b9992ad2db05c0966c92a7522e9f3493ff2e416904e44e30e9"
+note = "The tarball of Hackage is the source release of upstream (cabal sdist). The tag v0.12.0 is the tag object 55a87367cc511febf4eb73f84187e8a78c6765b9. Upstream signs no file; the SHA-256 of each asset below is the digest of the asset of the GitHub release."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[mirror]
+binaries = ["shellcheck"]
+version-args = ["--version"]
+
+[[mirror.asset]]
+host = "amd64"
+url = "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz"
+sha256 = "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754"
+
+[[mirror.asset]]
+host = "arm64"
+url = "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.aarch64.tar.xz"
+sha256 = "ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491"
+
+[[mirror.asset]]
+host = "armv6"
+url = "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.armv6hf.tar.xz"
+sha256 = "ebefe1e1ec65f38e6679d8158e3f67bb5554415e8b2ff1e8252e5265bd7b2bef"
+
+[[mirror.asset]]
+host = "riscv64"
+url = "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.riscv64.tar.xz"
+sha256 = "c914d84906c0e0d6036827e4d53737b2b828ff443c910b2b8e1ac4e2048c1742"
