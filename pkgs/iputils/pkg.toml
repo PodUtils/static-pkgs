@@ -1,0 +1,45 @@
+# The static iputils of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "iputils"
+version = "20250605"
+summary = "iputils 20250605 (ping, arping, tracepath, clockdiff) with libcap, fully static with musl"
+licence = "GPL-2.0-or-later AND BSD-3-Clause"
+licence-note = "iputils is GPL-2.0-or-later (ping, tracepath, clockdiff, arping) and BSD-3-Clause (parts of ping); LICENSE and Documentation/ of the source. libcap is BSD-3-Clause OR GPL-2.0-only. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/iputils/iputils.git"
+ref = "20250605"
+commit = "6e1cb146547eb6fbb127ffc8397a9241be0d33c2"
+tarball = "https://github.com/iputils/iputils/releases/download/20250605/iputils-20250605.tar.xz"
+tarball-sha256 = "6f213700dbf96b5cc4499ca70cb15ecd69c09f405b06785bb4a1a10b572b6276"
+signature = "https://github.com/iputils/iputils/releases/download/20250605/iputils-20250605.tar.xz.asc"
+signer = "2016FEA4858B1C36B32E833AC0DEC2EE72F33A5F"
+note = "The signer is Petr Vorel, a maintainer of iputils; the key comes from keys.openpgp.org. The tag 20250605 is the tag object 4b9da8dbf980bac86e2b831668a3aeba9aefdd68."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libcap"
+version = "2.78"
+tarball = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz"
+tarball-sha256 = "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11"
+signature = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.sign"
+signer = "38A644698C69787344E954CE29EE848AE2CCF3F4"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The signer is Andrew G. Morgan, the maintainer of libcap; the key comes from keyserver.ubuntu.com. The signature signs the uncompressed tar. The build links libcap only."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
