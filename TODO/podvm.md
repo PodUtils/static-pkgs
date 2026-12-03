@@ -317,7 +317,7 @@ for a new ask of podvm.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -357,3 +357,18 @@ python3 -I scripts/pkg.py check
 shellcheck -s sh pkgs/qemu-pcid/build.sh pkgs/qemu-pcid/check.sh
 gh workflow run release.yml -R PodUtils/static-pkgs --ref main -f package=qemu-pcid -f release=11.1.3 -f dry_run=true
 ```
+
+## Done
+
+2026-12-03, commit `5c0c472`. The dry run 47016492217 of `release.yml`
+(`qemu-pcid` `11.1.3`) passes on both hosts: `qemu-system-x86_64` and
+`qemu-img` are static and report 11.1.3; QMP gives `pcid` true for the
+CPU model `max` under TCG, and false for the control of `qemu-11.1.3.1`;
+the four boots with `-smp 4` run until the time limit; `linked.txt` has
+0 faults. The artifact `assets` (id `15678205750`, until 2026-12-17) is
+the test build. COORD-006 (`#7`) answers COORD-281, and says that
+COORD-288 is read: no cross-LKL patch, no TCG plugins in a static build.
+
+* The first dry run 47015341306 failed: `x86_64-softmmu` also fetches
+  the subproject dtc (its source asset was missing), and an arm64 host
+  has no KVM for an x86_64 guest. Commit `5c0c472` fixes both.
