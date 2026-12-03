@@ -117,6 +117,15 @@ make defconfig > /dev/null
 setopt STATIC y
 setopt TC n
 setopt FEATURE_TC_INGRESS n
+# On i686, the SHA-NI code of hash_sha1_hwaccel_x86-32.S and
+# hash_sha256_hwaccel_x86-32.S has relocations in .text, and the PIE link
+# of Alpine stops ("read-only segment has dynamic relocations"). The
+# build of i686 uses the C code of SHA-1 and SHA-256.
+# Reproduce: build busybox 1.38.0 in the Alpine image of linux/386.
+if [ "$PKG_ARCH" = i686 ]; then
+    setopt SHA1_HWACCEL n
+    setopt SHA256_HWACCEL n
+fi
 yes '' | make oldconfig > /dev/null
 grep -qx 'CONFIG_STATIC=y' .config || die "make oldconfig removed CONFIG_STATIC"
 grep -qx '# CONFIG_TC is not set' .config || die "make oldconfig set CONFIG_TC"

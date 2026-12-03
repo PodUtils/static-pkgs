@@ -45,7 +45,9 @@ The archive holds no links of the applets. Run an applet as
    `.gitignore` files.
 4. It runs `make defconfig`, sets `CONFIG_STATIC=y`, and removes `tc`:
    `tc` does not compile with the headers of Linux 6.8 and later (the CBQ
-   scheduler is gone). It runs `make`. `SOURCE_DATE_EPOCH` (the time of
+   scheduler is gone). On i686 it sets `SHA1_HWACCEL` and
+   `SHA256_HWACCEL` off: the SHA-NI assembly of x86-32 has relocations in
+   `.text`, which the PIE link refuses. It runs `make`. `SOURCE_DATE_EPOCH` (the time of
    the commit) gives the date in the banner.
 5. It strips `busybox`, checks that it is static, that it reports
    `BusyBox v1.38.0` and that its shell runs, and writes the archive and
