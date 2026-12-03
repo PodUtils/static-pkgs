@@ -1,0 +1,237 @@
+The static tools that the owner and the sibling projects ask for after
+issue #1: the bare binary assets, the catalog, the sources of a package,
+the build cache, the other architectures, and the list of the owner.
+
+# T-010: Publish each binary as a bare asset BIN-ARCH-Linux-SET
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** S
+**Status:** open
+
+## Problem
+
+The owner (2026-12-03, "Bare binaries") asks for each binary of a release as a bare asset `BIN-ARCH-Linux-SET` (for example `tmux-aarch64-Linux-full`), so that a consumer downloads it with no tar or zip.
+
+## Premise
+
+* Read: `scripts/assemble.sh`, `README.md` ("Releases").
+* `ARCH` is `uname -m`: `x86_64` for the host amd64, `aarch64` for arm64.
+
+## Approach
+
+1. Add the key `set` to `pkg.toml` (default `full`).
+2. In `scripts/assemble.sh`, copy each `./bin/NAME` of each archive to `NAME-ARCH-Linux-SET`, before `SHA256SUMS`.
+3. Check that each bare asset has the bytes of its archive member.
+4. Document the assets in `README.md`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-011: A catalog of the tools: published, missing, source and links, checked for drift
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** M
+**Status:** open
+
+## Problem
+
+The owner (2026-12-03, "Catalog") asks for a programmable metadata file that tracks each tool: published, missing, its source, its download links. A check keeps it free of drift.
+
+## Premise
+
+* Read: `pkgs/*/pkg.toml`, the releases of the repository, the tool list of `docs/decisions.md`.
+
+## Approach
+
+1. `catalog/tools.toml`: each wanted tool, its package, its strategy (`mirror`, `recipe`, `nix`, `ppkg`), its upstream and its state.
+2. `scripts/catalog.py check`: each package of `pkgs/` is in the catalog; each tool with a package has one; `render` writes the table of `README.md`; `releases` reads the published releases (in a workflow).
+3. Run `catalog.py check` in `lint.yml`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-012: Mirror an official static release of upstream
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M2
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+The owner (2026-12-03, "Sources of a package") prefers an official static binary of upstream when one works: pin it by SHA-256, mirror it, and post-process it when necessary.
+
+## Premise
+
+* Read: `scripts/pkg.py`, `scripts/build.sh`.
+
+## Approach
+
+1. A form of `pkg.toml` for a mirror: the asset URL and SHA-256 for each host, and the signature when upstream signs it.
+2. A shared build script that downloads, checks, unpacks, checks that each binary is static, and writes the assets.
+3. Prove it with one tool.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-013: Share a build cache across packages
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M2
+**Priority:** P2
+**Effort:** M
+**Status:** open
+
+## Problem
+
+The owner (2026-12-03, "Build cache") asks that packages share a build cache and build artifacts, so that a package reuses the work of another and builds faster.
+
+## Premise
+
+* Read: `.github/workflows/release.yml`, `scripts/build.sh`.
+* Not measured: the time that a cache saves.
+
+## Approach
+
+1. A cache of downloads (sources by SHA-256) and of ccache, mounted into the build container, and kept by `actions/cache`.
+2. Static libraries that several packages link (zlib, OpenSSL, ncurses) built once and reused, pinned by the SHA-256 of their recipe.
+3. Measure the time of a build with and without the cache.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-014: Build for the other architectures of the sibling projects with zig cc
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** L
+**Status:** open
+
+## Problem
+
+The owner (2026-12-03, "Features and targets") asks for builds for each architecture that a sibling project targets, cross-compiled with `zig cc` where no native runner exists.
+
+## Premise
+
+* Read: the survey of `T-015`.
+* The static qemu-user of `qemu-11.1.3.1` can run the checks of a foreign binary on an amd64 runner.
+
+## Approach
+
+1. A pinned zig toolchain (SHA-256).
+2. Cross targets in `pkg.toml`, a cross build, and the checks under qemu-user.
+3. Start with the tools that the survey names.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-015: Survey the sibling projects for the tools, the targets and the features they need
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M2
+**Priority:** P1
+**Effort:** S
+**Status:** partial
+
+## Problem
+
+The owner (2026-12-03) asks for a survey of the other projects of PodUtils: which static tools, architectures and features each one needs.
+
+## Premise
+
+* A worker reads the public repositories, issues and documents of PodUtils (read-only).
+
+## Approach
+
+1. A worker writes the survey: each project, each tool, each architecture, the evidence.
+2. Add the result to the catalog (`T-011`) and to the work order.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-016: Add the tools of the list of the owner
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** L
+**Status:** partial
+
+## Problem
+
+The owner (2026-12-03, "Tool list") asks for about 80 more static tools (`docs/decisions.md`), each with as many features as possible.
+
+## Premise
+
+* Read: the recipes of `pkgforge/pkgs.pkgforge.dev` (`web/src`), nixpkgs, ppkg, and the official releases of upstream.
+
+## Approach
+
+1. A worker classifies each tool (mirror, recipe, nix, ppkg, source) and writes the recipes in a worktree.
+2. The lead merges each recipe, runs its dry run on both hosts, and publishes it.
+3. The catalog (`T-011`) tracks each tool.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-017: Rebuild the published tools with all their features
+
+**Source:** the owner, 2026-12-03 (`docs/decisions.md`)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** open
+
+## Problem
+
+The owner (2026-12-03, "Features and targets") asks for builds with as many features as possible. Some recipes leave features out: socat has no OpenSSL and no readline; busybox uses defconfig with `tc` off.
+
+## Premise
+
+* Read: `pkgs/*/README.md` (the features that each recipe leaves out).
+
+## Approach
+
+1. List the features that each recipe leaves out.
+2. Add them where a pinned source makes it possible, and release `NAME-VERSION.1`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
