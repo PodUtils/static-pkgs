@@ -22,8 +22,7 @@ retry() {
     done
 }
 
-# The value of the variable NAME.
-val() {
+val() { # The value of the variable NAME.
     case $1 in *[!A-Za-z0-9_]*) die "no variable $1" ;; esac
     eval "printf '%s\\n' \"\${$1:-}\""
 }
@@ -187,8 +186,7 @@ dep_source() {
     dir=$src/$(unpack "/out/source/$d_asset" "$src")
 }
 
-# Show the end of config.log of the current directory and stop.
-ac_fail() {
+ac_fail() { # Show the end of config.log of this directory and stop.
     [ ! -f config.log ] || tail -n 80 config.log >&2
     die "configure failed in $(pwd)"
 }
@@ -305,18 +303,20 @@ dep_gmp() {
     retry apk add m4
     dep_ac gmp --enable-fat CFLAGS="-O2 -fPIC -std=gnu17"
 }
-# libcap-ng: the static library, its header and libcap-ng.pc. The git
-# archive has no configure: autoreconf makes it (autoconf, automake and
-# libtool of Alpine).
+# libcap-ng: the static library, its header and libcap-ng.pc. Its git
+# archive has no configure and no NEWS: touch and autoreconf make them.
 dep_libcap_ng() {
     dep_source libcap-ng
     cd "$dir" || die "no directory $dir"
+    touch NEWS README AUTHORS ChangeLog
     autoreconf -fi
     ./configure --prefix="$deps/libcap-ng" --libdir="$deps/libcap-ng/lib" --disable-shared \
         --enable-static --without-python3 CFLAGS="-O2 -fPIC"
     make -C src -j"$(nproc)"
     make -C src install
-    make install-pkgconfigDATA 2> /dev/null || install -D -m 0644 libcap-ng.pc "$deps/libcap-ng/lib/pkgconfig/libcap-ng.pc"
+    p_pc=$(find . -name libcap-ng.pc | head -n1)
+    [ -n "$p_pc" ] || die "libcap-ng has no libcap-ng.pc"
+    install -D -m 0644 "$p_pc" "$deps/libcap-ng/lib/pkgconfig/libcap-ng.pc"
     dep_use libcap-ng
     cd / || die "no directory /"
 }
