@@ -132,17 +132,19 @@ notes = "A workflow artifact, not a release: podvm measures it first. Moves to p
 
 [[tool]]
 name = "vnstat"
-state = "wanted"
+state = "recipe"
+package = "vnstat"
 strategy = "source"
 upstream = "https://github.com/vergoh/vnstat"
 asked-by = "owner"
 
 [[tool]]
 name = "zip"
-state = "wanted"
+state = "blocked"
 strategy = "source"
 upstream = "https://infozip.sourceforge.net"
 asked-by = "owner"
+notes = "Info-ZIP has no git repository. Debian salsa (debian/zip, debian/unzip) has the upstream tags and the security patches: it waits for a ruling of the owner on that source."
 
 [[tool]]
 name = "tar"
@@ -218,7 +220,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "net-tools"
-state = "wanted"
+state = "recipe"
+package = "net-tools"
 strategy = "source"
 upstream = "https://github.com/ecki/net-tools"
 asked-by = "owner"
@@ -249,14 +252,16 @@ asked-by = "podssh, podcrates, podrunner, podvm (survey T-015), owner"
 
 [[tool]]
 name = "libcap"
-state = "wanted"
+state = "recipe"
+package = "libcap"
 strategy = "source"
 upstream = "https://git.kernel.org/pub/scm/libs/libcap/libcap.git"
 asked-by = "owner"
 
 [[tool]]
 name = "libcap-ng"
-state = "wanted"
+state = "recipe"
+package = "libcap-ng"
 strategy = "source"
 upstream = "https://github.com/stevegrubb/libcap-ng"
 asked-by = "owner"
@@ -271,24 +276,27 @@ asked-by = "survey T-015, owner"
 
 [[tool]]
 name = "shadow"
-state = "wanted"
+state = "recipe"
+package = "shadow"
 strategy = "source"
 upstream = "https://github.com/shadow-maint/shadow"
 asked-by = "owner"
 
 [[tool]]
 name = "iputils"
-state = "wanted"
+state = "recipe"
+package = "iputils"
 strategy = "source"
 upstream = "https://github.com/iputils/iputils"
 asked-by = "owner"
 
 [[tool]]
 name = "moreutils"
-state = "wanted"
+state = "blocked"
 strategy = "source"
 upstream = "https://joeyh.name/code/moreutils/"
 asked-by = "owner"
+notes = "git.joeyh.name serves dumb HTTP only, so the shallow fetch of the tag fails; its C tools also need a --version patch."
 
 [[tool]]
 name = "cron"
@@ -300,21 +308,24 @@ asked-by = "owner"
 
 [[tool]]
 name = "dateutils"
-state = "wanted"
+state = "recipe"
+package = "dateutils"
 strategy = "source"
 upstream = "https://github.com/hroptatyr/dateutils"
 asked-by = "owner"
 
 [[tool]]
 name = "dash"
-state = "wanted"
+state = "recipe"
+package = "dash"
 strategy = "source"
 upstream = "https://git.kernel.org/pub/scm/utils/dash/dash.git"
 asked-by = "owner"
 
 [[tool]]
 name = "sudo"
-state = "wanted"
+state = "recipe"
+package = "sudo"
 strategy = "source"
 upstream = "https://github.com/sudo-project/sudo"
 asked-by = "owner"
@@ -329,7 +340,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "execline"
-state = "wanted"
+state = "recipe"
+package = "execline"
 strategy = "source"
 upstream = "https://github.com/skarnet/execline"
 asked-by = "owner"
@@ -360,14 +372,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "dos2unix"
-state = "wanted"
+state = "recipe"
+package = "dos2unix"
 strategy = "source"
 upstream = "https://waterlan.home.xs4all.nl/dos2unix.html"
 asked-by = "owner"
 
 [[tool]]
 name = "doas"
-state = "wanted"
+state = "recipe"
+package = "doas"
 strategy = "source"
 upstream = "https://github.com/Duncaen/OpenDoas"
 asked-by = "owner"
@@ -414,7 +428,8 @@ notes = "A build from source is a large C++20 job (Boost, folly, fmt, range-v3 a
 
 [[tool]]
 name = "gettext"
-state = "wanted"
+state = "recipe"
+package = "gettext"
 strategy = "source"
 upstream = "https://www.gnu.org/software/gettext/"
 asked-by = "owner"
@@ -437,7 +452,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "procps"
-state = "wanted"
+state = "recipe"
+package = "procps-ng"
 strategy = "source"
 upstream = "https://gitlab.com/procps-ng/procps"
 asked-by = "owner"
@@ -460,7 +476,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "inotify-tools"
-state = "wanted"
+state = "recipe"
+package = "inotify-tools"
 strategy = "source"
 upstream = "https://github.com/inotify-tools/inotify-tools"
 asked-by = "owner"
@@ -506,7 +523,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "iperf3"
-state = "wanted"
+state = "recipe"
+package = "iperf3"
 strategy = "source"
 upstream = "https://github.com/esnet/iperf"
 asked-by = "owner"
@@ -529,14 +547,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "psmisc"
-state = "wanted"
+state = "recipe"
+package = "psmisc"
 strategy = "source"
 upstream = "https://gitlab.com/psmisc/psmisc"
 asked-by = "owner"
 
 [[tool]]
 name = "squashfs-tools"
-state = "wanted"
+state = "recipe"
+package = "squashfs-tools"
 strategy = "source"
 upstream = "https://github.com/plougher/squashfs-tools"
 asked-by = "survey T-015, owner"
@@ -550,7 +570,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "binutils"
-state = "wanted"
+state = "recipe"
+package = "binutils"
 strategy = "source"
 upstream = "https://www.gnu.org/software/binutils/"
 asked-by = "owner"
@@ -588,7 +609,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "rlwrap"
-state = "wanted"
+state = "recipe"
+package = "rlwrap"
 strategy = "source"
 upstream = "https://github.com/hanslub42/rlwrap"
 asked-by = "owner"
@@ -627,14 +649,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "sshpass"
-state = "wanted"
+state = "blocked"
 strategy = "source"
 upstream = "https://sourceforge.net/projects/sshpass/"
 asked-by = "owner"
+notes = "Upstream has only SourceForge SVN and no git repository: the build cannot check a tag against a commit."
 
 [[tool]]
 name = "sqlite"
-state = "wanted"
+state = "recipe"
+package = "sqlite"
 strategy = "source"
 upstream = "https://sqlite.org"
 asked-by = "owner"
@@ -649,7 +673,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "openvpn"
-state = "wanted"
+state = "recipe"
+package = "openvpn"
 strategy = "source"
 upstream = "https://github.com/OpenVPN/openvpn"
 asked-by = "owner"
@@ -685,7 +710,7 @@ state = "wanted"
 strategy = "source"
 upstream = "https://github.com/garabik/grc"
 asked-by = "owner"
-notes = "A log colorizer: grc or ccze (the worker chooses)."
+notes = "A log colorizer: grc or ccze (the worker chooses). ccze: upstream is gone and it needs PCRE1 (end of life); Debian carries a PCRE2 port. grc is Python, not a static binary."
 
 [[tool]]
 name = "zstd"
@@ -697,14 +722,16 @@ asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "nano"
-state = "wanted"
+state = "recipe"
+package = "nano"
 strategy = "source"
 upstream = "https://www.nano-editor.org"
 asked-by = "owner"
 
 [[tool]]
 name = "vim"
-state = "wanted"
+state = "recipe"
+package = "vim"
 strategy = "source"
 upstream = "https://github.com/vim/vim"
 asked-by = "owner"
@@ -735,7 +762,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "byacc"
-state = "wanted"
+state = "recipe"
+package = "byacc"
 strategy = "source"
 upstream = "https://invisible-island.net/byacc/"
 asked-by = "owner"
@@ -811,7 +839,8 @@ asked-by = "podrunner, podos (survey T-015)"
 
 [[tool]]
 name = "swtpm"
-state = "wanted"
+state = "recipe"
+package = "swtpm"
 strategy = "source"
 upstream = "https://github.com/stefanberger/swtpm"
 asked-by = "podcrates, podssh (survey T-015)"
