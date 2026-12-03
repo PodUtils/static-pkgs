@@ -5,8 +5,10 @@
 #
 # INDIR holds one directory out-ARCH for each host of pkgs/NAME/pkg.toml,
 # each with dist/ and source/ (scripts/build.sh). OUTDIR gets each file of
-# each dist/, the files of source/ (the same bytes on each host, else exit
-# 1), and SHA256SUMS of them all. NOTES gets the body of the release.
+# each dist/, each ./bin/NAME of each archive as the bare asset
+# NAME-ARCH-Linux-SET (ARCH as uname -m; SET is `set` of pkg.toml, default
+# full), the files of source/ (the same bytes on each host, else exit 1),
+# and SHA256SUMS of them all. NOTES gets the body of the release.
 # It fails when a source asset of `scripts/pkg.py sources` is missing, when
 # a source file is not one of them, and when a file of a static link
 # (NAME-RELEASE-linux-ARCH.linked.txt) has a copyleft licence and no source
@@ -47,6 +49,31 @@ for h in $hosts; do
         [ "$a" = "$b" ] || die "the source of $h is not the source of $first: $(echo; echo "$a"; echo "$b")"
     fi
 done
+# The bare binaries (the owner, 2026-12-03): each ./bin/NAME of each
+# archive of each host as the asset NAME-ARCH-Linux-SET, ARCH as uname -m.
+set_name=$(pkg get "$pkgdir" set 2> /dev/null || echo full)
+bare=$(mktemp -d)
+for h in $hosts; do
+    case $h in
+        amd64) m=x86_64 ;;
+        arm64) m=aarch64 ;;
+        *) die "no uname -m for the host $h" ;;
+    esac
+    for a in "$out"/*-"$release"-linux-"$h".tar.gz; do
+        [ -f "$a" ] || continue
+        rm -rf "$bare/x" && mkdir "$bare/x"
+        tar -xzf "$a" -C "$bare/x" --no-same-owner
+        [ -d "$bare/x/bin" ] || continue
+        for f in "$bare/x/bin"/*; do
+            [ -f "$f" ] && [ ! -L "$f" ] || continue
+            b=$(basename "$f")-$m-Linux-$set_name
+            [ ! -e "$out/$b" ] || die "two archives give the bare asset $b"
+            cp "$f" "$out/$b"
+            cmp -s "$f" "$out/$b" || die "$b is not ./bin/$(basename "$f") of $(basename "$a")"
+        done
+    done
+done
+rm -rf "$bare"
 pkg sources "$pkgdir" > "$out/.sources"
 while IFS="$(printf '\t')" read -r part asset; do
     [ -f "$out/$asset" ] || die "no source asset $asset of $part"
@@ -102,6 +129,8 @@ EOF
     done < "$out.sources"
     echo
     echo "The files \`*.linked.txt\` give each input file of the static link, its owner, its licence and its source asset."
+    echo
+    echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool."
     echo
     echo "Each file and its SHA-256:"
     echo

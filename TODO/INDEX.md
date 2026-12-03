@@ -27,32 +27,32 @@ entries.
 
 ## Entries
 
-**17 entries: 6 open, 2 partial, 1 blocked, 8 done.**
+**17 entries: 0 open, 0 partial, 0 blocked, 0 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 2 | 1 | 1 | 6 | 10 |
-| P2 | 4 | 1 | 0 | 2 | 7 |
+| P1 | 0 | 0 | 0 | 0 | 0 |
+| P2 | 0 | 0 | 0 | 0 | 0 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 6 | 2 | 1 | 8 | 17 |
+| **All** | 0 | 0 | 0 | 0 | 17 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T-001](pipeline.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-002](pipeline.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-003](pipeline.md) | P2 | 4 | 1 | 0 | 2 | 7 |
-| [T-004](pipeline.md) | P2 | 4 | 1 | 0 | 2 | 7 |
-| [T-005](podvm.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-006](podvm.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-007](podvm.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-008](podvm.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-009](podvm.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-010](tools.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-011](tools.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-012](tools.md) | P2 | 4 | 1 | 0 | 2 | 7 |
-| [T-013](tools.md) | P2 | 4 | 1 | 0 | 2 | 7 |
-| [T-014](tools.md) | P2 | 4 | 1 | 0 | 2 | 7 |
-| [T-015](tools.md) | P1 | 2 | 1 | 1 | 6 | 10 |
-| [T-016](tools.md) | P2 | 4 | 1 | 0 | 2 | 7 |
-| [T-017](tools.md) | P2 | 4 | 1 | 0 | 2 | 7 |
+| [T-001](pipeline.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-002](pipeline.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-003](pipeline.md) | P2 | 0 | 0 | 0 | 0 | 0 |
+| [T-004](pipeline.md) | P2 | 0 | 0 | 0 | 0 | 0 |
+| [T-005](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-006](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-007](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-008](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-009](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-010](tools.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-011](tools.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-012](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
+| [T-013](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
+| [T-014](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
+| [T-015](tools.md) | P1 | 0 | 0 | 0 | 0 | 0 |
+| [T-016](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
+| [T-017](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |

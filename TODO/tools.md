@@ -9,7 +9,7 @@ the build cache, the other architectures, and the list of the owner.
 **Milestone:** M2
 **Priority:** P1
 **Effort:** S
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -26,6 +26,15 @@ The owner (2026-12-03, "Bare binaries") asks for each binary of a release as a b
 2. In `scripts/assemble.sh`, copy each `./bin/NAME` of each archive to `NAME-ARCH-Linux-SET`, before `SHA256SUMS`.
 3. Check that each bare asset has the bytes of its archive member.
 4. Document the assets in `README.md`.
+
+## Decision
+
+* 2026-12-03: `scripts/assemble.sh` copies each regular file
+  `./bin/NAME` of each archive to `NAME-UNAME_M-Linux-SET` before
+  `SHA256SUMS`; `pkg.toml` takes `set` (default `full`). A run on the
+  node assets gave `node-x86_64-Linux-full` and `node-aarch64-Linux-full`
+  with the bytes of `./bin/node`. The published releases have no bare
+  assets: a rebuild `NAME-VERSION.N` adds them (`T-017`).
 
 ## Prove
 

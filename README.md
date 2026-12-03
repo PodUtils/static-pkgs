@@ -34,6 +34,11 @@ rebuild of the same version. A release never changes. Its files:
 
 * `PART-RELEASE-linux-ARCH.tar.gz`: one archive for each part and host,
   with the installed layout (`./bin/NAME`, `./share/...`).
+* `NAME-UNAME_M-Linux-SET`: each `./bin/NAME` of each archive as a bare
+  binary (`UNAME_M` as `uname -m`: `x86_64`, `aarch64`; `SET` the feature
+  set, `full` by default), for example `tmux-aarch64-Linux-full`. A
+  consumer downloads it with no archive tool. From the releases after
+  2026-12-03.
 * `NAME-RELEASE-linux-ARCH.components.txt`: each package of the build
   container, with its version and its licence.
 * `NAME-RELEASE-linux-ARCH.linked.txt`: each input file of the static

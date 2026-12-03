@@ -107,6 +107,9 @@ def faults(pkgdir: Path) -> list[str]:
     hosts = p.get("hosts")
     if not isinstance(hosts, list) or not hosts or not set(hosts) <= HOSTS or len(set(hosts)) != len(hosts):
         out.append(f"{where}: hosts must be a list of distinct items of {sorted(HOSTS)}")
+    # The feature set: the last word of the name of each bare asset.
+    if "set" in p and not (isinstance(p["set"], str) and NAME.match(p["set"])):
+        out.append(f"{where}: set must be a word of a-z, 0-9 and -")
     targets = p.get("targets", [])
     if not isinstance(targets, list) or not all(isinstance(t, str) and SAFE.match(t) and "," not in t for t in targets):
         out.append(f"{where}: targets must be a list of plain words")
