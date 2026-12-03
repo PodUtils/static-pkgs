@@ -71,14 +71,17 @@ dep_source() {
         retry curl -qfsSL --max-time 60 -o "/out/source/$dsig" "$dsig_url"
         verify "/out/source/$dsig" "/out/source/$4" "$(dep_get "$1" signer)"
     fi
-    tar -xzf "/out/source/$4" -C "$src"
-    [ -d "$src/${4%.tar.gz}" ] || die "$4 has no ${4%.tar.gz}/"
+    tar -xf "/out/source/$4" -C "$src"
+    d=${4%.tar.?z}
+    [ -d "$src/$d" ] || die "$4 has no $d/"
 }
 
 : "${PKG_VERSION:?}" "${PKG_RELEASE:?}" "${PKG_ARCH:?}"
 : "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}" "${PKG_SOURCE_SIGNER:?}"
 : "${DEP_LZ4_VERSION:?}" "${DEP_LZ4_TARBALL:?}" "${DEP_LZ4_TARBALL_SHA256:?}" "${DEP_LZ4_ASSET:?}"
 : "${DEP_ZSTD_VERSION:?}" "${DEP_ZSTD_TARBALL:?}" "${DEP_ZSTD_TARBALL_SHA256:?}" "${DEP_ZSTD_ASSET:?}"
+: "${DEP_XZ_VERSION:?}" "${DEP_XZ_TARBALL:?}" "${DEP_XZ_TARBALL_SHA256:?}" "${DEP_XZ_ASSET:?}"
+: "${DEP_ZLIB_VERSION:?}" "${DEP_ZLIB_TARBALL:?}" "${DEP_ZLIB_TARBALL_SHA256:?}" "${DEP_ZLIB_ASSET:?}"
 # shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
 . /scripts/host.sh
 host_check
@@ -125,6 +128,8 @@ tar -xJf "/out/source/$name" -C "$src"
 
 dep_source lz4 "$DEP_LZ4_TARBALL" "$DEP_LZ4_TARBALL_SHA256" "$DEP_LZ4_ASSET" unsigned
 dep_source zstd "$DEP_ZSTD_TARBALL" "$DEP_ZSTD_TARBALL_SHA256" "$DEP_ZSTD_ASSET" signed
+dep_source xz "$DEP_XZ_TARBALL" "$DEP_XZ_TARBALL_SHA256" "$DEP_XZ_ASSET" signed
+dep_source zlib "$DEP_ZLIB_TARBALL" "$DEP_ZLIB_TARBALL_SHA256" "$DEP_ZLIB_ASSET" signed
 
 # lz4 and zstd: the static library, the headers and the file of
 # pkg-config of lib/ only, in /work/deps/NAME.
@@ -134,23 +139,40 @@ make -C "$src/${DEP_LZ4_ASSET%.tar.gz}/lib" -j"$(nproc)" install \
 make -C "$src/${DEP_ZSTD_ASSET%.tar.gz}/lib" -j"$(nproc)" install-static install-includes install-pc \
     PREFIX=/work/deps/zstd
 [ -f /work/deps/zstd/lib/libzstd.a ] || die "no static libzstd.a"
-for d in lz4 zstd; do
+# liblzma only (no programs), and the static libz. On s390x, zlib 1.4
+# names HWCAP_S390_VX, which musl names HWCAP_S390_VXRS (pkgs/git).
+(cd "$src/xz-$DEP_XZ_VERSION" && ./configure --prefix=/work/deps/xz --libdir=/work/deps/xz/lib \
+    --disable-shared --enable-static --disable-xz --disable-xzdec --disable-lzmadec \
+    --disable-lzmainfo --disable-lzma-links --disable-scripts --disable-doc --disable-nls &&
+    make -j"$(nproc)" && make install)
+[ -f /work/deps/xz/lib/liblzma.a ] || die "no static liblzma.a"
+z_cflags=-O2
+[ "$PKG_ARCH" != s390x ] || z_cflags="$z_cflags -DHWCAP_S390_VX=HWCAP_S390_VXRS"
+(cd "$src/zlib-$DEP_ZLIB_VERSION" && CFLAGS=$z_cflags ./configure --static --prefix=/work/deps/zlib \
+    --libdir=/work/deps/zlib/lib && make -j"$(nproc)" && make install)
+[ -f /work/deps/zlib/lib/libz.a ] || die "no static libz.a"
+for d in lz4 zstd xz zlib; do
     [ ! -d "/work/deps/$d/lib64" ] || die "$d installs to lib64"
 done
 
-# erofs-utils: lz4 and zstd by pkg-config; no selinux, no uuid (mkfs
-# makes the UUID from getrandom), no FUSE, and no other library. libtool
+# erofs-utils: lz4 and zstd by pkg-config, liblzma by its directories,
+# zlib by CPPFLAGS and LDFLAGS (lib/ does not take the flags of
+# pkg-config for zlib); no selinux, no uuid (mkfs makes the UUID from
+# getrandom), no FUSE, and no other library. libtool
 # links each program with -all-static. GNU ld writes the map of the link
 # of each program to /work/maps/PROGRAM.map.
-export PKG_CONFIG_PATH=/work/deps/lz4/lib/pkgconfig:/work/deps/zstd/lib/pkgconfig
+export PKG_CONFIG_PATH=/work/deps/lz4/lib/pkgconfig:/work/deps/zstd/lib/pkgconfig:/work/deps/xz/lib/pkgconfig:/work/deps/zlib/lib/pkgconfig
 cd "$tree"
 autoreconf -fi
 ./configure --disable-fuse --without-selinux --without-uuid --enable-lz4 --with-libzstd \
-    --disable-lzma --without-zlib --without-libdeflate --without-xxhash --without-libcurl \
+    --enable-lzma --with-liblzma-incdir=/work/deps/xz/include --with-liblzma-libdir=/work/deps/xz/lib \
+    --with-zlib --without-libdeflate --without-xxhash --without-libcurl \
     --without-openssl --without-libxml2 --without-json-c --without-libnl3 --without-qpl \
-    LDFLAGS=-static
+    CPPFLAGS=-I/work/deps/zlib/include LDFLAGS="-static -L/work/deps/zlib/lib"
 grep -q '^#define LZ4_ENABLED 1' config.h || die "configure did not enable lz4"
 grep -q '^#define HAVE_LIBZSTD 1' config.h || die "configure did not enable zstd"
+grep -q '^#define HAVE_LIBLZMA 1' config.h || die "configure did not enable lzma"
+grep -q '^#define HAVE_ZLIB 1' config.h || die "configure did not enable zlib"
 if grep -q '^#define HAVE_LIBSELINUX 1' config.h; then die "configure enabled selinux"; fi
 make -j"$(nproc)" LDFLAGS="-all-static -Wl,-Map=/work/maps/"
 cd /
@@ -174,6 +196,8 @@ for p in mkfs fsck dump; do
 done
 "$stage/bin/mkfs.erofs" --help 2>&1 | grep -q lz4 || die "mkfs.erofs has no lz4"
 "$stage/bin/mkfs.erofs" --help 2>&1 | grep -q zstd || die "mkfs.erofs has no zstd"
+"$stage/bin/mkfs.erofs" --help 2>&1 | grep -q lzma || die "mkfs.erofs has no lzma"
+"$stage/bin/mkfs.erofs" --help 2>&1 | grep -q deflate || die "mkfs.erofs has no deflate"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$stage" -cf - . | gzip -n -9 > "/out/dist/erofs-utils-$suffix.tar.gz"
 gzip -t "/out/dist/erofs-utils-$suffix.tar.gz"
@@ -194,6 +218,8 @@ done | sort -u > /work/inputs.txt
             "$tree"/*) printf '%s\terofs-utils\t%s\t-\t%s\n' "$f" "$PKG_VERSION" "$name" ;;
             /work/deps/lz4/*) printf '%s\tdep:lz4\t%s\t-\t%s\n' "$f" "$DEP_LZ4_VERSION" "$DEP_LZ4_ASSET" ;;
             /work/deps/zstd/*) printf '%s\tdep:zstd\t%s\t-\t%s\n' "$f" "$DEP_ZSTD_VERSION" "$DEP_ZSTD_ASSET" ;;
+            /work/deps/xz/*) printf '%s\tdep:xz\t%s\t-\t%s\n' "$f" "$DEP_XZ_VERSION" "$DEP_XZ_ASSET" ;;
+            /work/deps/zlib/*) printf '%s\tdep:zlib\t%s\t-\t%s\n' "$f" "$DEP_ZLIB_VERSION" "$DEP_ZLIB_ASSET" ;;
             *)
                 pv=$(apk info -W "$f" 2> /dev/null | sed -n 's/.* is owned by //p')
                 [ -n "$pv" ] || die "no owner of the input $f of the link"
@@ -205,14 +231,14 @@ done | sort -u > /work/inputs.txt
         esac
     done < /work/inputs.txt
 } > "/out/dist/erofs-utils-$suffix.linked.txt"
-for o in erofs-utils dep:lz4 dep:zstd; do
+for o in erofs-utils dep:lz4 dep:zstd dep:xz dep:zlib; do
     grep -q "	$o	" "/out/dist/erofs-utils-$suffix.linked.txt" || die "linked.txt has no file of $o"
 done
 cat "/out/dist/erofs-utils-$suffix.linked.txt"
 
 {
     echo "# The packages of Alpine in the build of erofs-utils $PKG_RELEASE on linux-$PKG_ARCH."
-    echo "# erofs-utils $PKG_SOURCE_REF $PKG_SOURCE_COMMIT, lz4 $DEP_LZ4_VERSION, zstd $DEP_ZSTD_VERSION."
+    echo "# erofs-utils $PKG_SOURCE_REF $PKG_SOURCE_COMMIT, lz4 $DEP_LZ4_VERSION, zstd $DEP_ZSTD_VERSION, xz $DEP_XZ_VERSION, zlib $DEP_ZLIB_VERSION."
     echo "# The libraries of the link: erofs-utils-$suffix.linked.txt."
     echo "# Each line: package-version arch {origin} (licence) [installed]."
     sort /work/apk.list

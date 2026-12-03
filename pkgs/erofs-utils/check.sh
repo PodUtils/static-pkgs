@@ -19,7 +19,8 @@
 # inode of each path from the image (the full mode with the setuid bit,
 # the owner, each xattr and its value); fsck.erofs --extract, as the same
 # user, writes the files with the setuid bit, the hard link and the
-# symbolic link. The images with -zlz4hc and -zzstd hold compressed data
+# symbolic link. The images with -zlz4hc, -zzstd, -zlzma and -zdeflate
+# hold compressed data
 # with the same bytes.
 #
 # Each program reports its version in an empty container (scratch) with
@@ -52,6 +53,9 @@ for p in $progs; do
     echo "check: $line"
 done
 "$bin/fsck.erofs" -V | grep -q 'lz4.*zstd' || die "fsck.erofs has not the decompressors lz4 and zstd"
+for z in lzma deflate; do
+    "$bin/fsck.erofs" -V | grep -q "$z" || die "fsck.erofs has not the decompressor $z"
+done
 
 # The test runs in $t as a user with no privileges.
 t=$work/t
@@ -67,7 +71,7 @@ fi
 user id
 python3 -I "$here/tartest.py" tar > "$work/stream.tar"
 python3 -I "$here/tartest.py" expect > "$work/expect.txt"
-for z in none lz4hc zstd; do
+for z in none lz4hc zstd lzma deflate; do
     opt=
     [ "$z" = none ] || opt=-z$z
     # shellcheck disable=SC2086 # opt is empty or one word.
@@ -121,7 +125,7 @@ user "$bin/fsck.erofs" --extract="$t/x" --preserve-perms "$img" || die "fsck.ero
 [ "$(stat -c %h "$t/x/d/suid")" = 2 ] || die "d/suid has not 2 links"
 [ "$(readlink "$t/x/d/sym")" = suid ] || die "d/sym is not the symbolic link to suid"
 [ "$(cat "$t/x/d/acl")" = hello ] || die "d/acl has not the data of the stream"
-for z in lz4hc zstd; do
+for z in lz4hc zstd lzma deflate; do
     user "$bin/fsck.erofs" --extract="$t/x-$z" "$t/$z.img" || die "fsck.erofs --extract of the image $z fails"
     cmp "$t/x/d/suid" "$t/x-$z/d/suid" || die "d/suid of the image $z has other bytes"
     TZ=UTC "$bin/dump.erofs" --path=/d/suid "$t/$z.img" > "$work/dump.txt"
@@ -130,7 +134,7 @@ for z in lz4hc zstd; do
         [ "$disk" -lt "$size" ] || die "d/suid of the image $z is not compressed ($disk of $size bytes)"
     }
 done
-echo "check: fsck.erofs --extract keeps the setuid bit, the hard link and the symbolic link; lz4hc and zstd pass"
+echo "check: fsck.erofs --extract keeps the setuid bit, the hard link and the symbolic link; lz4hc, zstd, lzma and deflate pass"
 
 if command -v docker > /dev/null 2>&1; then
     tar -C "$work/root" -cf - . | docker import - "$image" > /dev/null
