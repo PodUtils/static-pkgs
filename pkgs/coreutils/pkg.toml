@@ -1,0 +1,75 @@
+# The static GNU coreutils of PodUtils: one binary with each program.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the git source by its commit, each tarball by its SHA-256 and
+# its signature.
+name = "coreutils"
+version = "9.12"
+summary = "GNU coreutils 9.12 (one binary, a link for each program, chroot included) with ACLs, extended attributes, GMP and the digests of OpenSSL, fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU coreutils is GPL-3.0-or-later (COPYING of the source); the files of gnulib are GPL-3.0-or-later or LGPL. acl and attr are LGPL-2.1-or-later, GMP is LGPL-3.0-or-later OR GPL-2.0-or-later, OpenSSL is Apache-2.0 (compatible with GPL-3.0). The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/coreutils.git"
+ref = "v9.12"
+commit = "c0f8514d989184921d9b12a4d103a7b23abc5af8"
+tarball = "https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz"
+tarball-sha256 = "a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210"
+signature = "https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz.sig"
+signer = "6C37DC12121A5006BC1DB804DF6FD971306037D9"
+note = "The signer is Padraig Brady, the maintainer of coreutils; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v9.12 is the tag object d71f03761e55d88272bbc3c04261b517a630210e."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "attr"
+version = "2.6.0"
+tarball = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz"
+tarball-sha256 = "6c8a2148a7b85043b68492bce43316b0e2e214fc4e628c7ede078e76e216330b"
+signature = "https://download.savannah.nongnu.org/releases/attr/attr-2.6.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The signer is Andreas Gruenbacher, the maintainer of attr and acl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links libattr only (LGPL-2.1-or-later)."
+
+[[dep]]
+name = "acl"
+version = "2.4.0"
+tarball = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz"
+tarball-sha256 = "e661131456d2708a01c614a0f400e11d7d1bfaeb6f3e74b75bb980b72f0161a3"
+signature = "https://download.savannah.nongnu.org/releases/acl/acl-2.4.0.tar.xz.sig"
+signer = "259B3792B3D6D319212CC4DCD5BF9FEB0313653A"
+licence = "LGPL-2.1-or-later"
+note = "The signer is Andreas Gruenbacher, the maintainer of attr and acl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links libacl only (LGPL-2.1-or-later)."
+
+[[dep]]
+name = "gmp"
+version = "6.3.0"
+tarball = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz"
+tarball-sha256 = "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"
+signature = "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz.sig"
+signer = "343C2FF0FBEE5EC2EDBEF399F3599FF828C67298"
+licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+note = "The signer is Niels Moeller, a maintainer of GMP; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
