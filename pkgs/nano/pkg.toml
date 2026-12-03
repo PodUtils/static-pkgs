@@ -1,0 +1,45 @@
+# The static GNU nano of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "nano"
+version = "9.3"
+summary = "GNU nano 9.3 with ncurses (wide) and each feature but libmagic, fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU nano is GPL-3.0-or-later (COPYING of the source); parts of the documentation are GFDL-1.2-or-later. ncurses is X11-distribute-modifications-variant. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/nano.git"
+ref = "v9.3"
+commit = "a30a7ec25ed7230f438f08af3affe233de7a33bc"
+tarball = "https://www.nano-editor.org/dist/v9/nano-9.3.tar.xz"
+tarball-sha256 = "a9affc52c9596ee0682bcdd4ceb3c0b235eb221d83d733dfd9b0dff45897cb0d"
+signature = "https://www.nano-editor.org/dist/v9/nano-9.3.tar.xz.asc"
+signer = "168E6F4297BFD7A79AFD4496514BBE2EB8E1961F"
+note = "The signer is Benno Schulenberg, the maintainer of GNU nano; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v9.3 is the tag object cf50ff6ac6e9a435ad25a5f47313b60b396a5a6d."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
