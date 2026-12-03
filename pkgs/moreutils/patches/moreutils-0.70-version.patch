@@ -1,0 +1,208 @@
+The C tools of moreutils 0.70 (errno, ifdata, ifne, isutf8, lckdo,
+mispipe, parallel, pee, sponge) have no option that reports the version.
+Add the header mu-version.h: with the one argument --version, each tool
+prints "NAME (moreutils) 0.70" and exits 0. The rule of static-pkgs asks
+each binary to report its version. Reproduce: run "sponge --version <
+/dev/null"; sponge 0.70 gives "unrecognized option" for each letter.
+Run "errno --version"; errno 0.70 gives "unrecognized option: version".
+Run "ifdata --version"; ifdata 0.70 shows its usage and exits 1.
+
+diff --git a/errno.c b/errno.c
+index fcf3dee..6432de2 100644
+--- a/errno.c
++++ b/errno.c
+@@ -19,6 +19,7 @@
+ 
+ #define _GNU_SOURCE
+ 
++#include "mu-version.h"
+ #include <ctype.h>
+ #include <errno.h>
+ #include <locale.h>
+@@ -148,6 +149,7 @@ usage(void)
+ int 
+ main(int argc, char **argv)
+ {
++	mu_version(argc, argv, "errno");
+     int i;
+     int exit_code;
+     int index = 0;
+diff --git a/ifdata.c b/ifdata.c
+index 6e0bd0b..59a858d 100644
+--- a/ifdata.c
++++ b/ifdata.c
+@@ -1,3 +1,4 @@
++#include "mu-version.h"
+ #include <stdlib.h>
+ #include <sys/types.h>
+ #include <sys/socket.h>
+@@ -528,6 +529,7 @@ void please_do(int ndo, int *todo, const char *ifname) {
+ }
+ 
+ int main(int argc, char *argv[]) {
++	mu_version(argc, argv, "ifdata");
+ 	int ndo=0;
+ 	int *todo=NULL;
+ 	char *ifname=NULL;
+diff --git a/ifne.c b/ifne.c
+index ff648cc..a3345ef 100644
+--- a/ifne.c
++++ b/ifne.c
+@@ -17,6 +17,7 @@
+  *
+  */
+ 
++#include "mu-version.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <unistd.h>
+@@ -42,6 +43,7 @@ static void stdin_to_stream(char *buf, ssize_t r, FILE *outf) {
+ }
+ 
+ int main(int argc, char **argv) {
++	mu_version(argc, argv, "ifne");
+ 	ssize_t r;
+ 	int run_if_empty;
+ 	char **argv_exec;
+diff --git a/is_utf8/main.c b/is_utf8/main.c
+index e0730cd..34e53b3 100644
+--- a/is_utf8/main.c
++++ b/is_utf8/main.c
+@@ -24,6 +24,7 @@
+  */
+ 
+ #define _POSIX_C_SOURCE 200809L
++#include "../mu-version.h"
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <fcntl.h>
+@@ -219,6 +220,7 @@ static void usage(const char *program_name) {
+ 
+ int main(int ac, char **av)
+ {
++	mu_version(ac, av, "isutf8");
+     int quiet = 0;
+     int exit_value = EXIT_SUCCESS;
+     int i;
+diff --git a/lckdo.c b/lckdo.c
+index 7bfb5e2..83c8d61 100644
+--- a/lckdo.c
++++ b/lckdo.c
+@@ -6,6 +6,7 @@
+  */
+ 
+ #define _GNU_SOURCE
++#include "mu-version.h"
+ #include <unistd.h>
+ #include <fcntl.h>
+ #include <stdio.h>
+@@ -56,6 +57,7 @@ static void sigalarm(int sig) {
+ }
+ 
+ int main(int argc, char **argv) {
++	mu_version(argc, argv, "lckdo");
+ 	int fd;
+ 	int c;
+ 	int create = O_CREAT;
+diff --git a/mispipe.c b/mispipe.c
+index c524531..8dbe17a 100644
+--- a/mispipe.c
++++ b/mispipe.c
+@@ -42,6 +42,7 @@
+  * (But why bother?  It does its job quite well.)
+  */
+ 
++#include "mu-version.h"
+ #include <errno.h> /* errno */
+ #include <sys/types.h>
+ #include <unistd.h> /* pipe(), fork(),... */
+@@ -123,6 +124,7 @@ static void subprocess2(const char* cmd) {
+ }
+ 
+ int main (int argc, const char ** argv) {
++	mu_version(argc, (char **)argv, "mispipe");
+ 	int status_big; /* Exit status, 'wait' and 'system' style */
+ 	pid_t child2_pid;
+ 	pid_t dead_pid;
+diff --git a/mu-version.h b/mu-version.h
+new file mode 100644
+index 0000000..1112007
+--- /dev/null
++++ b/mu-version.h
+@@ -0,0 +1,19 @@
++/* --version for each C tool of moreutils: a patch of static-pkgs. */
++#ifndef MU_VERSION_H
++#define MU_VERSION_H
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#define MOREUTILS_VERSION "0.70"
++
++/* With the one argument --version, print "NAME (moreutils) VERSION"
++ * and exit 0. */
++static void mu_version(int argc, char **argv, const char *name)
++{
++	if (argc == 2 && strcmp(argv[1], "--version") == 0) {
++		printf("%s (moreutils) %s\n", name, MOREUTILS_VERSION);
++		exit(0);
++	}
++}
++#endif
+diff --git a/parallel.c b/parallel.c
+index 004c203..7cc9ac1 100644
+--- a/parallel.c
++++ b/parallel.c
+@@ -20,6 +20,7 @@
+  */
+ 
+ #define _GNU_SOURCE
++#include "mu-version.h"
+ #include <unistd.h>
+ #include <string.h>
+ #include <stdio.h>
+@@ -269,6 +270,7 @@ int getloadavg(double loadavg[], int nelem) {
+ #endif
+ 
+ int main(int argc, char **argv) {
++	mu_version(argc, argv, "parallel");
+ 	int maxjobs = -1;
+ 	int curjobs = 0;
+ 	double maxload = -1;
+diff --git a/pee.c b/pee.c
+index 92df61c..4ebd77e 100644
+--- a/pee.c
++++ b/pee.c
+@@ -1,3 +1,4 @@
++#include "mu-version.h"
+ #include <stdlib.h>
+ #include <stdio.h>
+ #include <unistd.h>
+@@ -31,6 +32,7 @@ close_pipes(FILE **p, size_t i)
+ 
+ int
+ main(int argc, char **argv) {
++	mu_version(argc, argv, "pee");
+ 	int ignore_write_error = 1;
+ 	int ignore_sigpipe = 1;
+ 	size_t i, r;
+diff --git a/sponge.c b/sponge.c
+index f852ad5..b0a0693 100644
+--- a/sponge.c
++++ b/sponge.c
+@@ -20,6 +20,7 @@
+  *
+  */
+ 
++#include "mu-version.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <unistd.h>
+@@ -277,6 +278,7 @@ FILE *open_tmpfile (void) {
+ }
+ 
+ int main (int argc, char **argv) {
++	mu_version(argc, argv, "sponge");
+ 	char *buf, *bufstart, *outname = NULL;
+ 	size_t bufsize = BUFF_SIZE;
+ 	size_t bufused = 0;
