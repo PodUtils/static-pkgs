@@ -1,0 +1,37 @@
+# The static patchelf of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "patchelf"
+version = "0.19.3"
+summary = "patchelf 0.19.3, the editor of the dynamic section and the interpreter of ELF files, fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "patchelf is GPL-3.0-or-later (COPYING of the source). The source tarball is an asset. The binary links libstdc++ of GCC under the GCC Runtime Library Exception 3.1. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/NixOS/patchelf.git"
+ref = "0.19.3"
+commit = "2b4b49d36b62690860414dd127f567be4f1f3208"
+tarball = "https://github.com/NixOS/patchelf/releases/download/0.19.3/patchelf-0.19.3.tar.bz2"
+tarball-sha256 = "20dbe23e9dbc4ad769078a867ad002c04297a069ff93c95fb72242dd55d4dd6f"
+note = "Upstream signs no tarball; the SHA-256 is the one of the asset of the GitHub release."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libstdc++-dev"
+reason = "libstdc++.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
