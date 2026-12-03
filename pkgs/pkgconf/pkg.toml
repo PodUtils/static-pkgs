@@ -1,0 +1,33 @@
+# The static pkgconf of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "pkgconf"
+version = "3.0.11"
+summary = "pkgconf 3.0.11 and the name pkg-config, fully static with musl"
+licence = "ISC"
+licence-note = "pkgconf is ISC (COPYING of the source). The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/pkgconf/pkgconf.git"
+ref = "pkgconf-3.0.11"
+commit = "f4e5305910aed8100c5b51ec4c73fd8fd1cb73a9"
+tarball = "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz"
+tarball-sha256 = "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4"
+note = "distfiles.ariadne.space is the download site that the README of pkgconf names. Upstream publishes no signature of this tarball. The tag pkgconf-3.0.11 is the tag object 79557f836f62fb7814979b9bae4ec16b4bde0c2f."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
