@@ -109,6 +109,13 @@ dispatch:
 
 ## A release
 
+`github.token` of a workflow has about 1000 calls of the API of GitHub
+for each hour, and each asset of a release is one call. Do not dispatch
+more releases at once than their assets allow (2026-12-03: about 40
+releases of nine hosts gave "API rate limit exceeded for installation").
+When `publish` fails after `gh release create` made the draft, a rerun
+fails on the draft: release the package as the next `NAME-VERSION.N`.
+
 The job `tag` pushes the tag with `github.token`, which has no
 permission `workflows`. GitHub refuses the tag when `.github/workflows/`
 of its commit is not the same as on `main`. So do not change a workflow

@@ -35,6 +35,9 @@ State (2026-12-03, evening):
   the runners of GitHub run `check.sh` as a user, with `sudo -n`.
 * Do not change a workflow while a release with `dry_run: false` waits:
   GitHub refuses its tag (`docs/maintenance.md`).
+* The drafts `xz-5.8.4.1` and `findutils-4.11.0.1` hold part of their
+  assets (the API limit, `docs/maintenance.md`); their packages are
+  released as `.2`. Only the owner deletes a release or a draft.
 * Open: `T-013` (download cache), `T-014` (loongarch64 with zig cc),
   `T-017` (more features).
 
