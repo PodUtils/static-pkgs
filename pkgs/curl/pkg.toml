@@ -1,0 +1,155 @@
+# The static curl of PodUtils: curl with HTTP/2, HTTP/3, OpenSSL 4 and
+# every optional library that builds static. scripts/pkg.py reads this
+# file. Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "curl"
+version = "8.23.0"
+summary = "curl with OpenSSL 4, HTTP/2 (nghttp2), HTTP/3 (ngtcp2, nghttp3), c-ares, libssh2 (SCP, SFTP), zstd, brotli, zlib, libidn2 and libpsl, fully static with musl"
+licence = "curl"
+licence-note = "curl is under the curl licence (an MIT-style licence). OpenSSL is Apache-2.0; zlib is Zlib; zstd is BSD-3-Clause OR GPL-2.0-only; brotli, nghttp2, nghttp3, ngtcp2, c-ares are MIT; libssh2 is BSD-3-Clause; libpsl is MIT (its built-in Public Suffix List is MPL-2.0); libidn2 and libunistring are LGPL-3.0-or-later OR GPL-2.0-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/curl/curl.git"
+ref = "curl-8_23_0"
+commit = "3163ec065643ba20709f190111f42c3e1fe95273"
+tarball = "https://curl.se/download/curl-8.23.0.tar.xz"
+tarball-sha256 = "8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5"
+signature = "https://curl.se/download/curl-8.23.0.tar.xz.asc"
+signer = "27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2"
+note = "The signer is Daniel Stenberg, the maintainer of curl (the key of pkgs/git). The build checks the SHA-256 and the signature of the tarball, the tag, and that each file of the commit has the same bytes in the tarball."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+[[dep]]
+name = "zstd"
+version = "1.6.0"
+tarball = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz"
+tarball-sha256 = "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+signature = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz.sig"
+signer = "4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The signer is the Zstandard Release Signing Key (signing@zstd.net); the key comes from keyserver.ubuntu.com (the key of pkgs/erofs-utils). The build links lib/ only."
+
+[[dep]]
+name = "brotli"
+version = "1.2.1"
+repo = "https://github.com/google/brotli.git"
+ref = "v1.2.1"
+commit = "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d"
+licence = "MIT"
+note = "Upstream publishes no release tarball. The source asset is the git archive of the commit of the tag."
+
+[[dep]]
+name = "nghttp2"
+version = "1.71.0"
+tarball = "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz"
+tarball-sha256 = "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116"
+signature = "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz.asc"
+signer = "F4F3B91474D1EB29889BD0EF7E8403D5D673C366"
+licence = "MIT"
+note = "The signer is Tatsuhiro Tsujikawa, the author of nghttp2, nghttp3 and ngtcp2; a subkey signs. The key comes from keyserver.ubuntu.com. The build links the library only."
+
+[[dep]]
+name = "nghttp3"
+version = "1.19.0"
+tarball = "https://github.com/ngtcp2/nghttp3/releases/download/v1.19.0/nghttp3-1.19.0.tar.xz"
+tarball-sha256 = "228e17f5cc3d4de7bfced9912bd09de30e7f45741cc47503cf88d3fa9209e155"
+signature = "https://github.com/ngtcp2/nghttp3/releases/download/v1.19.0/nghttp3-1.19.0.tar.xz.asc"
+signer = "F4F3B91474D1EB29889BD0EF7E8403D5D673C366"
+licence = "MIT"
+note = "The signer is Tatsuhiro Tsujikawa; a subkey signs."
+
+[[dep]]
+name = "ngtcp2"
+version = "1.26.0"
+tarball = "https://github.com/ngtcp2/ngtcp2/releases/download/v1.26.0/ngtcp2-1.26.0.tar.xz"
+tarball-sha256 = "7804aa0fa1c39942ba322a90805824c37231f7675b08d0c3cc4332858a7b085e"
+signature = "https://github.com/ngtcp2/ngtcp2/releases/download/v1.26.0/ngtcp2-1.26.0.tar.xz.asc"
+signer = "F4F3B91474D1EB29889BD0EF7E8403D5D673C366"
+licence = "MIT"
+note = "The signer is Tatsuhiro Tsujikawa; a subkey signs. The build links libngtcp2 and libngtcp2_crypto_ossl (the QUIC API of OpenSSL)."
+
+[[dep]]
+name = "c-ares"
+version = "1.34.9"
+tarball = "https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz"
+tarball-sha256 = "9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f"
+signature = "https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz.asc"
+signer = "DA7D64E4C82C6294CB73A20E22E3D13B5411B7CA"
+licence = "MIT"
+note = "The signer is Brad House, the maintainer of c-ares; a subkey signs. The key comes from keys.openpgp.org."
+
+[[dep]]
+name = "libssh2"
+version = "1.11.1"
+tarball = "https://libssh2.org/download/libssh2-1.11.1.tar.xz"
+tarball-sha256 = "9954cb54c4f548198a7cbebad248bdc87dd64bd26185708a294b2b50771e3769"
+signature = "https://libssh2.org/download/libssh2-1.11.1.tar.xz.asc"
+signer = "27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2"
+licence = "BSD-3-Clause"
+note = "The signer is Daniel Stenberg (the key of pkgs/git)."
+
+[[dep]]
+name = "libunistring"
+version = "1.5"
+tarball = "https://ftp.gnu.org/gnu/libunistring/libunistring-1.5.tar.xz"
+tarball-sha256 = "fe89007a8a414ae4790b816b86859e877d3ab135db3c37f06541ff7e85ac344b"
+signature = "https://ftp.gnu.org/gnu/libunistring/libunistring-1.5.tar.xz.sig"
+signer = "E0FFBD975397F77A32AB76ECB6301D9E1BBEAC08"
+licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+note = "The signer is Bruno Haible, the maintainer of libunistring; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+[[dep]]
+name = "libidn2"
+version = "2.3.8"
+tarball = "https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz"
+tarball-sha256 = "f557911bf6171621e1f72ff35f5b1825bb35b52ed45325dcdee931e5d3c0787a"
+signature = "https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz.sig"
+signer = "B1D2BD1375BECB784CF4F8C4D73CF638C53C06BE"
+licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+note = "The signer is Simon Josefsson, the maintainer of libidn2; a subkey signs. The key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links the library only (the tool idn2 is GPL-3.0-or-later and not in the link)."
+
+[[dep]]
+name = "libpsl"
+version = "0.23.3"
+tarball = "https://github.com/rockdaboot/libpsl/releases/download/0.23.3/libpsl-0.23.3.tar.gz"
+tarball-sha256 = "93941f85a1e7bd593fa94f299233cb5dfc91cd144fd9a78a6ceb75001c5b03be"
+signature = "https://github.com/rockdaboot/libpsl/releases/download/0.23.3/libpsl-0.23.3.tar.gz.sig"
+signer = "1CB27DBC98614B2D5841646D08302DB6A2670428"
+licence = "MIT AND MPL-2.0"
+note = "The signer is Tim Ruehsen, the author of libpsl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tarball holds the Public Suffix List (MPL-2.0 data, built into the library as a table): its source is the tarball."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
