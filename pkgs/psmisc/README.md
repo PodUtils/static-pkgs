@@ -23,7 +23,8 @@ archive of the commit of the tag) and its signature, and the source of each `[[d
 ## Features
 
 On: `statx`, the line-drawing characters of the terminal in `pstree`
-(ncurses), `peekfd` (amd64 and arm64).
+(ncurses), `peekfd` (amd64 and arm64; on another host only when configure of
+psmisc builds it: not on s390x and riscv64).
 Off: SELinux and AppArmor (each needs a shared library; a static program
 cannot load one), NLS (no message catalogs). No `pstree.x11`: it is a
 link to `pstree` for X11 terminals.

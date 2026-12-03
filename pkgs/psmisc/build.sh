@@ -37,7 +37,15 @@ cp "/work/inst/usr/bin/killall" /work/stage/bin/killall
 cp "/work/inst/usr/bin/fuser" /work/stage/bin/fuser
 cp "/work/inst/usr/bin/pstree" /work/stage/bin/pstree
 cp "/work/inst/usr/bin/prtstat" /work/stage/bin/prtstat
-cp "/work/inst/usr/bin/peekfd" /work/stage/bin/peekfd
+# peekfd reads the registers of the CPU: configure of psmisc builds it for
+# x86_64, aarch64 and some others only (not for s390x, riscv64, i686 with
+# musl). It is in the archive when the build makes it.
+if [ -f /work/inst/usr/bin/peekfd ]; then
+    cp /work/inst/usr/bin/peekfd /work/stage/bin/peekfd
+else
+    case $PKG_ARCH in amd64 | arm64) die "no peekfd on $PKG_ARCH" ;; esac
+    say "no peekfd on $PKG_ARCH (configure of psmisc does not build it)"
+fi
 cp "/work/inst/usr/bin/pslog" /work/stage/bin/pslog
 stage_check
 b=/work/stage/bin

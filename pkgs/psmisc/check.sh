@@ -13,10 +13,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
 . "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"
-ck_members psmisc ./bin/killall ./bin/fuser ./bin/pstree ./bin/prtstat ./bin/peekfd ./bin/pslog
+# peekfd: on amd64 and arm64 always; on another host when psmisc builds it.
+pk=
+if [ "$arch" = amd64 ] || [ "$arch" = arm64 ] || [ -e "$root/bin/peekfd" ]; then pk=peekfd; fi
+# shellcheck disable=SC2086 # pk is empty or one word.
+ck_members psmisc ./bin/killall ./bin/fuser ./bin/pstree ./bin/prtstat ${pk:+./bin/$pk} ./bin/pslog
 ck_static
 b=$root/bin
-for p in killall fuser pstree prtstat peekfd pslog; do
+for p in killall fuser pstree prtstat $pk pslog; do
     ck_line "$version" "$b/$p" -V
 done
 # A child process with a name of its own: a copy of sleep.
