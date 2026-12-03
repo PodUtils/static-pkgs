@@ -1,0 +1,105 @@
+# The static GNU Wget of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "wget"
+version = "1.25.0"
+summary = "GNU Wget 1.25.0 with OpenSSL 4, zlib, PCRE2, c-ares, libidn2 and libpsl, fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU Wget is GPL-3.0-or-later with an exception to link OpenSSL (COPYING of the source). OpenSSL is Apache-2.0, zlib is Zlib, PCRE2 is BSD-3-Clause WITH PCRE2-exception, c-ares and libpsl are MIT, libidn2 and libunistring are LGPL-3.0-or-later OR GPL-2.0-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/wget.git"
+ref = "v1.25.0"
+commit = "abb989138731341e5cfd285d272b24afb60fd1a9"
+tarball = "https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz"
+tarball-sha256 = "766e48423e79359ea31e41db9e5c289675947a7fcf2efdcedb726ac9d0da3784"
+signature = "https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz.sig"
+signer = "7845120B07CBD8D6ECE5FF2B2A1743EDA91A35B6"
+note = "The signer is Darshit Shah, a maintainer of Wget; a subkey signs. The key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg; keys/ has the key of keyserver.ubuntu.com as it is (an import by gpg drops its subkeys: their bindings use SHA-1). The key expired on 2025-11-10, after the signature of 2024-11-10. The tag v1.25.0 is the tag object 36e86b701477fc44ed4886d1994eb3e038b9ffda."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+[[dep]]
+name = "pcre2"
+version = "10.49"
+tarball = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz"
+tarball-sha256 = "929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae"
+signature = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz.sig"
+signer = "A95536204A3BB489715231282A98E77EB6F24CA8"
+licence = "BSD-3-Clause WITH PCRE2-exception"
+note = "The signer is Nicholas Wilson, who makes the releases of PCRE2; a subkey signs. The key comes from keys.openpgp.org. The build links libpcre2-8 with the JIT."
+
+[[dep]]
+name = "c-ares"
+version = "1.34.9"
+tarball = "https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz"
+tarball-sha256 = "9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f"
+signature = "https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz.asc"
+signer = "DA7D64E4C82C6294CB73A20E22E3D13B5411B7CA"
+licence = "MIT"
+note = "The signer is Brad House, the maintainer of c-ares; a subkey signs. The key comes from keys.openpgp.org."
+
+[[dep]]
+name = "libunistring"
+version = "1.5"
+tarball = "https://ftp.gnu.org/gnu/libunistring/libunistring-1.5.tar.xz"
+tarball-sha256 = "fe89007a8a414ae4790b816b86859e877d3ab135db3c37f06541ff7e85ac344b"
+signature = "https://ftp.gnu.org/gnu/libunistring/libunistring-1.5.tar.xz.sig"
+signer = "E0FFBD975397F77A32AB76ECB6301D9E1BBEAC08"
+licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+note = "The signer is Bruno Haible, the maintainer of libunistring; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+[[dep]]
+name = "libidn2"
+version = "2.3.8"
+tarball = "https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz"
+tarball-sha256 = "f557911bf6171621e1f72ff35f5b1825bb35b52ed45325dcdee931e5d3c0787a"
+signature = "https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz.sig"
+signer = "B1D2BD1375BECB784CF4F8C4D73CF638C53C06BE"
+licence = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+note = "The signer is Simon Josefsson, the maintainer of libidn2; a subkey signs. The key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links the library only (the tool idn2 is GPL-3.0-or-later and not in the link)."
+
+[[dep]]
+name = "libpsl"
+version = "0.23.3"
+tarball = "https://github.com/rockdaboot/libpsl/releases/download/0.23.3/libpsl-0.23.3.tar.gz"
+tarball-sha256 = "93941f85a1e7bd593fa94f299233cb5dfc91cd144fd9a78a6ceb75001c5b03be"
+signature = "https://github.com/rockdaboot/libpsl/releases/download/0.23.3/libpsl-0.23.3.tar.gz.sig"
+signer = "1CB27DBC98614B2D5841646D08302DB6A2670428"
+licence = "MIT AND MPL-2.0"
+note = "The signer is Tim Ruehsen, the author of libpsl; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tarball holds the Public Suffix List (MPL-2.0 data, built into the library as a table): its source is the tarball."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
