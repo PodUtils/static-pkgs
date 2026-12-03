@@ -194,7 +194,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "7z"
-state = "wanted"
+state = "recipe"
+package = "7zip"
 strategy = "source"
 upstream = "https://github.com/ip7z/7zip"
 asked-by = "owner"
@@ -291,7 +292,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "cron"
-state = "wanted"
+state = "recipe"
+package = "cronie"
 strategy = "source"
 upstream = "https://github.com/cronie-crond/cronie"
 asked-by = "owner"
@@ -334,7 +336,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "dbus"
-state = "wanted"
+state = "recipe"
+package = "dbus"
 strategy = "source"
 upstream = "https://gitlab.freedesktop.org/dbus/dbus"
 asked-by = "owner"
@@ -387,24 +390,27 @@ asked-by = "podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner"
 
 [[tool]]
 name = "fuse-exfat"
-state = "wanted"
+state = "recipe"
+package = "fuse-exfat"
 strategy = "source"
 upstream = "https://github.com/relan/exfat"
 asked-by = "owner"
 
 [[tool]]
 name = "exfatprogs"
-state = "wanted"
+state = "recipe"
+package = "exfatprogs"
 strategy = "source"
 upstream = "https://github.com/exfatprogs/exfatprogs"
 asked-by = "owner"
 
 [[tool]]
 name = "dwarfs"
-state = "wanted"
+state = "blocked"
 strategy = "source"
 upstream = "https://github.com/mhx/dwarfs"
 asked-by = "owner"
+notes = "A build from source is a large C++20 job (Boost, folly, fmt, range-v3 and 12 C libraries). A mirror of the static binaries of upstream cannot give the exact source of their LGPL parts (libfuse3 and others)."
 
 [[tool]]
 name = "gettext"
@@ -438,14 +444,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "fuse"
-state = "wanted"
+state = "recipe"
+package = "fuse"
 strategy = "source"
 upstream = "https://github.com/libfuse/libfuse"
 asked-by = "owner"
 
 [[tool]]
 name = "fuse3"
-state = "wanted"
+state = "recipe"
+package = "fuse3"
 strategy = "source"
 upstream = "https://github.com/libfuse/libfuse"
 asked-by = "owner"
@@ -459,14 +467,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "fuse-overlayfs"
-state = "wanted"
+state = "recipe"
+package = "fuse-overlayfs"
 strategy = "source"
 upstream = "https://github.com/containers/fuse-overlayfs"
 asked-by = "owner"
 
 [[tool]]
 name = "gdb"
-state = "wanted"
+state = "recipe"
+package = "gdb"
 strategy = "source"
 upstream = "https://www.sourceware.org/gdb/"
 asked-by = "owner"
@@ -563,7 +573,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "proot"
-state = "wanted"
+state = "recipe"
+package = "proot"
 strategy = "source"
 upstream = "https://github.com/proot-me/proot"
 asked-by = "owner"
@@ -608,7 +619,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "slirp4netns"
-state = "wanted"
+state = "recipe"
+package = "slirp4netns"
 strategy = "source"
 upstream = "https://github.com/rootless-containers/slirp4netns"
 asked-by = "owner"
@@ -629,7 +641,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "squashfs-tools-ng"
-state = "wanted"
+state = "recipe"
+package = "squashfs-tools-ng"
 strategy = "source"
 upstream = "https://github.com/AgentD/squashfs-tools-ng"
 asked-by = "owner"
@@ -706,14 +719,16 @@ notes = "The savannah repository which.git has no tag: the tag check cannot pass
 
 [[tool]]
 name = "xclip"
-state = "wanted"
+state = "recipe"
+package = "xclip"
 strategy = "source"
 upstream = "https://github.com/astrand/xclip"
 asked-by = "owner"
 
 [[tool]]
 name = "xdotool"
-state = "wanted"
+state = "recipe"
+package = "xdotool"
 strategy = "source"
 upstream = "https://github.com/jordansissel/xdotool"
 asked-by = "owner"
