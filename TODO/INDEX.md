@@ -27,32 +27,32 @@ entries.
 
 ## Entries
 
-**17 entries: 0 open, 0 partial, 0 blocked, 0 done.**
+**17 entries: 3 open, 3 partial, 1 blocked, 10 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 0 | 0 | 0 | 0 | 0 |
-| P2 | 0 | 0 | 0 | 0 | 0 |
+| P1 | 0 | 1 | 1 | 8 | 10 |
+| P2 | 3 | 2 | 0 | 2 | 7 |
 | P3 | 0 | 0 | 0 | 0 | 0 |
-| **All** | 0 | 0 | 0 | 0 | 17 |
+| **All** | 3 | 3 | 1 | 10 | 17 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T-001](pipeline.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-002](pipeline.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-003](pipeline.md) | P2 | 0 | 0 | 0 | 0 | 0 |
-| [T-004](pipeline.md) | P2 | 0 | 0 | 0 | 0 | 0 |
-| [T-005](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-006](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-007](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-008](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-009](podvm.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-010](tools.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-011](tools.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-012](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
-| [T-013](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
-| [T-014](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
-| [T-015](tools.md) | P1 | 0 | 0 | 0 | 0 | 0 |
-| [T-016](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
-| [T-017](tools.md) | P2 | 0 | 0 | 0 | 0 | 0 |
+| [T-001](pipeline.md) | P1 | M | M0 | feature | done | Remove qemu hardcodes from pkg.py and release.yml and share ld -Map linked.txt helper (GitHub #1) |
+| [T-002](pipeline.md) | P1 | M | M1 | feature | blocked | Switch release attestation to SHA256SUMS.sigstore.json and emit release-index.json (GitHub #1) |
+| [T-003](pipeline.md) | P2 | M | M1 | feature | done | Publish static package archives and digests to ghcr.io/podutils/static-pkgs (GitHub #1) |
+| [T-004](pipeline.md) | P2 | L | M2 | feature | done | Add digest-pinned static musl devbox tool recipes for x86_64 and aarch64 (GitHub #1) |
+| [T-005](podvm.md) | P1 | S | M2 | feature | done | Add qemu-user for nine targets and qemu-system for riscv64, loongarch64, ppc64 and s390x to qemu (PodUtils/podvm#718) |
+| [T-006](podvm.md) | P1 | M | M2 | feature | done | Add a fully static Node.js with JSPI for linux-amd64 and linux-arm64 (PodUtils/podvm#718) |
+| [T-007](podvm.md) | P1 | S | M2 | feature | done | Add a static erofs-utils (mkfs.erofs --tar=f) for linux-amd64 and linux-arm64 (PodUtils/podcrates#288) |
+| [T-008](podvm.md) | P1 | S | M2 | feature | done | Test build of qemu-user with the persistent translation cache of podvm (PodUtils/podvm#727) |
+| [T-009](podvm.md) | P1 | S | M2 | feature | done | Test build of qemu-system-x86_64 with the PCID of x86 for TCG (PodUtils/podvm#726) |
+| [T-010](tools.md) | P1 | S | M2 | feature | partial | Publish each binary as a bare asset BIN-ARCH-Linux-SET |
+| [T-011](tools.md) | P1 | M | M2 | feature | done | A catalog of the tools: published, missing, source and links, checked for drift |
+| [T-012](tools.md) | P2 | S | M2 | feature | partial | Mirror an official static release of upstream |
+| [T-013](tools.md) | P2 | M | M2 | feature | open | Share a build cache across packages |
+| [T-014](tools.md) | P2 | L | M3 | feature | open | Build for the other architectures of the sibling projects with zig cc |
+| [T-015](tools.md) | P1 | S | M2 | feature | done | Survey the sibling projects for the tools, the targets and the features they need |
+| [T-016](tools.md) | P2 | L | M3 | feature | partial | Add the tools of the list of the owner |
+| [T-017](tools.md) | P2 | M | M3 | feature | open | Rebuild the published tools with all their features |
