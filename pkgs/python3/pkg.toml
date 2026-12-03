@@ -1,0 +1,132 @@
+# The static CPython of PodUtils: python3 with each extension module of
+# the standard library that builds static in the interpreter, and the
+# standard library in the archive. scripts/pkg.py reads this file. Each
+# pin is exact: the image by its digest, the git source by its commit,
+# each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "python3"
+version = "3.15.2"
+summary = "CPython 3.15.2 with its standard library and the extension modules in the binary (ssl and hashlib with OpenSSL, sqlite3, zlib, bz2, lzma, zstd, ctypes with libffi, readline, curses, decimal, uuid, pyexpat), fully static with musl"
+licence = "Python-2.0"
+licence-note = "CPython is PSF-2.0 (Python-2.0, LICENSE of the source); its bundled libmpdec is BSD-2-Clause, expat MIT, HACL* MIT. OpenSSL is Apache-2.0, SQLite is in the public domain, zlib is Zlib, bzip2 is bzip2-1.0.6, xz is 0BSD, zstd is BSD-3-Clause, libffi is MIT, ncurses is X11-distribute-modifications-variant, libuuid of util-linux is BSD-3-Clause, GNU readline is GPL-3.0-or-later (the module readline). The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/python/cpython.git"
+ref = "v3.15.2"
+commit = "5e58eaad7c58df58dfa8ea549c87996e01dd1077"
+tarball = "https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz"
+tarball-sha256 = "8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de"
+note = "The source of soarpkgs 55c774a (binaries/python3/static.nixpkgs.stable.yaml, pkgsStatic.python3 of nixpkgs) is the release tarball of python.org. 3.15.2 is the latest release on 2026-12-03. Upstream signs it with Sigstore only (PEP 761: no OpenPGP signature from 3.14); the build checks its SHA-256 and that the tag v3.15.2 (the tag object a4ed3466611d5941876ff91610601eb29543a5ff) is the commit."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git). The module zlib."
+
+[[dep]]
+name = "bzip2"
+version = "1.0.8"
+tarball = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+tarball-sha256 = "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+signature = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz.sig"
+signer = "EC3CFE88F6CA0788774F5C1D1AA44BE649DE760A"
+licence = "bzip2-1.0.6"
+note = "The pin of pkgs/libarchive. The signer is Mark Wielaard, the maintainer of bzip2; a subkey signs. The module bz2."
+
+[[dep]]
+name = "xz"
+version = "5.8.4"
+tarball = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz"
+tarball-sha256 = "4ce24038fd4221e0d13bc1a2de7a4db56e90b92b3bf75321f6c14be73f65de4b"
+signature = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz.sig"
+signer = "3690C240CE51B4670D30AD1C38EE757D69184620"
+licence = "0BSD"
+note = "The signer is Lasse Collin, the maintainer of XZ Utils (the key of pkgs/xz). The module lzma links liblzma only (0BSD)."
+
+[[dep]]
+name = "zstd"
+version = "1.6.0"
+tarball = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz"
+tarball-sha256 = "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+signature = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz.sig"
+signer = "4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The signer is the Zstandard Release Signing Key (the key of pkgs/erofs-utils). The module compression.zstd links lib/ only."
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The pin of pkgs/openssl. The signer is the release key of OpenSSL; a subkey signs. The modules ssl and hashlib."
+
+[[dep]]
+name = "sqlite"
+version = "3.54.1"
+repo = "https://github.com/sqlite/sqlite.git"
+ref = "version-3.54.1"
+commit = "57520227c95396ce39ba6ecaac8d475b78dd3964"
+licence = "blessing"
+note = "The source of pkgs/sqlite: the git archive of the commit of the tag version-3.54.1 of the mirror of upstream (upstream signs no tarball). The build makes the amalgamation and links libsqlite3 (public domain). The module sqlite3."
+
+[[dep]]
+name = "libffi"
+version = "3.8.2"
+tarball = "https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz"
+tarball-sha256 = "a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92"
+licence = "MIT"
+note = "The pin of pkgs/swtpm. Upstream signs no tarball. The module ctypes."
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux). The modules curses and curses.panel, and readline."
+
+[[dep]]
+name = "readline"
+version = "8.3"
+tarball = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz"
+tarball-sha256 = "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc"
+signature = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The pin of pkgs/gawk. The signer is Chet Ramey, the maintainer of readline. The module readline (the line editor of the interactive interpreter)."
+
+[[dep]]
+name = "util-linux"
+version = "2.42.4"
+tarball = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz"
+tarball-sha256 = "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec"
+signature = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.sign"
+signer = "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284"
+licence = "BSD-3-Clause"
+note = "The pin of pkgs/util-linux. The signer is Karel Zak, the maintainer of util-linux; the signature signs the uncompressed tar. The build links libuuid only (BSD-3-Clause): the module _uuid."
