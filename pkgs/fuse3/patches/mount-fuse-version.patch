@@ -1,0 +1,15 @@
+--- a/util/mount.fuse.c
++++ b/util/mount.fuse.c
+@@ -266,6 +266,12 @@
+ 	if (type && !type[0])
+ 		type = NULL;
+ 
++	if (argc == 2 && (strcmp(argv[1], "-V") == 0 ||
++			  strcmp(argv[1], "--version") == 0)) {
++		printf("%s version: %s\n", basename, PACKAGE_VERSION);
++		exit(0);
++	}
++
+ 	if (argc < 3) {
+ 		fprintf(stderr,
+ 			"usage: %s %s destination [-t type] [-o opt[,opts...]]\n",

@@ -1,0 +1,35 @@
+# The static fuse3 of PodUtils: the helpers of libfuse 3 (fusermount3,
+# mount.fuse3). scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, the tarball by its
+# SHA-256 and its signature of signify (build.sh checks it).
+name = "fuse3"
+version = "3.18.3"
+summary = "fusermount3 and mount.fuse3 of libfuse 3.18.3, fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "The programs of util/ (fusermount3, mount.fuse3) are GPL-2.0-only; the library libfuse3 (lib/) is LGPL-2.1-only (LICENSE of the source). The source tarball and its signature are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+patches = ["patches/mount-fuse-version.patch"]
+
+[source]
+repo = "https://github.com/libfuse/libfuse.git"
+ref = "fuse-3.18.3"
+commit = "3dbcfce64ba0dd529cec7b94305662e7901a991b"
+tarball = "https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz"
+tarball-sha256 = "bcd19582c5e30f7fe45dd86a5540e998590aa01903afc7ebcbeea6c8ac5421ee"
+extra-sources = ["fuse-3.18.3.tar.gz.sig"]
+note = "libfuse signs the tarball with signify, not with OpenPGP: build.sh checks fuse-3.18.3.tar.gz.sig with keys/fuse-3.18.pub (signify/fuse-3.18.pub of the tag fuse-3.18.3). The tag fuse-3.18.3 is the tag object 0b00ef265634bce74520bda970d1db3a35b2b9b4."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
