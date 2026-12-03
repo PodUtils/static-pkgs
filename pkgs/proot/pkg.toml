@@ -1,0 +1,95 @@
+# The static proot of PodUtils: chroot, mount --bind and binfmt_misc in
+# user space (ptrace), and care, which records a run for an other host.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, each git source by its commit, each tarball by its SHA-256 and,
+# when upstream signs it, by its signature.
+name = "proot"
+version = "5.5.0"
+summary = "proot 5.5.0 and care 2.3.0 with talloc 2.5.0 and libarchive 3.8.11 (zlib, xz, lzo), fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "PRoot and CARE are GPL-2.0-or-later (COPYING of the source); lib/uthash (the dep uthash, headers) is BSD-1-Clause. talloc is LGPL-3.0-or-later, libarchive is BSD-2-Clause, zlib is Zlib, liblzma is 0BSD, lzo is GPL-2.0-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/proot-me/proot.git"
+ref = "v5.5.0"
+commit = "25dc6a3134891f98a79f57ce1c2c1b23ff15cad1"
+note = "The tag v5.5.0 is a light tag (no signature), and upstream publishes no source tarball: the source asset is the git archive of the commit."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "uthash"
+version = "2.3.0"
+repo = "https://github.com/troydhanson/uthash.git"
+ref = "v2.3.0"
+commit = "e493aa90a2833b4655927598f169c31cfcdf7861"
+licence = "BSD-1-Clause"
+note = "The submodule lib/uthash of proot at the commit v5.5.0 is this commit (the tag v2.3.0 of uthash, a light tag). The git archive of proot has no submodule: the build puts the git archive of uthash at lib/uthash. Headers only."
+
+[[dep]]
+name = "talloc"
+version = "2.5.0"
+tarball = "https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz"
+tarball-sha256 = "912afa237510ae542a7733998eb18a12bcda35ab6729c8e2ddb43e8d0ebab007"
+signature = "https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.asc"
+signer = "9147A339719518EE9011BCB54793916113084025"
+licence = "LGPL-3.0-or-later"
+note = "The signer is the Samba Library Distribution Key; it signs the uncompressed tar. The key comes from keys.openpgp.org (keyserver.ubuntu.com has an expired copy). The build links talloc.c and lib/replace/replace.c (LGPL-3.0-or-later)."
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+
+[[dep]]
+name = "xz"
+version = "5.8.4"
+tarball = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz"
+tarball-sha256 = "4ce24038fd4221e0d13bc1a2de7a4db56e90b92b3bf75321f6c14be73f65de4b"
+signature = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz.sig"
+signer = "3690C240CE51B4670D30AD1C38EE757D69184620"
+licence = "0BSD"
+note = "The signer is Lasse Collin, the maintainer of XZ Utils (the key of pkgs/xz). The build links liblzma only (0BSD)."
+
+
+[[dep]]
+name = "lzo"
+version = "2.10"
+tarball = "https://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz"
+tarball-sha256 = "c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072"
+licence = "GPL-2.0-or-later"
+note = "Upstream signs no tarball; the SHA-256 is the one of the formula lzo of Homebrew for the same URL. The build links liblzo2 (GPL-2.0-or-later); libarchive writes lzop with it."
+
+[[dep]]
+name = "libarchive"
+version = "3.8.11"
+tarball = "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz"
+tarball-sha256 = "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2"
+signature = "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz.asc"
+signer = "659C84C0E23EA1FA97E0B58CC040B508D63D2B36"
+licence = "BSD-2-Clause"
+note = "The pin and the key of pkgs/libarchive (Martin Matuska). care links libarchive with zlib, xz and lzo."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libstdc++-dev"
+reason = "libstdc++.a of GCC (the link of care names -lstdc++): the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
