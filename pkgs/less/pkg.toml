@@ -1,0 +1,55 @@
+# The static less of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "less"
+version = "710"
+summary = "less 710 (less, lessecho) with ncurses and PCRE2, fully static with musl"
+licence = "GPL-3.0-or-later OR BSD-2-Clause"
+licence-note = "less is GPL-3.0-or-later OR the Less License (a BSD-2-Clause style licence; COPYING and LICENSE of the source). ncurses is X11-distribute-modifications-variant; PCRE2 is BSD-3-Clause WITH PCRE2-exception. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/gwsw/less.git"
+ref = "v710"
+commit = "050dff7ed495bd8e1d6ef09d37feb1ce0d351534"
+tarball = "https://www.greenwoodsoftware.com/less/less-710.tar.gz"
+tarball-sha256 = "d1008fb78dcae1323ddab664bcb352a61f022b1b131bd8018548e021d975ec7a"
+signature = "https://www.greenwoodsoftware.com/less/less-710.sig"
+signer = "AE27252BD6846E7D6EAE1DD6F153A7C833235259"
+note = "The signer is Mark Nudelman, the author of less; the key comes from keys.openpgp.org. github.com/gwsw/less is the repository of upstream; the tag v710 is the tag object 36974430e9cd6ecbaabfceb7979eb422fc24c7ea."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "pcre2"
+version = "10.49"
+tarball = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz"
+tarball-sha256 = "929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae"
+signature = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz.sig"
+signer = "A95536204A3BB489715231282A98E77EB6F24CA8"
+licence = "BSD-3-Clause WITH PCRE2-exception"
+note = "The signer is Nicholas Wilson, who makes the releases of PCRE2; a subkey signs. The key comes from keys.openpgp.org. The build links libpcre2-8 with the JIT."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
