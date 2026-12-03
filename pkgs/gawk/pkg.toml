@@ -6,7 +6,7 @@ name = "gawk"
 version = "5.4.2"
 summary = "GNU awk 5.4.2 with GMP and MPFR (-M), fully static with musl"
 licence = "GPL-3.0-or-later"
-licence-note = "GNU awk is GPL-3.0-or-later (COPYING of the source). GMP is LGPL-3.0-or-later OR GPL-2.0-or-later, MPFR is LGPL-3.0-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+licence-note = "GNU awk is GPL-3.0-or-later (COPYING of the source). GMP is LGPL-3.0-or-later OR GPL-2.0-or-later, MPFR is LGPL-3.0-or-later, GNU readline is GPL-3.0-or-later, ncurses is X11-distribute-modifications-variant. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
 hosts = ["amd64", "arm64"]
 
 [source]
@@ -43,6 +43,26 @@ signature = "https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz.sig"
 signer = "A534BE3F83E241D918280AEB5831D11A0D4DB02A"
 licence = "LGPL-3.0-or-later"
 note = "The signer is Vincent Lefevre, a maintainer of MPFR; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg."
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "readline"
+version = "8.3"
+tarball = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz"
+tarball-sha256 = "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc"
+signature = "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz.sig"
+signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+licence = "GPL-3.0-or-later"
+note = "The signer is Chet Ramey, the maintainer of readline; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The build links libreadline and libhistory."
 
 # A file of the static link with a copyleft licence and no source asset
 # must match one of these, with the reason (scripts/pkg.py linked).

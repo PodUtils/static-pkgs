@@ -10,20 +10,30 @@
 set -eu
 # shellcheck source=/dev/null # scripts/pkglib.sh, at /scripts in the container.
 . /scripts/pkglib.sh
+# shellcheck source=/dev/null # scripts/pkglib2.sh, at /scripts in the container.
+. /scripts/pkglib2.sh
 
 start
 pkg_source
 export PKG_CONFIG="pkgconf --static"
 dep_gmp
 dep_ac mpfr --with-gmp="$deps/gmp" CFLAGS="-O2 -fPIC"
+dep_ncurses
+dep_ac readline --with-curses CFLAGS="-O2 -fPIC"
+# The test of configure links -lreadline with "", -ltermcap, -lcurses or
+# -lncurses. With the static libraries, tgetent is in libtinfow.a:
+# libtermcap.a is a link to it.
+ln -sf libtinfow.a "$deps/ncurses/lib/libtermcap.a"
 
-# gawk: GMP and MPFR for -M; no readline (the static test of configure
-# fails: the debugger reads plain lines), no dynamic extensions (a static program cannot load one), no NLS. GNU ld
-# writes the map of the link to /work/maps/gawk.map.
+# gawk: GMP and MPFR for -M, GNU readline for the debugger (with the
+# terminfo library of ncurses), no dynamic extensions (a static program
+# cannot load one), no NLS. GNU ld writes the map of the link to
+# /work/maps/gawk.map.
 cd "$tree"
-./configure --prefix=/usr --disable-extensions --disable-nls --without-readline \
+./configure --prefix=/usr --disable-extensions --disable-nls --with-readline \
     --with-mpfr="$deps/mpfr" \
     LDFLAGS="$LDFLAGS -static -Wl,-Map=/work/maps/" || ac_fail
+grep -q '^#define HAVE_LIBREADLINE 1' config.h || die "configure finds no sane readline"
 make -j"$(nproc)"
 cd /
 cp "$tree/gawk" /work/stage/bin/gawk
@@ -35,5 +45,5 @@ line=$($b/gawk --version | head -n1)
 case $line in "GNU Awk $PKG_VERSION"*) ;; *) die "gawk --version gives '$line'" ;; esac
 [ "$(echo '3 4' | $b/gawk '{ print $1 * $2 }')" = 12 ] || die "gawk does not multiply"
 pack gawk /work/stage
-linked dep:gmp dep:mpfr
+linked dep:gmp dep:mpfr dep:ncurses dep:readline
 finish
