@@ -3,7 +3,7 @@
 Vim 9.2 with the patches 1-1456, fully static with musl, for a Linux
 host (amd64, arm64): `vim`, `xxd`, and the links `vi`, `view`, `ex`,
 `rvim`, `rview` and `vimdiff`. It links ncurses 6.6 (the entries of the
-common terminals are built in) and libacl 2.3.2 with libattr 2.5.2, each
+common terminals are built in) and libacl 2.4.0 with libattr 2.6.0, each
 built from its pinned tarball of upstream.
 
 ## Assets
