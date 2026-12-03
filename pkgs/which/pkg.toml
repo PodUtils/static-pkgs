@@ -1,0 +1,31 @@
+# The static GNU which of PodUtils. scripts/pkg.py reads this file. Each
+# pin is exact: the image by its digest, the tarball by its SHA-256 and
+# its signature.
+name = "which"
+version = "2.26"
+summary = "GNU which 2.26, the tool that shows the full path of a command, fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU which is GPL-3.0-or-later (COPYING and which.c of the source); bash.c of the source is GPL-2.0-or-later. The binary also links musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source tarball of upstream and its signature are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+tarball = "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz"
+tarball-sha256 = "758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2"
+signature = "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz.sig"
+signer = "8020B2666305EE2FD53E6827C155A4EEE4E527A2"
+note = "The source of soarpkgs 55c774a (binaries/which/static.nixpkgs.stable.yaml) is the release tarball of GNU (www.gnu.org/software/which). 2.26 is the latest release on 2026-12-03. A source with no tag (the owner, 2026-12-03): the tarball is pinned by its SHA-256 and the version. The signer is Carlo Wood, the maintainer; the same key signs which 2.23. The key is from gnu-keyring.gpg of ftp.gnu.org."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
