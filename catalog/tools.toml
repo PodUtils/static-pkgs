@@ -509,7 +509,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "tree"
-state = "wanted"
+state = "recipe"
+package = "tree"
 strategy = "source"
 upstream = "https://gitlab.com/OldManProgrammer/unix-tree"
 asked-by = "owner"
@@ -785,7 +786,8 @@ asked-by = "podrunner (survey T-015)"
 
 [[tool]]
 name = "skopeo"
-state = "wanted"
+state = "recipe"
+package = "skopeo"
 strategy = "source"
 upstream = "https://github.com/containers/skopeo"
 asked-by = "podrunner, podos (survey T-015)"
@@ -799,14 +801,16 @@ asked-by = "podcrates, podssh (survey T-015)"
 
 [[tool]]
 name = "nftables"
-state = "wanted"
+state = "recipe"
+package = "nftables"
 strategy = "source"
 upstream = "https://git.netfilter.org/nftables/"
 asked-by = "podnet, podinit (survey T-015)"
 
 [[tool]]
 name = "unbound"
-state = "wanted"
+state = "recipe"
+package = "unbound"
 strategy = "source"
 upstream = "https://github.com/NLnetLabs/unbound"
 asked-by = "podcrates, podssh (survey T-015)"
@@ -865,7 +869,8 @@ asked-by = "survey T-015"
 
 [[tool]]
 name = "earlyoom"
-state = "wanted"
+state = "recipe"
+package = "earlyoom"
 strategy = "source"
 upstream = "https://github.com/rfjakob/earlyoom"
 asked-by = "survey T-015"
@@ -879,7 +884,8 @@ asked-by = "survey T-015"
 
 [[tool]]
 name = "passt"
-state = "wanted"
+state = "recipe"
+package = "passt"
 strategy = "source"
 upstream = "https://passt.top"
 asked-by = "survey T-015"
