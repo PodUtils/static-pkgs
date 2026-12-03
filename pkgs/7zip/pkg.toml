@@ -1,0 +1,37 @@
+# The static 7-Zip of PodUtils: 7zz, the console program of 7-Zip with
+# each format. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, the tarball by its
+# SHA-256.
+name = "7zip"
+version = "26.06"
+summary = "7zz of 7-Zip 26.06 (each format, the codecs of RAR, AES), fully static with musl"
+licence = "LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND LicenseRef-unRAR-restriction"
+licence-note = "7-Zip is LGPL-2.1-or-later; CPP/7zip/Compress/Rar* are LGPL-2.1-or-later with the unRAR licence restriction; LzfseDecoder.cpp and C/ZstdDec.c are BSD-3-Clause; C/Xxh64.c is BSD-2-Clause; some files are public domain (DOC/License.txt of the source). The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/ip7z/7zip.git"
+ref = "26.06"
+commit = "d3296e39e1f1f92c7b41c0c3848e65640428d42d"
+tarball = "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-src.tar.xz"
+tarball-sha256 = "a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4"
+note = "7-Zip signs no tarball. The SHA-256 is the digest of the asset of the GitHub release of ip7z/7zip, the repository of Igor Pavlov (www.7-zip.org links it). The tag 26.06 is a light tag. The tarball has no top directory and CRLF line ends; the build checks that each file of the commit is in it with the same text (but the line ends)."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libstdc++-dev"
+reason = "libstdc++.a of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source"
