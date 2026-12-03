@@ -1,0 +1,62 @@
+libcap 2.78: getcap, setcap, getpcaps and capsh have no option that
+reports the version. Add --version as the only argument: the program
+prints "NAME (libcap) MAJOR.MINOR" and exits 0. The rule of static-pkgs
+asks each binary to report its version. Reproduce: run "getcap
+--version"; getcap 2.78 gives its usage text and exits 1.
+
+--- a/progs/capsh.c
++++ b/progs/capsh.c
+@@ -512,6 +512,11 @@
+     unsigned i;
+     int strict = 0, quiet_start = 0, dont_set_env = 0;
+     const char *shell = SHELL;
++
++    if (argc == 2 && !strcmp(argv[1], "--version")) {
++	printf("capsh (libcap) %d.%d\n", LIBCAP_MAJOR, LIBCAP_MINOR);
++	return 0;
++    }
+ 
+     for (i=1; i<argc; ++i) {
+ 	if (!strcmp("--quiet", argv[i])) {
+--- a/progs/getcap.c
++++ b/progs/getcap.c
+@@ -82,6 +82,11 @@
+ {
+     int i, c;
+ 
++    if (argc == 2 && !strcmp(argv[1], "--version")) {
++	printf("getcap (libcap) %d.%d\n", LIBCAP_MAJOR, LIBCAP_MINOR);
++	return 0;
++    }
++
+     while ((c = getopt(argc, argv, "rvhnl")) > 0) {
+ 	switch(c) {
+ 	case 'r':
+--- a/progs/getpcaps.c
++++ b/progs/getpcaps.c
+@@ -33,6 +33,11 @@
+     int verbose = 0;
+     int iab = 0;
+     cap_iab_t noiab = cap_iab_init();
++
++    if (argc == 2 && !strcmp(argv[1], "--version")) {
++	printf("getpcaps (libcap) %d.%d\n", LIBCAP_MAJOR, LIBCAP_MINOR);
++	return 0;
++    }
+ 
+     if (argc < 2) {
+ 	usage(1);
+--- a/progs/setcap.c
++++ b/progs/setcap.c
+@@ -106,6 +106,11 @@
+     cap_value_t capflag;
+     uid_t rootid = 0, f_rootid;
+ 
++    if (argc == 2 && !strcmp(argv[1], "--version")) {
++	printf("setcap (libcap) %d.%d\n", LIBCAP_MAJOR, LIBCAP_MINOR);
++	return 0;
++    }
++
+     if (argc < 2) {
+ 	usage(1);
+     }

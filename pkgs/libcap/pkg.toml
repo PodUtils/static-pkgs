@@ -1,0 +1,38 @@
+# The static libcap tools of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "libcap"
+version = "2.78"
+summary = "The tools of libcap 2.78 (capsh, getcap, setcap, getpcaps), fully static with musl"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+licence-note = "libcap and its tools are BSD-3-Clause OR GPL-2.0-only (License of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/libcap-2.78-version.patch"]
+
+[source]
+repo = "https://git.kernel.org/pub/scm/libs/libcap/libcap.git"
+ref = "libcap-2.78"
+commit = "a1fef85d27d0ee12729a64d1c9b2183c6007e56a"
+tarball = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz"
+tarball-sha256 = "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11"
+signature = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.sign"
+signer = "38A644698C69787344E954CE29EE848AE2CCF3F4"
+note = "The signer is Andrew G. Morgan, the maintainer of libcap; the key comes from keyserver.ubuntu.com (the key of pkgs/iproute2). The signature signs the uncompressed tar. The tag libcap-2.78 is the tag object 7a89aa42efc57e18f8c42de700f6367bd7531a1a."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
