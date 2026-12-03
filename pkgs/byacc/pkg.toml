@@ -1,0 +1,35 @@
+# The static Berkeley yacc of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "byacc"
+version = "20260126"
+summary = "Berkeley yacc (byacc) 20260126 with the btyacc backtracking extension, fully static with musl"
+licence = "LicenseRef-public-domain"
+licence-note = "Berkeley yacc is in the public domain (README and LICENSE of the source); the skeletons in the output have no licence condition. The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/ThomasDickey/byacc-snapshots.git"
+ref = "t20260126"
+commit = "7856d035dd27104782612818630adc5011214c31"
+tarball = "https://invisible-island.net/archives/byacc/byacc-20260126.tgz"
+tarball-sha256 = "b618c5fb44c2f5f048843db90f7d1b24f78f47b07913c8c7ba8c942d3eb24b00"
+signature = "https://invisible-island.net/archives/byacc/byacc-20260126.tgz.asc"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+note = "The signer is Thomas E. Dickey, the maintainer of byacc (the key of pkgs/tmux). github.com/ThomasDickey/byacc-snapshots holds the snapshots of the maintainer; the tag t20260126 is the tag object b031419eb0b71d2e541fdf93714bcf80a766c5ee."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
