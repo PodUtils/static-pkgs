@@ -8,7 +8,6 @@
 # source tree of the package), SOURCE_DATE_EPOCH, PKG_CONFIG_PATH,
 # CPPFLAGS and LDFLAGS of the deps.
 # Each function gives its variables a prefix (POSIX sh has no local).
-
 say() { echo "$PKG_NAME: $*"; }
 die() { echo "$PKG_NAME: $*" >&2; exit 1; }
 
@@ -107,7 +106,8 @@ git_fetch() {
 # SHA-256, its signature or the signed file of sums), the tag at the
 # pinned commit, and each file of the commit in the tarball with the same
 # bytes. TREE_DIFF_OK: an extended regular expression of the files that
-# can differ (the build.sh gives the reason). With no tarball, the source
+# can differ (the build.sh gives the reason); TREE_SUBDIR: the directory of
+# the commit that the tarball holds. With no tarball, the source
 # asset NAME-VERSION.tar.xz is the git archive of the commit.
 pkg_source() {
     git_fetch "$PKG_SOURCE_REPO" "$PKG_SOURCE_REF"
@@ -138,7 +138,7 @@ pkg_source() {
     fi
     tree=$src/$(unpack "/out/source/$s_name" "$src")
     mkdir -p /work/tree
-    git -C /work/git archive "$PKG_SOURCE_COMMIT" | tar -x -C /work/tree
+    git -C /work/git archive "$PKG_SOURCE_COMMIT${TREE_SUBDIR:+:$TREE_SUBDIR}" | tar -x -C /work/tree
     s_rc=0
     diff -rq --no-dereference /work/tree "$tree" > /work/tree.diff || s_rc=$?
     [ "$s_rc" -le 1 ] || die "diff of the commit and the tarball failed with exit $s_rc"

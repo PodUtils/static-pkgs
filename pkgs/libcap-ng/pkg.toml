@@ -1,0 +1,34 @@
+# The static libcap-ng tools of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "libcap-ng"
+version = "1.0"
+summary = "The tools of libcap-ng 1.0 (pscap, netcap, filecap, captest), fully static with musl"
+licence = "GPL-2.0-or-later AND LGPL-2.1-or-later"
+licence-note = "The tools of libcap-ng are GPL-2.0-or-later; the library is LGPL-2.1-or-later (COPYING and COPYING.LIB of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/libcap-ng-1.0-version.patch"]
+
+[source]
+repo = "https://github.com/stevegrubb/libcap-ng.git"
+ref = "v1.0"
+commit = "442be80d643ba0cb5f8d43b4588621440cc248cd"
+note = "Steve Grubb, the author of libcap-ng, publishes no tarball of 1.0. The source asset is the git archive of the commit of the tag v1.0."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"

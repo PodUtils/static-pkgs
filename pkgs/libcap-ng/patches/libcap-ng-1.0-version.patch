@@ -1,0 +1,58 @@
+libcap-ng 1.0: captest, filecap, netcap and pscap have no option that
+reports the version. Add --version as the only argument: the program
+prints "NAME (libcap-ng) VERSION" and exits 0. The rule of static-pkgs
+asks each binary to report its version. Reproduce: run "pscap
+--version"; pscap 1.0 gives its usage text and exits 1.
+
+--- a/utils/captest.c
++++ b/utils/captest.c
+@@ -212,6 +212,10 @@
+ 
+ int main(int argc, char *argv[])
+ {
++	if (argc == 2 && strcmp(argv[1], "--version") == 0) {
++		printf("captest (libcap-ng) %s\n", PACKAGE_VERSION);
++		return 0;
++	}
+ 	int which = 0, i;
+ 
+ 	for (i = 1; i < argc; i++) {
+--- a/utils/filecap.c
++++ b/utils/filecap.c
+@@ -173,6 +173,10 @@
+ //
+ int main(int argc, char *argv[])
+ {
++	if (argc == 2 && strcmp(argv[1], "--version") == 0) {
++		printf("filecap (libcap-ng) %s\n", PACKAGE_VERSION);
++		return 0;
++	}
+ #if CAP_LAST_CAP < 31 || !defined (VFS_CAP_U32) || \
+ 	(!defined (HAVE_ATTR_XATTR_H) && !defined(HAVE_SYS_XATTR_H))
+ 	fprintf(stderr, "File based capabilities are not supported\n");
+--- a/utils/netcap.c
++++ b/utils/netcap.c
+@@ -803,6 +803,10 @@
+ #ifndef NETCAP_NO_MAIN
+ int main(int argc, char **argv)
+ {
++	if (argc == 2 && strcmp(argv[1], "--version") == 0) {
++		printf("netcap (libcap-ng) %s\n", PACKAGE_VERSION);
++		return 0;
++	}
+ 	struct netcap_opts opts = { 0, 0, 0, 0, NULL };
+ 	int i;
+ 
+--- a/utils/pscap.c
++++ b/utils/pscap.c
+@@ -282,6 +282,10 @@
+ 
+ int main(int argc, char *argv[])
+ {
++	if (argc == 2 && strcmp(argv[1], "--version") == 0) {
++		printf("pscap (libcap-ng) %s\n", PACKAGE_VERSION);
++		return 0;
++	}
+ 	char *endptr = NULL;
+ 	DIR *d;
+ 	struct dirent *ent;
