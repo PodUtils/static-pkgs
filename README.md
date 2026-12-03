@@ -47,6 +47,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | e2fsprogs | recipe | [e2fsprogs](pkgs/e2fsprogs/README.md) | - | source | survey T-015, owner |
 | earlyoom | recipe | [earlyoom](pkgs/earlyoom/README.md) | - | source | survey T-015 |
 | findutils | recipe | [findutils](pkgs/findutils/README.md) | - | source | owner |
+| gawk | recipe | [gawk](pkgs/gawk/README.md) | - | source | owner |
 | grep | recipe | [grep](pkgs/grep/README.md) | - | source | owner |
 | gzip | recipe | [gzip](pkgs/gzip/README.md) | - | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | incus | recipe | [incus](pkgs/incus/README.md) | - | mirror | owner |
@@ -97,7 +98,6 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | fuse-exfat | wanted | - | - | source | owner |
 | fuse-overlayfs | wanted | - | - | source | owner |
 | fuse3 | wanted | - | - | source | owner |
-| gawk | wanted | - | - | source | owner |
 | gdb | wanted | - | - | source | owner |
 | gettext | wanted | - | - | source | owner |
 | inotify-tools | wanted | - | - | source | owner |

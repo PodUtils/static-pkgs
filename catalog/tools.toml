@@ -223,7 +223,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "gawk"
-state = "wanted"
+state = "recipe"
+package = "gawk"
 strategy = "source"
 upstream = "https://www.gnu.org/software/gawk/"
 asked-by = "owner"
