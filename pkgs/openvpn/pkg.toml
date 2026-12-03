@@ -1,0 +1,80 @@
+# The static OpenVPN of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "openvpn"
+version = "2.7.10"
+summary = "OpenVPN 2.7.10 with OpenSSL 4.1.1, data channel offload (ovpn-dco), LZO and LZ4, fully static with musl"
+licence = "GPL-2.0-only WITH openvpn-openssl-exception"
+licence-note = "OpenVPN is GPL-2.0-only with a special exception for OpenSSL (COPYING and COPYRIGHT.GPL of the source). OpenSSL is Apache-2.0, LZO is GPL-2.0-or-later, LZ4 is BSD-2-Clause, libnl is LGPL-2.1-only, libcap-ng is LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/OpenVPN/openvpn.git"
+ref = "v2.7.10"
+commit = "fa51f369c51806271a75be813169e368dc13885d"
+tarball = "https://github.com/OpenVPN/openvpn/releases/download/v2.7.10/openvpn-2.7.10.tar.gz"
+tarball-sha256 = "0584613ade97a5ab67bf3e7b99feaaf6a70d50f8a2600a66cc32ed2458d64d63"
+signature = "https://github.com/OpenVPN/openvpn/releases/download/v2.7.10/openvpn-2.7.10.tar.gz.asc"
+signer = "F554A3687412CFFEBDEFE0A312F5F7B42F2B01E7"
+note = "The signer is the key of the OpenVPN security mailing list (the release key of OpenVPN; subkey 33DA8C9EAE0EAE8C73172C10822F6DF096D04874); the key comes from keys.openpgp.org. The tag v2.7.10 is the tag object f34325438c7ecc4abcbd280b90267f52a2c6cd85."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+[[dep]]
+name = "lzo"
+version = "2.10"
+tarball = "https://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz"
+tarball-sha256 = "c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072"
+licence = "GPL-2.0-or-later"
+note = "LZO of Markus F.X.J. Oberhumer, the author. Upstream signs no tarball; the SHA-256 is the one that Alpine, Debian and Fedora pin. The build links liblzo2 only."
+
+[[dep]]
+name = "lz4"
+version = "1.11.1"
+tarball = "https://github.com/lz4/lz4/releases/download/v1.11.1/lz4-1.11.1.tar.gz"
+tarball-sha256 = "683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7"
+licence = "BSD-2-Clause"
+note = "Upstream signs no tarball; the SHA-256 is the one of lz4-1.11.1.tar.gz.sha256 of the release (the pin of pkgs/erofs-utils). The build links lib/ only (BSD-2-Clause)."
+
+[[dep]]
+name = "libnl"
+version = "3.12.0"
+tarball = "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz"
+tarball-sha256 = "fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18"
+signature = "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz.sig"
+signer = "67DA3FAEBAE276BA58FC6CE314F18A98993AECD5"
+licence = "LGPL-2.1-only"
+note = "The signer is Thomas Haller, the maintainer of libnl; the key comes from keys.openpgp.org (it expired after the signature). The build links libnl-3 and libnl-genl-3 (LGPL-2.1-only)."
+
+[[dep]]
+name = "libcap-ng"
+version = "1.0"
+repo = "https://github.com/stevegrubb/libcap-ng.git"
+ref = "v1.0"
+commit = "442be80d643ba0cb5f8d43b4588621440cc248cd"
+licence = "LGPL-2.1-or-later"
+note = "Upstream publishes no tarball of 1.0. The source asset is the git archive of the commit of the tag; the build makes configure with autoreconf. The build links the library only (LGPL-2.1-or-later)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
