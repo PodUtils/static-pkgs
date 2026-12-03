@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 18 entries: 1 open, 4 partial, 1 blocked, 12 done.
+`TODO/INDEX.md` holds 18 entries: 1 open, 3 partial, 1 blocked, 13 done.
 
 ## State
 
@@ -15,9 +15,11 @@
   `ghcr.io/podutils/static-pkgs:TAG`: `jq-1.8.2`, `busybox-1.38.0`,
   `socat-1.8.1.3`, `bubblewrap-0.13.1`, `tmux-3.8`, `age-1.4.0`,
   `ripgrep-16.0.0`, `fd-10.5.2`, `git-2.56.1`.
-- Open GitHub issue `#1` mapped to `T-001` to `T-004`: only `T-002`
-  (`release-index.json`) is not done; it waits for COORD-002 (`#3`).
-- `PodUtils/podcrates` watcher and issue-sync pin: `v0.86.0` (`22d1a7557c982b8eb5bef5b8c0e030f5ac54f6ef`).
+- GitHub issue `#1` mapped to `T-001` to `T-004`: each is done. Each
+  release from `coreutils-9.12.1` has `release-index.json`.
+- `PodUtils/podcrates` pins: the watchers at `v0.86.0`
+  (`22d1a7557c982b8eb5bef5b8c0e030f5ac54f6ef`); `release.yml`, `lint.yml`
+  and issue-sync at `v0.88.0` (`ccfca29070521af2dfc9c9be78b740c8642e022d`).
 
 ## Work order
 
@@ -29,7 +31,7 @@
    (`PodUtils/podvm#718`).
 3. `T-006` (done): Add a fully static Node.js with JSPI, release `node-26.14.0`
    (`PodUtils/podvm#718`).
-4. `T-002` (podcrates v0.88.0 accepts the tags; `release-index.json` is in the workflow, a release proves it): Switch release attestation to `SHA256SUMS.sigstore.json` and
+4. `T-002` (done): Switch release attestation to `SHA256SUMS.sigstore.json` and
    emit `release-index.json` (`GitHub #1`).
 5. `T-003` (done): Publish release archives and digests to
    `ghcr.io/podutils/static-pkgs` (`GitHub #1`).

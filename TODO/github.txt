@@ -1,8 +1,9 @@
 # GitHub issue numbers of PodUtils/static-pkgs and their states in the record.
 1 issue open
 2 issue closed
-3 issue open
+3 issue closed
 4 issue closed
 5 issue closed
 6 issue closed
 7 issue closed
+8 issue open

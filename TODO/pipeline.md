@@ -85,7 +85,7 @@ each `linked.txt`.
 **Milestone:** M1
 **Priority:** P1
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -164,6 +164,13 @@ shellcheck -s sh $(git ls-files '*.sh')
   `pod-release sums --all` (35 files); `pod-release verify` of
   `jq-1.8.2.1` passes, and fails with the tag `jq-1.8.2` (exit 77).
   Done when the first release with the index passes the run on the tag.
+
+## Done
+
+2026-12-03. The release `coreutils-9.12.1` has `release-index.json`
+(224 files). `pod-release verify --repo PodUtils/static-pkgs --tag
+coreutils-9.12.1` passes on a download. COORD-002 (`#3`) is closed;
+COORD-007 (`#8`) gives the take of v0.88.0 to podcrates.
 
 ## Start condition
 
