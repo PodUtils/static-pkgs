@@ -1,7 +1,7 @@
 #!/bin/sh
-# shellcheck disable=SC1091,SC2154,SC2034 # lib.sh sets tree, dir, deps and src.
+# shellcheck disable=SC2154,SC2034 # pkglib.sh sets tree, dir, deps and src.
 # Build the static XZ Utils in the pinned Alpine container
-# (scripts/build.sh starts it). lib.sh has the common functions.
+# (scripts/build.sh starts it). scripts/pkglib.sh has the common functions.
 #
 # Out: /out/source: the tarball of xz and its signature. /out/dist:
 #   xz-RELEASE-linux-ARCH.tar.gz        ./bin/xz, xzdec, lzmadec, lzmainfo,
@@ -10,7 +10,8 @@
 #   xz-RELEASE-linux-ARCH.linked.txt    each input file of the links
 #   xz-RELEASE-linux-ARCH.components.txt  each package of Alpine
 set -eu
-. /recipe/lib.sh
+# shellcheck source=/dev/null # scripts/pkglib.sh, at /scripts in the container.
+. /scripts/pkglib.sh
 
 start
 # The release script of xz writes ChangeLog of the tarball from the log

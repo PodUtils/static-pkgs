@@ -28,7 +28,8 @@ programs), the translations (NLS).
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `lib.sh`. It checks the SHA-256 of the tarball and
+uses the functions of
+`scripts/pkglib.sh`. It checks the SHA-256 of the tarball and
 its signature by `3690C240CE51B4670D30AD1C38EE757D69184620` (Lasse
 Collin), the tag `v5.8.4` at the commit of `pkg.toml`, and that each file
 of the commit has the same bytes in the tarball. It runs `configure` and
@@ -48,5 +49,5 @@ musl (MIT) and the runtime of GCC: the GCC Runtime Library Exception 3.1
 allows its static link with no condition on the source (`[[exception]]`
 of `pkg.toml`).
 
-The recipe is of this repository (0BSD). `lib.sh` and `checklib.sh` are
-the common functions of the recipes of T-016.
+The recipe is of this repository (0BSD). `scripts/pkglib.sh` and `scripts/pkgchecklib.sh` are the common
+functions of the recipes of T-016.

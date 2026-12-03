@@ -56,7 +56,8 @@ cannot load it with `dlopen`), PAM, Kerberos (GSSAPI), SELinux, ldns (SSHFP by D
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `lib.sh`:
+uses the functions of
+`scripts/pkglib.sh`:
 
 1. It runs `apk upgrade` and installs the C toolchain, `perl` (for
    OpenSSL), `cmake` and `samurai`. `components.txt` records the
@@ -99,5 +100,5 @@ ISC. The binaries also link musl (MIT) and the runtime of GCC: the GCC
 Runtime Library Exception 3.1 allows its static link with no condition on
 the source (`[[exception]]` of `pkg.toml`).
 
-The recipe is of this repository (0BSD). `lib.sh` and `checklib.sh` are
-the common functions of the recipes of T-016.
+The recipe is of this repository (0BSD). `scripts/pkglib.sh` and `scripts/pkgchecklib.sh` are the common
+functions of the recipes of T-016.

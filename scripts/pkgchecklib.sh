@@ -1,7 +1,6 @@
 # shellcheck disable=SC2034 # check.sh reads the variables of ck_start.
 # The common functions of the check of a package of T-016. The check.sh
-# of the package sources this file. Each package of T-016 has a copy of
-# this file with the same bytes.
+# of the package sources this file (scripts/pkgchecklib.sh).
 #
 #   CHECK_STATIC=PATH sh pkgs/NAME/check.sh DIST RELEASE ARCH
 #

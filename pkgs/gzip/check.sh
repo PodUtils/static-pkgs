@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck disable=SC1091,SC2154 # checklib.sh sets root, work and version.
+# shellcheck disable=SC2154 # pkgchecklib.sh sets root, work and version.
 # Check the assets of a build of gzip on the host that built them.
 #
 #   CHECK_STATIC=PATH sh pkgs/gzip/check.sh DIST RELEASE ARCH
@@ -10,7 +10,8 @@
 # in a scratch container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-. "$here/checklib.sh"
+# shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
+. "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"
 ck_members gzip ./bin/gzip ./bin/gunzip ./bin/zcat
 ck_static

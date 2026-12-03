@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck disable=SC1091,SC2154 # checklib.sh sets root, work and version.
+# shellcheck disable=SC2154 # pkgchecklib.sh sets root, work and version.
 # Check the assets of a build of Dropbear on the host that built them.
 #
 #   CHECK_STATIC=PATH sh pkgs/dropbear/check.sh DIST RELEASE ARCH
@@ -12,7 +12,8 @@
 # container. dropbear reports its version in a scratch container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-. "$here/checklib.sh"
+# shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
+. "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"
 ck_members dropbear ./bin/dropbear ./bin/dbclient ./bin/dropbearkey ./bin/dropbearconvert
 ck_static

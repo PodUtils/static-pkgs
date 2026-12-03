@@ -38,7 +38,8 @@ one), the FIPS provider (a module), engines (OpenSSL 4 has none).
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `lib.sh`. It checks the SHA-256 of the tarball and
+uses the functions of
+`scripts/pkglib.sh`. It checks the SHA-256 of the tarball and
 its signature by `B146647E45A7B33947AB226B2A2C87D161692D40` (the release
 key of OpenSSL), the tag `openssl-4.1.1` at the commit of `pkg.toml`, and
 that each file of the commit has the same bytes in the tarball. It builds
@@ -61,5 +62,5 @@ OR GPL-2.0-only. The binary also links musl (MIT) and the runtime of GCC:
 the GCC Runtime Library Exception 3.1 allows its static link with no
 condition on the source (`[[exception]]` of `pkg.toml`).
 
-The recipe is of this repository (0BSD). `lib.sh` and `checklib.sh` are
-the common functions of the recipes of T-016.
+The recipe is of this repository (0BSD). `scripts/pkglib.sh` and `scripts/pkgchecklib.sh` are the common
+functions of the recipes of T-016.

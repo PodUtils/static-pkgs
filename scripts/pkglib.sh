@@ -1,15 +1,13 @@
 # The common functions of the build of a package of T-016. The build.sh
-# of the package sources this file (. /recipe/lib.sh) in the pinned
-# Alpine container that scripts/build.sh starts. Each package of T-016
-# has a copy of this file with the same bytes.
+# of the package sources this file (. /scripts/pkglib.sh) in the pinned
+# Alpine container that scripts/build.sh starts (scripts/ is at /scripts).
 #
 # In: the PKG_* and DEP_* values of scripts/pkg.py env, /recipe/keys/.
 # The functions set: src (/work/src, the unpacked sources), deps
 # (/work/deps/NAME, the static libraries of each [[dep]]), tree (the
 # source tree of the package), SOURCE_DATE_EPOCH, PKG_CONFIG_PATH,
 # CPPFLAGS and LDFLAGS of the deps.
-# A shell function of POSIX sh has no local variables: the variables of
-# each function have their own prefix.
+# Each function gives its variables a prefix (POSIX sh has no local).
 
 say() { echo "$PKG_NAME: $*"; }
 die() { echo "$PKG_NAME: $*" >&2; exit 1; }
@@ -24,7 +22,7 @@ retry() {
     done
 }
 
-# The value of the variable NAME (a name of letters, digits and _).
+# The value of the variable NAME.
 val() {
     case $1 in *[!A-Za-z0-9_]*) die "no variable $1" ;; esac
     eval "printf '%s\\n' \"\${$1:-}\""
@@ -72,8 +70,7 @@ download() {
     say "$(basename "$3"): SHA-256 $2 passes"
 }
 
-# Unpack the archive FILE into DIR; print the name of its one top
-# directory.
+# Unpack the archive FILE into DIR; print its one top directory.
 unpack() {
     u_top=$(tar -tf "$1" | sed -n '1{s|^\./||;s|/.*||;p;}')
     [ -n "$u_top" ] || die "$1 has no top directory"
@@ -159,6 +156,18 @@ pkg_source() {
     rm -rf /work/git /work/tree
 }
 
+# Download the file of the [[dep]] NAME (a tarball or a patch) to
+# /out/source and check its SHA-256 and, when signed, its signature.
+dep_fetch() {
+    f_asset=$(dep_get "$1" asset)
+    download "$(dep_get "$1" tarball)" "$(dep_get "$1" tarball-sha256)" "/out/source/$f_asset"
+    f_sigurl=$(dep_get "$1" signature)
+    if [ -n "$f_sigurl" ]; then
+        retry curl -qfsSL --max-time 60 -o "/out/source/$(basename "$f_sigurl")" "$f_sigurl"
+        verify "/out/source/$(basename "$f_sigurl")" "/out/source/$f_asset" "$(dep_get "$1" signer)"
+    fi
+}
+
 # The source of the [[dep]] NAME: its tarball (SHA-256 and, when signed,
 # its signature) or the git archive of its pinned commit (signed tag when
 # it has a signer). It is unpacked in $src; dir is its directory.
@@ -167,12 +176,7 @@ dep_source() {
     d_asset=$(dep_get "$d_name" asset)
     d_tar=$(dep_get "$d_name" tarball)
     if [ -n "$d_tar" ]; then
-        download "$d_tar" "$(dep_get "$d_name" tarball-sha256)" "/out/source/$d_asset"
-        d_sigurl=$(dep_get "$d_name" signature)
-        if [ -n "$d_sigurl" ]; then
-            retry curl -qfsSL --max-time 60 -o "/out/source/$(basename "$d_sigurl")" "$d_sigurl"
-            verify "/out/source/$(basename "$d_sigurl")" "/out/source/$d_asset" "$(dep_get "$d_name" signer)"
-        fi
+        dep_fetch "$d_name"
     else
         git_fetch "$(dep_get "$d_name" repo)" "$(dep_get "$d_name" ref)"
         tag_check "$(dep_get "$d_name" ref)" "$(dep_get "$d_name" commit)" "$(dep_get "$d_name" signer)"
@@ -183,8 +187,7 @@ dep_source() {
     dir=$src/$(unpack "/out/source/$d_asset" "$src")
 }
 
-# Show the end of config.log of the current directory and stop: the
-# reason of a failure of configure.
+# Show the end of config.log of the current directory and stop.
 ac_fail() {
     [ ! -f config.log ] || tail -n 80 config.log >&2
     die "configure failed in $(pwd)"
@@ -242,13 +245,10 @@ dep_zlib() {
 # The target of Configure of OpenSSL for the machine of the host.
 openssl_target() {
     case $(uname -m) in
-        x86_64) echo linux-x86_64 ;;
-        aarch64) echo linux-aarch64 ;;
+        x86_64 | aarch64 | ppc64le) echo "linux-$(uname -m)" ;;
         i?86) echo linux-x86 ;;
         armv*) echo linux-armv4 ;;
-        riscv64) echo linux64-riscv64 ;;
-        ppc64le) echo linux-ppc64le ;;
-        s390x) echo linux64-s390x ;;
+        riscv64 | s390x) echo "linux64-$(uname -m)" ;;
         *) die "no target of OpenSSL for $(uname -m)" ;;
     esac
 }
@@ -299,8 +299,27 @@ dep_expat() { dep_ac expat --without-docbook --without-examples --without-tests 
 dep_pcre2() { dep_ac pcre2 --enable-jit --disable-pcre2grep-libz --disable-pcre2grep-libbz2 CFLAGS="-O2 -fPIC"; }
 # gmp: the static libgmp for the machine of the host and its header (no
 # code for the CPU of the build host: the binary runs on each CPU of the
-# architecture).
-dep_gmp() { dep_ac gmp --enable-fat CFLAGS="-O2 -fPIC"; }
+# architecture). The configure of GMP 6.3.0 fails with C23, the default
+# of GCC 15: gnu17. The build of GMP needs m4.
+dep_gmp() {
+    retry apk add m4
+    dep_ac gmp --enable-fat CFLAGS="-O2 -fPIC -std=gnu17"
+}
+# libcap-ng: the static library, its header and libcap-ng.pc. The git
+# archive has no configure: autoreconf makes it (autoconf, automake and
+# libtool of Alpine).
+dep_libcap_ng() {
+    dep_source libcap-ng
+    cd "$dir" || die "no directory $dir"
+    autoreconf -fi
+    ./configure --prefix="$deps/libcap-ng" --libdir="$deps/libcap-ng/lib" --disable-shared \
+        --enable-static --without-python3 CFLAGS="-O2 -fPIC"
+    make -C src -j"$(nproc)"
+    make -C src install
+    make install-pkgconfigDATA 2> /dev/null || install -D -m 0644 libcap-ng.pc "$deps/libcap-ng/lib/pkgconfig/libcap-ng.pc"
+    dep_use libcap-ng
+    cd / || die "no directory /"
+}
 # attr and acl: the static libraries libattr and libacl, their headers
 # and their files of pkg-config. acl needs attr.
 dep_attr() { dep_ac attr --disable-nls CFLAGS="-O2 -fPIC"; }
@@ -332,25 +351,14 @@ dep_ncurses() {
         --with-infocmp-path=/work/build-nctools/progs/infocmp
     make -j"$(nproc)"
     make install
-    for n_l in ncurses tinfo curses; do
-        [ "$n_l" = curses ] && n_w=ncursesw || n_w=${n_l}w
-        ln -sf "lib$n_w.a" "$deps/ncurses/lib/lib$n_l.a"
-    done
+    ln -sf libncursesw.a "$deps/ncurses/lib/libncurses.a"
+    ln -sf libncursesw.a "$deps/ncurses/lib/libcurses.a"
+    ln -sf libtinfow.a "$deps/ncurses/lib/libtinfo.a"
     ln -sf ncursesw.pc "$deps/ncurses/lib/pkgconfig/ncurses.pc"
     ln -sf tinfow.pc "$deps/ncurses/lib/pkgconfig/tinfo.pc"
     dep_use ncurses
     CPPFLAGS="$CPPFLAGS -I$deps/ncurses/include/ncursesw"
     cd / || die "no directory /"
-}
-
-# Check that each file of the list is a static ELF: no PT_INTERP, no
-# DT_NEEDED.
-static_check() {
-    for e_f in "$@"; do
-        readelf -lW "$e_f" | grep -q 'Requesting program interpreter' && die "$e_f asks for a program interpreter"
-        readelf -dW "$e_f" | grep -q '(NEEDED)' && die "$e_f has a NEEDED entry"
-    done
-    say "$# static ELF files"
 }
 
 # Write the archive /out/dist/PART-RELEASE-linux-ARCH.tar.gz of the
@@ -362,18 +370,29 @@ pack() {
 }
 
 # The directory of the link of the map MAP: a relative name of a LOAD
-# line is relative to it. It is the directory of $tree or /work/build
-# where the first relative name of the map is a file.
+# line is relative to it. It is the directory of $tree or /work/build in
+# which each relative name of the map is a file.
 map_base() {
-    b_rel=$(sed -n 's/^LOAD \([^/].*\)$/\1/p' "$1" | grep -v '^linker stubs$' | grep -v '^\.\./' | head -n1)
+    sed -n 's/^LOAD \([^/].*\)$/\1/p' "$1" | grep -v '^linker stubs$' > /work/rel.txt
+    b_rel=$(grep -v '^\.\./' /work/rel.txt | head -n1)
     b_rel=${b_rel#./}
     if [ -z "$b_rel" ]; then
         echo "$tree"
         return 0
     fi
-    b_hit=$(find "$tree" /work/build -path "*/$b_rel" -type f 2> /dev/null | head -n1)
-    [ -n "$b_hit" ] || die "no file $b_rel of the map $1 in $tree or /work/build"
-    echo "${b_hit%/"$b_rel"}"
+    find "$tree" /work/build -path "*/$b_rel" -type f 2> /dev/null > /work/hits.txt || true
+    while read -r b_hit; do
+        b_dir=${b_hit%/"$b_rel"}
+        b_ok=1
+        while read -r b_f; do
+            [ -f "$b_dir/$b_f" ] || { b_ok=0; break; }
+        done < /work/rel.txt
+        if [ "$b_ok" = 1 ]; then
+            echo "$b_dir"
+            return 0
+        fi
+    done < /work/hits.txt
+    die "no directory of $tree or /work/build has each file of the map $1"
 }
 
 # Write /out/dist/NAME-RELEASE-linux-ARCH.linked.txt from the maps of GNU
@@ -464,20 +483,18 @@ start() {
     export CFLAGS="${CFLAGS:--O2}"
 }
 
-# The ELF files of /work/stage, one in each line.
-elf_files() {
-    find /work/stage -type f | sort | while read -r f_f; do
-        [ "$(head -c 4 "$f_f" | od -An -tx1 | tr -d ' \n')" != 7f454c46 ] || echo "$f_f"
-    done
-}
-
-# Strip each ELF file of /work/stage and check that it is static.
+# Strip each ELF file of /work/stage and check that it is static: no
+# PT_INTERP, no DT_NEEDED.
 stage_check() {
-    elf_files > /work/elf.txt
-    [ -s /work/elf.txt ] || die "no ELF file in /work/stage"
+    find /work/stage -type f | sort > /work/files.txt
+    : > /work/elf.txt
     while read -r c_f; do
+        [ "$(head -c 4 "$c_f" | od -An -tx1 | tr -d ' \n')" = 7f454c46 ] || continue
+        echo "$c_f" >> /work/elf.txt
         strip "$c_f"
-        static_check "$c_f" > /dev/null
-    done < /work/elf.txt
+        readelf -lW "$c_f" | grep -q 'Requesting program interpreter' && die "$c_f asks for a program interpreter"
+        readelf -dW "$c_f" | grep -q '(NEEDED)' && die "$c_f has a NEEDED entry"
+    done < /work/files.txt
+    [ -s /work/elf.txt ] || die "no ELF file in /work/stage"
     say "$(wc -l < /work/elf.txt) static ELF files in the stage"
 }

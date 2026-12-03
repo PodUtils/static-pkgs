@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck disable=SC1091,SC2154,SC2046 # checklib.sh sets root, work and version.
+# shellcheck disable=SC2154,SC2046 # pkgchecklib.sh sets root, work and version.
 # Check the assets of a build of OpenSSH on the host that built them.
 #
 #   CHECK_STATIC=PATH sh pkgs/openssh/check.sh DIST RELEASE ARCH
@@ -11,7 +11,8 @@
 # file by sftp-server. sshd reports its version in a scratch container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-. "$here/checklib.sh"
+# shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
+. "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"
 progs="ssh scp sftp ssh-add ssh-agent ssh-keygen ssh-keyscan sshd sshd-session sshd-auth sftp-server ssh-keysign ssh-sk-helper"
 ck_members openssh $(for p in $progs; do echo "./bin/$p"; done)

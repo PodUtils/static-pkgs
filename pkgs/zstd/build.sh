@@ -1,7 +1,7 @@
 #!/bin/sh
-# shellcheck disable=SC1091,SC2154 # lib.sh sets tree, dir, deps and src.
+# shellcheck disable=SC2154 # pkglib.sh sets tree, dir, deps and src.
 # Build the static zstd in the pinned Alpine container (scripts/build.sh
-# starts it). lib.sh has the common functions.
+# starts it). scripts/pkgscripts/pkglib.sh has the common functions.
 #
 # Out: /out/source: the tarball of zstd and its signature, and the source
 # of each [[dep]] (zlib, xz, lz4). /out/dist:
@@ -10,7 +10,8 @@
 #   zstd-RELEASE-linux-ARCH.linked.txt  each input file of the link
 #   zstd-RELEASE-linux-ARCH.components.txt  each package of Alpine
 set -eu
-. /recipe/lib.sh
+# shellcheck source=/dev/null # scripts/pkglib.sh, at /scripts in the container.
+. /scripts/pkglib.sh
 
 start
 pkg_source

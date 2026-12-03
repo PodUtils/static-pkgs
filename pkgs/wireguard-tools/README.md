@@ -27,7 +27,8 @@ The source, one copy for all hosts: `wireguard-tools-1.0.20260223.tar.xz`
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `lib.sh`. It checks the SHA-256 of the tarball and
+uses the functions of
+`scripts/pkglib.sh`. It checks the SHA-256 of the tarball and
 the signature of the uncompressed tar by
 `AB9942E6D4A4CFC3412620A749FC7012A5DE03AE` (Jason A. Donenfeld), the tag
 `v1.0.20260223` at the commit of `pkg.toml`, and that each file of the
@@ -47,5 +48,5 @@ wireguard-tools is GPL-2.0-only; the tarball is its source and an asset.
 Library Exception 3.1 allows its static link with no condition on the
 source (`[[exception]]` of `pkg.toml`).
 
-The recipe is of this repository (0BSD). `lib.sh` and `checklib.sh` are
-the common functions of the recipes of T-016.
+The recipe is of this repository (0BSD). `scripts/pkglib.sh` and `scripts/pkgchecklib.sh` are the common
+functions of the recipes of T-016.

@@ -30,7 +30,8 @@ and `zstdless`, and `pzstd` (C++, in `contrib/`).
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `lib.sh`. It checks the SHA-256 of the tarball and
+uses the functions of
+`scripts/pkglib.sh`. It checks the SHA-256 of the tarball and
 its signature by `4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD` (the
 Zstandard Release Signing Key), the tag `v1.6.0` at the commit of
 `pkg.toml`, and that each file of the commit has the same bytes in the
@@ -53,5 +54,5 @@ Zstandard is BSD-3-Clause OR GPL-2.0-only. zlib is Zlib, liblzma is
 allows its static link with no condition on the source (`[[exception]]`
 of `pkg.toml`).
 
-The recipe is of this repository (0BSD). `lib.sh` and `checklib.sh` are
-the common functions of the recipes of T-016.
+The recipe is of this repository (0BSD). `scripts/pkglib.sh` and `scripts/pkgchecklib.sh` are the common
+functions of the recipes of T-016.
