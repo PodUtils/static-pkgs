@@ -1,0 +1,44 @@
+# The static execline of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "execline"
+version = "2.10.0.0"
+summary = "execline 2.10.0.0, the scripting language of skarnet.org, as one multicall binary, fully static with musl"
+licence = "ISC"
+licence-note = "execline and skalibs are ISC (COPYING of each source). The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/execline-2.10.0.0-version.patch"]
+
+[source]
+repo = "https://github.com/skarnet/execline.git"
+ref = "v2.10.0.0"
+commit = "3b51ce9995e76f2acb120428695d4bfedd9f2fd3"
+tarball = "https://skarnet.org/software/execline/execline-2.10.0.0.tar.gz"
+tarball-sha256 = "561be2ce578604644e2263a889bbdf4736e7980401ee88556a7f9017c166dbab"
+note = "Laurent Bercot (skarnet.org), the author of execline, signs no tarball. github.com/skarnet/execline is the mirror of git.skarnet.org. The tag v2.10.0.0 is the tag object dbbb2604482752fc2ec0ccc196e0ec0949a16f91."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "skalibs"
+version = "2.16.0.0"
+tarball = "https://skarnet.org/software/skalibs/skalibs-2.16.0.0.tar.gz"
+tarball-sha256 = "90a3deda94a40d7d6a4495fe6feaf91c0185e0428d59cbd150a1a468741269aa"
+licence = "ISC"
+note = "skalibs of Laurent Bercot (skarnet.org), the library of execline. Upstream signs no tarball. The tag v2.16.0.0 of github.com/skarnet/skalibs is the commit 87fa32b0f547f3ee5d74a18547f4e520d9ec68ff."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"

@@ -1,0 +1,20 @@
+execline 2.10.0.0: the multicall binary execline has no option that
+reports the version. Add "execline --version": it prints "execline
+VERSION" and exits 0. The rule of static-pkgs asks each binary to report
+its version. Reproduce: build with --enable-multicall and run "execline
+--version"; execline stops with "unknown subcommand: --version".
+
+--- a/tools/gen-multicall.sh
++++ b/tools/gen-multicall.sh
+@@ -71,6 +71,11 @@
+ {
+   execline_app const *p ;
+   PROG = "execline" ;
++  if (argc == 2 && !strcmp(argv[1], "--version"))
++  {
++    if (!buffer_putsflush(buffer_1, "execline " EXECLINE_VERSION "\n")) return 111 ;
++    return 0 ;
++  }
+   if (argc < 2) dieusage() ;
+   p = bsearch(argv[1], execline_apps, sizeof(execline_apps) / sizeof(execline_app), sizeof(execline_app), &execline_app_cmp) ;
+   if (!p) strerr_dief2x(100, "unknown subcommand: ", argv[1]) ;
