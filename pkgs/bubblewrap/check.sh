@@ -6,8 +6,9 @@
 # CHECK_STATIC is scripts/check-static.sh of PodUtils/podcrates (no
 # PT_INTERP, no DT_NEEDED). The binary archive holds the one member
 # ./bin/bwrap, a static ELF that reports the version of pkg.toml. bwrap
-# runs a sandbox when the host allows user namespaces for this user;
-# else the check tells so and skips this step. bwrap reports its version
+# runs a sandbox when the host allows user namespaces for this user and
+# runs bwrap natively (not under qemu-user); else the check tells so and
+# skips this step. bwrap reports its version
 # in an empty container (scratch) with no network; with no docker
 # command, the check tells so and skips this step. Each file of the
 # static link with a copyleft licence has its source asset in
@@ -39,10 +40,16 @@ echo "check: bwrap: $line"
 # an empty root (tmpfs) and the bin/ of the archive: bwrap runs in it. A
 # host that refuses user namespaces gives "Operation not permitted" or
 # "Permission denied".
+# On a foreign host the static qemu-user of the runner runs bwrap, and
+# qemu-user creates no namespaces: skip the sandbox there.
+emulate=$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)
 rc=0
-"$bwrap" --unshare-all --ro-bind "$work/root/bin" /bin --proc /proc --dev /dev \
+[ -z "$emulate" ] || rc=emulated
+[ "$rc" = emulated ] || "$bwrap" --unshare-all --ro-bind "$work/root/bin" /bin --proc /proc --dev /dev \
     /bin/bwrap --version > "$work/sandbox.out" 2> "$work/sandbox.err" || rc=$?
-if [ "$rc" = 0 ]; then
+if [ "$rc" = emulated ]; then
+    echo "check: qemu-$emulate runs bwrap on this runner: skip the sandbox"
+elif [ "$rc" = 0 ]; then
     [ "$(cat "$work/sandbox.out")" = "bubblewrap $version" ] || die "bwrap in a sandbox gives '$(cat "$work/sandbox.out")'"
     echo "check: bwrap runs bwrap in a sandbox of new namespaces"
 elif grep -Eq 'Operation not permitted|Permission denied|No permissions to create' "$work/sandbox.err"; then
