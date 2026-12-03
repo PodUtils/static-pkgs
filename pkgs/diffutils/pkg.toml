@@ -1,0 +1,35 @@
+# The static GNU diffutils of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "diffutils"
+version = "3.12"
+summary = "GNU diffutils 3.12 (diff, cmp, diff3, sdiff), fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU diffutils is GPL-3.0-or-later (COPYING of the source); the files of gnulib are GPL-3.0-or-later or LGPL. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/diffutils.git"
+ref = "v3.12"
+commit = "16681a3cbcea47e82683c713b0dac7d59d85a6fa"
+tarball = "https://ftp.gnu.org/gnu/diffutils/diffutils-3.12.tar.xz"
+tarball-sha256 = "7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd"
+signature = "https://ftp.gnu.org/gnu/diffutils/diffutils-3.12.tar.xz.sig"
+signer = "155D3FC500C834486D1EEA677FD9FCCB000BEEEE"
+note = "The signer is Jim Meyering, a maintainer of diffutils; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v3.12 is the tag object 673328647a5fb6d0be1c3939f92b70e2da0e1a12."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
