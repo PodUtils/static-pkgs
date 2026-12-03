@@ -33,7 +33,8 @@ With [mirror] (an official static release of upstream), env also gives
 PKG_MIRROR_URL and PKG_MIRROR_SHA256 (the asset of ARCH) and
 PKG_MIRROR_BINARIES (mirror.binaries, comma-separated) and
 PKG_MIRROR_MULTICALL (1 when mirror.multicall is true, else empty) and
-PKG_MIRROR_EXTRA (mirror.extra, comma-separated SRC:DEST).
+PKG_MIRROR_EXTRA (mirror.extra, comma-separated SRC:DEST) and
+PKG_MIRROR_UNWRAP (mirror.unwrap, comma-separated).
 host: one field of the host HOST: runner, platform (of docker), uname
 (the names of `uname -m` in its container), bare (the `uname -m` of its
 bare assets) or emulate (the qemu-user target on an amd64 runner).
@@ -216,6 +217,11 @@ def faults(pkgdir: Path) -> list[str]:
         # each other binary a symbolic link to it (scripts/mirror.sh).
         if isinstance(m, dict) and not isinstance(m.get("multicall", False), bool):
             out.append(f"{where}: mirror.multicall must be true or false")
+        # A wrapper of upstream that unpacks the program at each start: the
+        # words that write the program to a file (scripts/mirror.sh).
+        uw = m.get("unwrap", []) if isinstance(m, dict) else []
+        if not isinstance(uw, list) or not all(isinstance(a, str) and SAFE.match(a) for a in uw):
+            out.append(f"{where}: mirror.unwrap must be a list of plain words")
         # The binaries that report mirror.version-text (default: each one).
         vc = m.get("version-check", bins) if isinstance(m, dict) else []
         if not isinstance(vc, list) or not vc or not isinstance(bins, list) or not set(vc) <= set(bins):
@@ -412,7 +418,8 @@ def main(argv: list[str]) -> int:
             pairs += [("PKG_MIRROR_URL", a["url"]), ("PKG_MIRROR_SHA256", a["sha256"]),
                       ("PKG_MIRROR_BINARIES", ",".join(p["mirror"]["binaries"])),
                       ("PKG_MIRROR_MULTICALL", "1" if p["mirror"].get("multicall") else ""),
-                      ("PKG_MIRROR_EXTRA", ",".join(p["mirror"].get("extra", [])))]
+                      ("PKG_MIRROR_EXTRA", ",".join(p["mirror"].get("extra", []))),
+                      ("PKG_MIRROR_UNWRAP", ",".join(p["mirror"].get("unwrap", [])))]
         for key, value in pairs:
             if not SAFE.match(value):
                 raise Usage(f"the value of {key} is not safe in a shell word")

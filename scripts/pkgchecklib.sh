@@ -83,6 +83,19 @@ ck_scratch() {
     echo "check: $1 in a scratch container: $c_got"
 }
 
+# Run the command as root: directly when the check runs as root, else
+# with sudo -n (the runners of GitHub). Exit 77 when neither works.
+ck_root() {
+    if [ "$(id -u)" = 0 ]; then
+        "$@"
+    elif sudo -n true 2> /dev/null; then
+        sudo -n "$@"
+    else
+        echo "check: no root and no sudo: cannot run $1" >&2
+        return 77
+    fi
+}
+
 # Check the list of the static link (scripts/pkg.py linked) and end.
 ck_end() {
     python3 -I "$here/../../scripts/pkg.py" linked "$here" "$dist/$name-$release-linux-$arch.linked.txt" "$dist/../source"

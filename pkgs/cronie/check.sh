@@ -24,8 +24,9 @@ done
 ck_line "Anacron from project cronie $version" "$b/anacron" -V
 printf '%s\n' '15 3 * * * echo hi' > "$work/good.cron"
 printf '%s\n' '61 3 * * * echo hi' > "$work/bad.cron"
-"$b/crontab" -T "$work/good.cron" > /dev/null || die "crontab -T refuses a good crontab"
-if "$b/crontab" -T "$work/bad.cron" > /dev/null 2>&1; then die "crontab -T takes a bad crontab"; fi
+# As root: crontab of a user needs an entry in cron.allow.
+ck_root "$b/crontab" -T "$work/good.cron" > /dev/null || die "crontab -T refuses a good crontab"
+if ck_root "$b/crontab" -T "$work/bad.cron" > /dev/null 2>&1; then die "crontab -T takes a bad crontab"; fi
 TZ=UTC "$b/cronnext" -s -t 0 -c "$work/good.cron" | grep -qx 'next: 11700' ||
     die "cronnext does not give 11700 (03:15 UTC) for the job"
 mkdir "$work/spool"

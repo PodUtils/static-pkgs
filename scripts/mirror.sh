@@ -75,6 +75,14 @@ for b in $(echo "$PKG_MIRROR_BINARIES" | tr , ' '); do
     [ -n "$found" ] || die "$name has no file $b"
     [ "$(echo "$found" | wc -l)" = 1 ] || die "$name has more than one file $b: $found"
     install -m 0755 "$found" "/work/stage/bin/$b"
+    # mirror.unwrap: the wrapper writes the program that it unpacks at each
+    # start; the archive holds the program (no temp file, no execve).
+    if [ -n "${PKG_MIRROR_UNWRAP:-}" ]; then
+        # shellcheck disable=SC2046 # the words of mirror.unwrap.
+        "/work/stage/bin/$b" $(echo "$PKG_MIRROR_UNWRAP" | tr , ' ') /work/unwrapped || die "$b does not unwrap"
+        install -m 0755 /work/unwrapped "/work/stage/bin/$b"
+        say "$b: the program of the wrapper ($(wc -c < "/work/stage/bin/$b") bytes)"
+    fi
     readelf -lW "/work/stage/bin/$b" | grep -q 'Requesting program interpreter' && die "$b asks for a program interpreter"
     readelf -dW "/work/stage/bin/$b" 2> /dev/null | grep -q '(NEEDED)' && die "$b has a NEEDED entry"
     file "/work/stage/bin/$b"

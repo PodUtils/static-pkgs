@@ -20,7 +20,8 @@ b=$root/bin
 ck_line "fusermount3 version: $version" "$b/fusermount3" -V
 ck_line "mount.fuse3 version: $version" "$b/mount.fuse3" -V
 mkdir "$work/mnt"
-if "$b/fusermount3" -u "$work/mnt" > "$work/out.txt" 2>&1; then
+# As root: a user with no setuid bit gets EPERM before the check of mtab.
+if ck_root "$b/fusermount3" -u "$work/mnt" > "$work/out.txt" 2>&1; then
     die "fusermount3 -u unmounts a directory that is not a mount"
 fi
 grep -q 'not found in /etc/mtab\|not mounted\|Invalid argument\|entry for' "$work/out.txt" ||

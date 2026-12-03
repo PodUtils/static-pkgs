@@ -20,7 +20,8 @@ b=$root/bin
 for p in pscap netcap filecap captest; do
     ck_line "$p (libcap-ng) $version" "$b/$p" --version
 done
-"$b/captest" --text | grep -q 'Effective' || die "captest fails"
+# As root: captest of a user starts /usr/bin/captest for its child report.
+ck_root "$b/captest" --text | grep -q 'Effective' || die "captest fails"
 "$b/pscap" -a > /dev/null || die "pscap fails"
 "$b/netcap" > /dev/null || die "netcap fails"
 "$b/filecap" "$b" > /dev/null || die "filecap fails"

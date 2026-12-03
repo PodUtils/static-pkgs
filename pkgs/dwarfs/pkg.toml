@@ -28,6 +28,10 @@ check = "check.sh"
 [mirror]
 binaries = ["dwarfs", "mkdwarfs", "dwarfsck", "dwarfsextract"]
 multicall = true
+# The universal binary of upstream is a wrapper: it unpacks the program to a
+# temp file and runs it with execve, which fails under qemu-user and with a
+# noexec /tmp. The archive holds the program of the wrapper.
+unwrap = ["--extract-wrapped-binary"]
 version-args = ["--help"]
 version-text = "v0.15.10"
 

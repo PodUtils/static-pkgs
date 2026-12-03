@@ -19,8 +19,9 @@ ck_static
 b=$root/bin
 # The version of upstream: 1.9.17p2 for the version 1.9.17.2 of pkg.toml.
 version=${version%.*}p${version##*.}
-ck_line "Sudo version $version" "$b/sudo" -V
-ck_line "Sudo version $version" "$b/sudoedit" -V
+# As root: sudo of a user asks for the owner uid 0 and the setuid bit.
+ck_line "Sudo version $version" ck_root "$b/sudo" -V
+ck_line "Sudo version $version" ck_root "$b/sudoedit" -V
 ck_line "visudo version $version" "$b/visudo" -V
 ck_line "sudoreplay version $version" "$b/sudoreplay" -V
 ck_line "cvtsudoers version $version" "$b/cvtsudoers" -V
