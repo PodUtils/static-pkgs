@@ -365,3 +365,28 @@ python3 -I scripts/catalog.py check
 
 A podos release with QEMU and Cloud Hypervisor (podos `T-021` to `T-023`).
 
+# T-019: A release survives the API limit of github.token
+
+**Source:** the runs of 2026-12-03 (`docs/maintenance.md`, "A release")
+**Category:** bug
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+With about 40 releases at once, `github.token` reached its limit of the API of GitHub. The job `tag` pushed the tag, and then `gh workflow run` of the run on the tag failed. The job `publish` failed after `gh release create` made the draft, and a rerun fails on the draft.
+
+## Approach
+
+1. The job `tag`: try `gh workflow run` again on HTTP 403 (rate limit), with a wait, for up to one hour.
+2. The job `publish`: when the draft of the tag exists, upload the missing files (`gh release upload --clobber`), then publish the draft; never a second release.
+3. Change `release.yml` only when no run with `dry_run: false` waits (`docs/maintenance.md`).
+
+## Prove
+
+```sh
+actionlint .github/workflows/*.yml
+```
+
