@@ -1,4 +1,5 @@
 name: release
+run-name: "release ${{ inputs.package }} ${{ inputs.release }}${{ inputs.dry_run && ' (dry run)' || '' }}"
 
 # Build a package of pkgs/ and publish it as the GitHub release NAME-RELEASE.
 # docs/release.md gives each job: plan, build, assemble, image and tag on
