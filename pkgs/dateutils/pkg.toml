@@ -1,0 +1,35 @@
+# The static dateutils of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "dateutils"
+version = "0.4.12"
+summary = "dateutils 0.4.12 (dateadd, dateconv, datediff, dategrep, dateround, dateseq, datesort, datetest, datezone, strptime), fully static with musl"
+licence = "BSD-3-Clause"
+licence-note = "dateutils is BSD-3-Clause (LICENSE of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/hroptatyr/dateutils.git"
+ref = "v0.4.12"
+commit = "028bf025ebf9520c603b2428ce4902f7e74d2fbb"
+tarball = "https://github.com/hroptatyr/dateutils/releases/download/v0.4.12/dateutils-0.4.12.tar.xz"
+tarball-sha256 = "1e0593116e1a229242255cf890f210cbe120e6f05e9d877faf8d85da675ade1a"
+signature = "https://github.com/hroptatyr/dateutils/releases/download/v0.4.12/dateutils-0.4.12.tar.asc"
+signer = "6CB0D61E23A4275CC2CFA16194C9A1AC82C9390E"
+note = "The signer is Sebastian Freundt, the author of dateutils (a DSA 1024 key); the key comes from keyserver.ubuntu.com. The signature signs the uncompressed tar. The tag v0.4.12 is the tag object b105bfdf0751f97a1a5a4f1f151d22f5edb6bbae."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
