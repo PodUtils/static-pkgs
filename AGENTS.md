@@ -24,7 +24,9 @@ that `pod-release` of `podcrates` verifies. `release.yml` signs it at the
 tag `NAME-RELEASE`: the run on `main` pushes the tag and starts the run on
 the tag, which signs and publishes (`README.md`, "Make a release"). The
 first three releases ship `NAME-RELEASE.attestation.jsonl` in its place.
-`release-index.json` waits for COORD-002 (issue #3, `T-002`).
+Each release from 2026-12-03 also has `release-index.json`
+(`release-index.v1` of podcrates v0.88.0, in `SHA256SUMS`); the run on
+the tag checks it with `pod-release verify` (`T-002`).
 
 `TODO/PROGRESS.md` holds the current state and work order (`T-001` to
 `T-004`). Never edit sibling repositories from a `static-pkgs` session.

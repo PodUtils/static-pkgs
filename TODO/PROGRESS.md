@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 18 entries: 1 open, 3 partial, 2 blocked, 12 done.
+`TODO/INDEX.md` holds 18 entries: 1 open, 4 partial, 1 blocked, 12 done.
 
 ## State
 
@@ -29,7 +29,7 @@
    (`PodUtils/podvm#718`).
 3. `T-006` (done): Add a fully static Node.js with JSPI, release `node-26.14.0`
    (`PodUtils/podvm#718`).
-4. `T-002` (blocked on COORD-002 of podcrates; the signature is done): Switch release attestation to `SHA256SUMS.sigstore.json` and
+4. `T-002` (podcrates v0.88.0 accepts the tags; `release-index.json` is in the workflow, a release proves it): Switch release attestation to `SHA256SUMS.sigstore.json` and
    emit `release-index.json` (`GitHub #1`).
 5. `T-003` (done): Publish release archives and digests to
    `ghcr.io/podutils/static-pkgs` (`GitHub #1`).

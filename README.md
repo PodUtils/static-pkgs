@@ -167,8 +167,18 @@ Each release after 2026-12-02 also has the image
 each host with the files of its archives at `/` (`PATH=/bin`). The body of
 the release gives the digest of the index and of each platform.
 
-`release-index.json` (`pod-release` of podcrates) waits for podcrates to
-accept the tags `NAME-VERSION` (COORD-002, issue #3).
+* `release-index.json`: the release index (`release-index.v1` of
+  podcrates): each file with its SHA-256 and size, the commit, and the
+  identity of the signer. `scripts/assemble.sh` writes it with
+  `release-index.py` of podcrates (pinned by SHA-256) before
+  `SHA256SUMS`, so the signature of `SHA256SUMS` signs it too. The run on
+  `main` checks it with `pod-release sums --all`; the run on the tag with
+  `pod-release verify`. Releases before 2026-12-03 have no index.
+  Verify a download with `pod-release` of podcrates:
+
+  ```sh
+  pod-release verify --repo PodUtils/static-pkgs --tag TAG DIR
+  ```
 
 ### Make a release
 

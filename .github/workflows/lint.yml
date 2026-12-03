@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 env:
-  PODCRATES_TAG: v0.86.0
+  PODCRATES_TAG: v0.88.0
   CHECK_WORKFLOWS_SHA256: c83f4b783ff91597582aee82bc4596f9047438f941e363ea5ce0496ff6d04ef7
 
 jobs:

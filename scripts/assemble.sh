@@ -14,7 +14,8 @@
 # (NAME-RELEASE-linux-ARCH.linked.txt) has a copyleft licence and no source
 # asset (`scripts/pkg.py linked`).
 # COMMIT (the commit of this repository) and REPO (OWNER/NAME) go into the
-# notes; GITHUB_SHA and GITHUB_REPOSITORY are their defaults.
+# notes and the index; GITHUB_SHA and GITHUB_REPOSITORY are their defaults.
+# With RELEASE_INDEX, OUTDIR also gets release-index.json.
 set -eu
 [ "$#" -eq 5 ] || { echo "usage: assemble.sh NAME RELEASE INDIR OUTDIR NOTES" >&2; exit 2; }
 name=$1 release=$2 in=$3 out=$4 notes=$5
@@ -94,6 +95,16 @@ for f in "$out"/*.linked.txt; do
 done
 [ "$n" -gt 0 ] || die "no list of the static link (*.linked.txt)"
 mv "$out/.sources" "$out.sources"
+# release-index.json (release-index.v1 of podcrates) of each file, before
+# SHA256SUMS: the signature of SHA256SUMS signs the index too. The date is
+# the time of the commit. RELEASE_INDEX: the path of release-index.py
+# (scripts/podcrates.sh release-index); with no value, no index.
+if [ -n "${RELEASE_INDEX:-}" ]; then
+    date=$(git -C "$root" log -1 --format=%ct "$commit" 2> /dev/null || echo 0)
+    (cd "$out" && python3 -I "$RELEASE_INDEX" --project "$repo" --version "$tag" --dir . \
+        --date "$date" --commit "$commit" --out release-index.json -- *)
+    echo "assemble: release-index.json of $tag"
+fi
 (cd "$out" && sha256sum -- * > "$out/SHA256SUMS.new" && mv "$out/SHA256SUMS.new" "$out/SHA256SUMS")
 cat "$out/SHA256SUMS"
 
@@ -150,6 +161,14 @@ EOF
     echo "  --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS"
     echo "sha256sum -c --ignore-missing SHA256SUMS"
     echo '```'
+    if [ -f "$out/release-index.json" ]; then
+        echo
+        echo "Or with \`pod-release\` of PodUtils/podcrates (the signature, each file in the directory and \`release-index.json\`):"
+        echo
+        echo '```sh'
+        echo "pod-release verify --repo $repo --tag $tag DIR"
+        echo '```'
+    fi
     echo
     echo "Release: \`$tag\`."
 } > "$notes"

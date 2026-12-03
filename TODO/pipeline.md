@@ -85,7 +85,7 @@ each `linked.txt`.
 **Milestone:** M1
 **Priority:** P1
 **Effort:** M
-**Status:** blocked
+**Status:** partial
 
 ## Problem
 
@@ -154,20 +154,20 @@ for f in $(git ls-files '*.sh'); do sh -n "$f"; done
 shellcheck -s sh $(git ls-files '*.sh')
 ```
 
+* 2026-12-03: podcrates v0.88.0 (commit `ccfca29`) accepts the tags
+  `NAME-VERSION` (COORD-002). `scripts/podcrates.sh` fetches
+  `release-index.py` (by SHA-256) and builds `pod-release` (the tag is
+  the commit). `scripts/assemble.sh` writes `release-index.json` before
+  `SHA256SUMS`; the run on `main` checks it with `pod-release sums --all`,
+  and the run on the tag with `pod-release verify --all` after the
+  signature. A local test: the index of the files of `jq-1.8.2.1` passes
+  `pod-release sums --all` (35 files); `pod-release verify` of
+  `jq-1.8.2.1` passes, and fails with the tag `jq-1.8.2` (exit 77).
+  Done when the first release with the index passes the run on the tag.
+
 ## Start condition
 
 `T-001` is done.
-
-## Blocker
-
-PodUtils/podcrates must accept the tags `NAME-VERSION` in
-`scripts/release-index.py`, the schema `release-index.v1` and
-`pod-release` (COORD-002, `#3`). Then pin `release-index.py` and
-`pod-release` at the new tag of podcrates, write `release-index.json`
-before `SHA256SUMS` in the run on `main`, and check each release with
-`pod-release verify --repo PodUtils/static-pkgs --tag TAG` in the run on
-the tag. The signature part is done: each release after `node-26.14.0`
-has `SHA256SUMS.sigstore.json`.
 
 # T-003: Publish static package archives and digests to ghcr.io/podutils/static-pkgs (GitHub #1)
 

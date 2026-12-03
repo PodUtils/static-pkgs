@@ -132,8 +132,9 @@ dispatch the release again from the current `main`.
    `ghcr.io/podutils/static-pkgs:TAG` and writes its digests into the body
    of the release. When a job of the run on the tag fails, re-run the
    failed jobs of that run: the tag stays. A new package of ghcr.io can be
-   private: the owner sets it public once. `release-index.json` waits for
-   COORD-002 (`T-002`).
+   private: the owner sets it public once. The run on the tag checks the
+   release with `pod-release verify --all` (the signature, each file and
+   `release-index.json`).
 5. Set the tool to `state = "published"` with its `release` in
    `catalog/tools.toml`, run `python3 -I scripts/catalog.py render`, and
    push with the record.
