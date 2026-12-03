@@ -2,23 +2,31 @@
 
 ## Current state
 
-`static-pkgs` builds each package of `pkgs/` (11 packages) in a
+`static-pkgs` builds each package of `pkgs/` (57 packages) in a
 digest-pinned Alpine container and publishes it from `release.yml`. A run
 on `main` with `dry_run: false` builds, checks the image, pushes the tag
 and starts the run on the tag; that run signs `SHA256SUMS`
 (`SHA256SUMS.sigstore.json`), makes the release, and pushes
-`ghcr.io/podutils/static-pkgs:TAG` (`README.md`, "Make a release").
+`ghcr.io/podutils/static-pkgs:TAG` (`README.md`, "Make a release"). Each
+release also has the bare binaries `NAME-UNAME_M-Linux-SET` (`T-010`).
+Foreign hosts (i686, armv7, armv6, riscv64, ppc64le, s390x) build in an
+emulated container (`scripts/binfmt.sh`, `T-014`).
 
-Published: `qemu-11.1.3`, `qemu-11.1.3.1`, `node-26.14.0` (these three
-with `.attestation.jsonl`), and the devbox tools of `T-004` with the
-signature and the image: `jq-1.8.2`, `busybox-1.38.0`, `socat-1.8.1.3`,
-`bubblewrap-0.13.1`, `tmux-3.8`, `age-1.4.0`, `ripgrep-16.0.0`,
-`fd-10.5.2`, `git-2.56.1`; and `erofs-utils-1.9.4` for podvm (`T-007`,
-COORD-004). The test build `qemu-pcache` (`T-008`, COORD-005) is a
-workflow artifact, not a release. So is `qemu-pcid` (`T-009`, COORD-006).
+`catalog/tools.toml` is the state of each tool: published, a recipe that
+waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
+check --releases` compares it with the releases; `render` writes the
+table of `README.md`. Read the catalog for the list of releases.
 
-Only `T-002` is not done: `release-index.json` waits for COORD-002 (`#3`),
-the ask to podcrates to accept the tags `NAME-VERSION`.
+Work in progress (2026-12-03):
+
+* `T-016`: the recipes of the tool list of the owner. Two agents write
+  recipes in local worktrees; the lead merges them, runs a dry run of
+  each, and releases the packages that pass.
+* `T-017`: features. socat links OpenSSL, ripgrep has PCRE2, erofs-utils
+  has LZMA and DEFLATE (the rebuilds `.1` and `.2` wait for a release).
+* The shared runners of the organization run few jobs at once. A queue
+  of dry runs can wait for hours. The run name gives the package.
+* `T-002` waits for COORD-002 (`#3`).
 
 ## Open GitHub issues
 
