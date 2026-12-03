@@ -11,6 +11,13 @@
 # gives the same output, with the cache or with no cache.
 set -eu
 [ "$#" -eq 1 ] || { echo "usage: prelude.sh SCRIPT" >&2; exit 2; }
+# i686 on an x86_64 kernel: uname -m gives x86_64, and a configure (of
+# OpenSSL: -m64) builds for x86_64. linux32 of busybox sets the personality
+# of i686 for the build. Reproduce: Configure of OpenSSL in the Alpine image
+# of linux/386 stops with "cc1: sorry, unimplemented: 64-bit mode".
+if [ "${PKG_ARCH:-}" = i686 ] && [ "$(uname -m)" = x86_64 ]; then
+    exec linux32 /bin/sh "$0" "$@"
+fi
 if [ -d /cache ] && [ -w /cache ]; then
     n=1
     until apk add --no-cache ccache > /dev/null; do
