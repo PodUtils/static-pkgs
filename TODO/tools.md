@@ -331,6 +331,10 @@ The owner (2026-12-03, "Features and targets") asks for builds with as many feat
 
 1. List the features that each recipe leaves out.
 2. Add them where a pinned source makes it possible, and release `NAME-VERSION.1`.
+3. State (2026-12-03): socat links OpenSSL 4.1.1. ripgrep has PCRE2
+   (`rg -P`). git has libcurl with Mbed TLS (HTTPS remotes); HTTP/2
+   (nghttp2) and expat (`git http-push`) are open. erofs-utils LZMA and
+   gawk readline are open. busybox `tc` is open.
 
 ## Prove
 
