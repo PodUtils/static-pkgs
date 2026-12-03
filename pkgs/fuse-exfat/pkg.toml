@@ -1,0 +1,42 @@
+# The static fuse-exfat of PodUtils: the exFAT file system in user space
+# (FUSE 2) and its tools (exfat-utils). scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, the tarball of libfuse by its SHA-256 and its signature.
+name = "fuse-exfat"
+version = "1.4.0"
+summary = "mount.exfat-fuse, mkexfatfs, exfatfsck, dumpexfat, exfatlabel and exfatattrib of exfat 1.4.0 with libfuse 2.9.9, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "exfat is GPL-2.0-or-later (COPYING and the headers of the source). libfuse 2 is LGPL-2.1-only. The source of each and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+patches = ["patches/mount-order.patch"]
+
+[source]
+repo = "https://github.com/relan/exfat.git"
+ref = "v1.4.0"
+commit = "0372fdeab2b878736fa20c9c510a0766a7996cdc"
+note = "The tag v1.4.0 is a light tag (no signature). The tarballs of the release (fuse-exfat-1.4.0.tar.gz, exfat-utils-1.4.0.tar.gz) hold one half of the tree each: the source asset is the git archive of the commit, with all the programs."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libfuse"
+version = "2.9.9"
+tarball = "https://github.com/libfuse/libfuse/releases/download/fuse-2.9.9/fuse-2.9.9.tar.gz"
+tarball-sha256 = "d0e69d5d608cc22ff4843791ad097f554dd32540ddc9bed7638cc6fea7c1b4b5"
+signature = "https://github.com/libfuse/libfuse/releases/download/fuse-2.9.9/fuse-2.9.9.tar.gz.asc"
+signer = "ED31791B2C5C1613AF388B8AD113FCAC3C4E599F"
+licence = "LGPL-2.1-only"
+note = "The pin of pkgs/fuse. The signer is Nikolaus Rath (the key of pkgs/fuse; it expired after the signature). The build links lib/ only (libfuse, LGPL-2.1-only)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
