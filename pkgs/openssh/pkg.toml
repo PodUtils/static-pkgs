@@ -1,0 +1,103 @@
+# The static OpenSSH of PodUtils: the client and the server, with
+# OpenSSL, zlib, libedit and the built-in FIDO security keys (libfido2).
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the git source by its commit, each tarball by its SHA-256 and,
+# when upstream signs it, by its signature.
+name = "openssh"
+version = "10.6.2"
+summary = "OpenSSH 10.6p2 (ssh, sshd, scp, sftp, sftp-server, ssh-agent, ssh-keygen and the helpers) with OpenSSL 4, zlib, libedit and built-in FIDO security keys (libfido2), fully static with musl"
+licence = "BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT"
+licence-note = "OpenSSH is under the BSD-style licences of its file LICENCE. OpenSSL is Apache-2.0, zlib is Zlib, libedit is BSD-3-Clause, ncurses is X11-distribute-modifications-variant, libfido2 is BSD-2-Clause, libcbor is MIT and libudev-zero is ISC. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+upstream-version = "10.6p2"
+
+[source]
+repo = "https://github.com/openssh/openssh-portable.git"
+ref = "V_10_6_P2"
+commit = "d449e662b6b8b8cb20e852d8084c269af1c5e8f1"
+tarball = "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz"
+tarball-sha256 = "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b"
+signature = "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz.asc"
+signer = "7168B983815A5EEF59A4ADFD2A3F414E736060BA"
+note = "The signer is Damien Miller, who makes the portable releases; the key is in RELEASE_KEY.asc of https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/. github.com/openssh/openssh-portable is the mirror of the repository of the portable release. The version 10.6.2 of this package is the upstream version 10.6p2."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "libedit"
+version = "20260512.3.1"
+tarball = "https://thrysoee.dk/editline/libedit-20260512-3.1.tar.gz"
+tarball-sha256 = "432d5e7ea8b0116dd39f2eca7bc11d0eed77faa6b77ea526ace89907c23ea4a0"
+licence = "BSD-3-Clause"
+note = "The portable libedit of Jess Thrysoee. Upstream signs no tarball."
+
+[[dep]]
+name = "libcbor"
+version = "0.15.1"
+repo = "https://github.com/PJK/libcbor.git"
+ref = "v0.15.1"
+commit = "c93dd003c7460b19cef70404e466b236927934c3"
+licence = "MIT"
+note = "Upstream publishes no release tarball. The source asset is the git archive of the commit of the tag."
+
+[[dep]]
+name = "libudev-zero"
+version = "1.0.5"
+repo = "https://github.com/illiliti/libudev-zero.git"
+ref = "1.0.5"
+commit = "7a6eee2db11f2eb0f7fd065ae9597fcd270e6734"
+licence = "ISC"
+note = "A libudev with no udev daemon: libfido2 finds the FIDO devices by it. The source asset is the git archive of the commit of the tag."
+
+[[dep]]
+name = "libfido2"
+version = "1.17.0"
+tarball = "https://developers.yubico.com/libfido2/Releases/libfido2-1.17.0.tar.gz"
+tarball-sha256 = "c1012c8871d71b65872fd5ff1a9d6b0838a55683a03e85ba97479ce57129c736"
+signature = "https://developers.yubico.com/libfido2/Releases/libfido2-1.17.0.tar.gz.sig"
+signer = "78D997D53E9C0A2A205392ED14A19784723C9988"
+licence = "BSD-2-Clause"
+note = "The signer is Ludvig Michaelsson of Yubico, who signs the releases of libfido2; a subkey signs. The key comes from keys.openpgp.org."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
