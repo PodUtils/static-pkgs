@@ -1,8 +1,10 @@
 # socat
 
 socat 1.8.1.3, the relay of bytes between two addresses, fully static
-with musl, for a Linux host (amd64, arm64). The build has no OpenSSL and
-no readline: the addresses `OPENSSL:` and `READLINE` are not available.
+with musl, for a Linux host (amd64, arm64). The build links OpenSSL
+4.1.1 (the addresses `OPENSSL:` and `OPENSSL-LISTEN:`), with the patch
+`patches/socat-1.8.1.3-openssl4-asn1.patch` for its API. No readline:
+GNU readline is GPL-3.0-or-later, and socat is GPL-2.0-only.
 All the other addresses (TCP, UDP, UNIX, PIPE, EXEC, SYSTEM, PTY, TUN,
 VSOCK and the others) are in the binary.
 
@@ -43,7 +45,7 @@ the same bytes on each host).
    `components.txt` records them.
 2. It fetches the tag, checks that it is the pinned commit, writes the
    git archive of the commit, and extracts the archive to build it.
-3. It runs `autoconf`, `./configure --disable-openssl --disable-readline
+3. It runs `autoconf`, `./configure --enable-openssl --disable-readline
    --disable-libwrap` with `LDFLAGS=-static`, and `make socat`.
    `SOURCE_DATE_EPOCH` (the time of the commit) gives the date in the
    version line.

@@ -7,6 +7,7 @@
 # PKG_OUT_OWNER (UID:GID of the files of /out).
 # Out: /out/source (the source, the same bytes on each host):
 #   socat-VERSION.tar.xz                the git archive of the pinned commit
+#   openssl-VERSION.tar.gz and .asc     the release tarball of OpenSSL
 # and /out/dist (the assets of this host):
 #   socat-RELEASE-linux-ARCH.tar.gz     ./bin/socat
 #   socat-RELEASE-linux-ARCH.linked.txt  each input file of the static link
@@ -35,11 +36,11 @@ host_check
 retry apk update
 retry apk upgrade
 # The build of socat: a C compiler, make, the headers of Linux, and
-# autoconf (the commit has configure.ac, not configure). No OpenSSL and no
-# readline: no library of Alpine but musl and the runtime of GCC is in the
-# link. python3 runs link-inputs.py.
-retry apk add gcc make musl-dev linux-headers autoconf
-retry apk add binutils curl file git gzip python3 tar xz
+# autoconf (the commit has configure.ac, not configure); perl for the
+# build of OpenSSL. No readline. No library of Alpine but musl and the
+# runtime of GCC is in the link. python3 runs link-inputs.py.
+retry apk add gcc make musl-dev linux-headers autoconf perl
+retry apk add binutils curl file git gpg gpgv gzip python3 tar xz
 
 src=/work/src
 name=socat-$PKG_VERSION.tar.xz
@@ -62,13 +63,55 @@ rm -rf /work/git
 tar -xJf "/out/source/$name" -C "$src"
 [ "$(cat "$tree/VERSION")" = "\"$PKG_VERSION\"" ] || die "the commit holds the version $(cat "$tree/VERSION")"
 
+# OpenSSL from its pinned tarball: the SHA-256 and the signature of the
+# release key; static libraries only, in /work/deps/openssl. The target of
+# Configure comes from the host, not from the detection of OpenSSL (under
+# qemu-user an armv6 container reports armv7l).
+: "${DEP_OPENSSL_VERSION:?}" "${DEP_OPENSSL_TARBALL:?}" "${DEP_OPENSSL_TARBALL_SHA256:?}"
+: "${DEP_OPENSSL_SIGNATURE:?}" "${DEP_OPENSSL_SIGNER:?}" "${DEP_OPENSSL_ASSET:?}"
+ossl=/work/deps/openssl
+retry curl -qfsSL --max-time 900 -o "/out/source/$DEP_OPENSSL_ASSET" "$DEP_OPENSSL_TARBALL"
+retry curl -qfsSL --max-time 60 -o "/out/source/$(basename "$DEP_OPENSSL_SIGNATURE")" "$DEP_OPENSSL_SIGNATURE"
+(cd /out/source && echo "$DEP_OPENSSL_TARBALL_SHA256  $DEP_OPENSSL_ASSET" | sha256sum -c - > /dev/null) ||
+    die "$DEP_OPENSSL_ASSET has another SHA-256 than $DEP_OPENSSL_TARBALL_SHA256"
+gpg --dearmor < "/recipe/keys/$DEP_OPENSSL_SIGNER.asc" > /work/openssl.gpg
+gpgv --status-fd 1 --keyring /work/openssl.gpg "/out/source/$(basename "$DEP_OPENSSL_SIGNATURE")" \
+    "/out/source/$DEP_OPENSSL_ASSET" > /work/openssl.status || die "the signature of $DEP_OPENSSL_ASSET does not verify"
+grep -q "VALIDSIG .* $DEP_OPENSSL_SIGNER\$" /work/openssl.status || die "$DEP_OPENSSL_ASSET is not signed by $DEP_OPENSSL_SIGNER"
+tar -xzf "/out/source/$DEP_OPENSSL_ASSET" -C "$src"
+case $PKG_ARCH in
+    amd64) target=linux-x86_64 ;;
+    arm64) target=linux-aarch64 ;;
+    i686) target=linux-x86 ;;
+    armv7 | armv6) target=linux-armv4 ;;
+    riscv64) target=linux64-riscv64 ;;
+    ppc64le) target=linux-ppc64le ;;
+    s390x) target=linux64-s390x ;;
+    *) die "no target of OpenSSL for $PKG_ARCH" ;;
+esac
+cd "$src/openssl-$DEP_OPENSSL_VERSION"
+./Configure "$target" no-shared no-tests no-docs no-module --prefix="$ossl" --libdir=lib --openssldir=/etc/ssl
+make -j"$(nproc)" build_libs
+make install_dev
+[ -f "$ossl/lib/libssl.a" ] && [ -f "$ossl/lib/libcrypto.a" ] || die "no static libssl.a and libcrypto.a"
+say "OpenSSL $DEP_OPENSSL_VERSION ($target): static libssl.a and libcrypto.a"
+
+# The patches of pkg.toml (PKG_PATCHES), in order; each is a source asset.
+for p in $(echo "${PKG_PATCHES:-}" | tr , ' '); do
+    (cd "$tree" && git apply --whitespace=nowarn "/recipe/$p") || die "the patch $p does not apply"
+    cp "/recipe/$p" "/out/source/$(basename "$p")"
+    say "the patch $(basename "$p") applies"
+done
+
 # configure takes BUILD_DATE from SOURCE_DATE_EPOCH. -static for the link
 # of each program; GNU ld writes the map of the link of socat to
 # /work/maps/socat.map.
 cd "$tree"
 autoconf
-./configure --disable-openssl --disable-readline --disable-libwrap \
-    LDFLAGS="-static -Wl,-Map=/work/maps/"
+./configure --enable-openssl --disable-readline --disable-libwrap \
+    CPPFLAGS="-I$ossl/include" LIBS="-lssl -lcrypto" \
+    LDFLAGS="-static -L$ossl/lib -Wl,-Map=/work/maps/"
+grep -q '^#define WITH_OPENSSL 1' config.h || die "configure has no OpenSSL"
 make -j"$(nproc)" socat
 [ -x "$tree/socat" ] || die "no socat"
 cd /
@@ -84,6 +127,7 @@ readelf -lW "$bin" | grep -q 'Requesting program interpreter' && die "socat asks
 readelf -dW "$bin" | grep -q '(NEEDED)' && die "socat has a NEEDED entry"
 file "$bin"
 "$bin" -V | grep -q "^socat version $PKG_VERSION on " || die "socat does not report the version $PKG_VERSION"
+"$bin" -V | grep -q '#define WITH_OPENSSL 1' || die "socat has no OpenSSL"
 [ "$(echo hello | "$bin" -u STDIN STDOUT)" = hello ] || die "socat does not copy STDIN to STDOUT"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$stage" -cf - . | gzip -n -9 > "/out/dist/socat-$suffix.tar.gz"
@@ -100,6 +144,7 @@ python3 -I /scripts/link-inputs.py /work/maps/socat.map "$tree" > /work/inputs.t
     while read -r f; do
         case $f in
             "$tree"/*) printf '%s\tsocat\t%s\t-\t%s\n' "$f" "$PKG_VERSION" "$name" ;;
+            "$ossl"/*) printf '%s\tdep:openssl\t%s\tApache-2.0\t%s\n' "$f" "$DEP_OPENSSL_VERSION" "$DEP_OPENSSL_ASSET" ;;
             *)
                 pv=$(apk info -W "$f" 2> /dev/null | sed -n 's/.* is owned by //p')
                 [ -n "$pv" ] || die "no owner of the input $f of the link"

@@ -3,10 +3,13 @@
 # pin is exact: the image by its digest, the git source by its commit.
 name = "socat"
 version = "1.8.1.3"
-summary = "socat, the relay of bytes between two addresses (no OpenSSL, no readline), fully static with musl"
+summary = "socat, the relay of bytes between two addresses with OpenSSL 4.1.1 (no readline), fully static with musl"
 licence = "GPL-2.0-only"
-licence-note = "socat is GPL-2.0-only (COPYING of the source), with a permission to link OpenSSL (COPYING.OpenSSL); this build links no OpenSSL. The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+licence-note = "socat is GPL-2.0-only (COPYING of the source), with a permission to link OpenSSL (COPYING.OpenSSL): this build links OpenSSL 4.1.1 (Apache-2.0) from its pinned source, which is an asset. No readline: GNU readline is GPL-3.0-or-later, and socat is GPL-2.0-only. The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
+
+# Applied in order on the source tree (git apply).
+patches = ["patches/socat-1.8.1.3-openssl4-asn1.patch"]
 
 [source]
 repo = "https://repo.or.cz/socat.git"
@@ -28,3 +31,15 @@ reason = "libgcc_eh.a of GCC: the GCC Runtime Library Exception 3.1 allows its s
 [[exception]]
 owner = "apk:libgcc-static"
 reason = "libgcc.a, crtbeginS.o and crtendS.o of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+# OpenSSL for the addresses OPENSSL: and OPENSSL-LISTEN: (the owner,
+# 2026-12-03, "Features and targets"). The pin of pkgs/openssl.
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org> (https://openssl-library.org/source/pubkeys.asc); a subkey signs."

@@ -145,42 +145,48 @@ asked-by = "owner"
 
 [[tool]]
 name = "tar"
-state = "wanted"
+state = "recipe"
+package = "tar"
 strategy = "source"
 upstream = "https://www.gnu.org/software/tar/"
 asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "bsdtar"
-state = "wanted"
+state = "recipe"
+package = "libarchive"
 strategy = "source"
 upstream = "https://github.com/libarchive/libarchive"
 asked-by = "owner"
 
 [[tool]]
 name = "xz"
-state = "wanted"
+state = "recipe"
+package = "xz"
 strategy = "source"
 upstream = "https://github.com/tukaani-project/xz"
 asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
 
 [[tool]]
 name = "bash"
-state = "wanted"
+state = "recipe"
+package = "bash"
 strategy = "source"
 upstream = "https://www.gnu.org/software/bash/"
 asked-by = "owner"
 
 [[tool]]
 name = "curl"
-state = "wanted"
+state = "recipe"
+package = "curl"
 strategy = "source"
 upstream = "https://github.com/curl/curl"
 asked-by = "podvm, podssh, podnet, podcrates, podrunner (survey T-015), owner"
 
 [[tool]]
 name = "wget"
-state = "wanted"
+state = "recipe"
+package = "wget"
 strategy = "source"
 upstream = "https://www.gnu.org/software/wget/"
 asked-by = "owner"
@@ -194,14 +200,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "util-linux"
-state = "wanted"
+state = "recipe"
+package = "util-linux"
 strategy = "source"
 upstream = "https://github.com/util-linux/util-linux"
 asked-by = "owner"
 
 [[tool]]
 name = "coreutils"
-state = "wanted"
+state = "recipe"
+package = "coreutils"
 strategy = "source"
 upstream = "https://www.gnu.org/software/coreutils/"
 asked-by = "owner"
@@ -222,14 +230,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "grep"
-state = "wanted"
+state = "recipe"
+package = "grep"
 strategy = "source"
 upstream = "https://www.gnu.org/software/grep/"
 asked-by = "owner"
 
 [[tool]]
 name = "openssl"
-state = "wanted"
+state = "recipe"
+package = "openssl"
 strategy = "source"
 upstream = "https://github.com/openssl/openssl"
 asked-by = "podssh, podcrates, podrunner, podvm (survey T-015), owner"
@@ -250,7 +260,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "e2fsprogs"
-state = "wanted"
+state = "recipe"
+package = "e2fsprogs"
 strategy = "source"
 upstream = "https://github.com/tytso/e2fsprogs"
 asked-by = "survey T-015, owner"
@@ -306,7 +317,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "kmod"
-state = "wanted"
+state = "recipe"
+package = "kmod"
 strategy = "source"
 upstream = "https://github.com/kmod-project/kmod"
 asked-by = "owner"
@@ -327,14 +339,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "iproute2"
-state = "wanted"
+state = "recipe"
+package = "iproute2"
 strategy = "source"
 upstream = "https://git.kernel.org/pub/scm/network/iproute2/iproute2.git"
 asked-by = "podnet, podinit (survey T-015), owner"
 
 [[tool]]
 name = "diffutils"
-state = "wanted"
+state = "recipe"
+package = "diffutils"
 strategy = "source"
 upstream = "https://www.gnu.org/software/diffutils/"
 asked-by = "owner"
@@ -355,14 +369,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "dropbear"
-state = "wanted"
+state = "recipe"
+package = "dropbear"
 strategy = "source"
 upstream = "https://github.com/mkj/dropbear"
 asked-by = "podssh (survey T-015), owner"
 
 [[tool]]
 name = "openssh"
-state = "wanted"
+state = "recipe"
+package = "openssh"
 strategy = "source"
 upstream = "https://github.com/openssh/openssh-portable"
 asked-by = "podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner"
@@ -397,14 +413,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "fakeroot"
-state = "wanted"
+state = "blocked"
 strategy = "source"
 upstream = "https://salsa.debian.org/clint/fakeroot"
 asked-by = "owner"
+notes = "fakeroot works by LD_PRELOAD of libfakeroot.so, a shared library by design. Use proot -0 or bwrap."
 
 [[tool]]
 name = "findutils"
-state = "wanted"
+state = "recipe"
+package = "findutils"
 strategy = "source"
 upstream = "https://www.gnu.org/software/findutils/"
 asked-by = "owner"
@@ -453,14 +471,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "strace"
-state = "wanted"
+state = "recipe"
+package = "strace"
 strategy = "source"
 upstream = "https://github.com/strace/strace"
 asked-by = "owner"
 
 [[tool]]
 name = "gzip"
-state = "wanted"
+state = "recipe"
+package = "gzip"
 strategy = "source"
 upstream = "https://www.gnu.org/software/gzip/"
 asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
@@ -481,7 +501,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "less"
-state = "wanted"
+state = "recipe"
+package = "less"
 strategy = "source"
 upstream = "https://github.com/gwsw/less"
 asked-by = "owner"
@@ -523,14 +544,16 @@ asked-by = "owner"
 
 [[tool]]
 name = "patchelf"
-state = "wanted"
+state = "recipe"
+package = "patchelf"
 strategy = "source"
 upstream = "https://github.com/NixOS/patchelf"
 asked-by = "owner"
 
 [[tool]]
 name = "pkgconf"
-state = "wanted"
+state = "recipe"
+package = "pkgconf"
 strategy = "source"
 upstream = "https://github.com/pkgconf/pkgconf"
 asked-by = "owner"
@@ -558,7 +581,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "rsync"
-state = "wanted"
+state = "recipe"
+package = "rsync"
 strategy = "source"
 upstream = "https://github.com/RsyncProject/rsync"
 asked-by = "owner"
@@ -572,7 +596,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "sed"
-state = "wanted"
+state = "recipe"
+package = "sed"
 strategy = "source"
 upstream = "https://www.gnu.org/software/sed/"
 asked-by = "owner"
@@ -614,7 +639,8 @@ asked-by = "owner"
 
 [[tool]]
 name = "wireguard-tools"
-state = "wanted"
+state = "recipe"
+package = "wireguard-tools"
 strategy = "source"
 upstream = "https://git.zx2c4.com/wireguard-tools"
 asked-by = "podnet, podinit (survey T-015), owner"
@@ -644,7 +670,8 @@ notes = "A log colorizer: grc or ccze (the worker chooses)."
 
 [[tool]]
 name = "zstd"
-state = "wanted"
+state = "recipe"
+package = "zstd"
 strategy = "source"
 upstream = "https://github.com/facebook/zstd"
 asked-by = "podrunner, podvm, podcrates, podos (survey T-015), owner"
@@ -665,10 +692,11 @@ asked-by = "owner"
 
 [[tool]]
 name = "which"
-state = "wanted"
+state = "blocked"
 strategy = "source"
 upstream = "https://savannah.gnu.org/projects/which/"
 asked-by = "owner"
+notes = "The savannah repository which.git has no tag: the tag check cannot pass. busybox has which."
 
 [[tool]]
 name = "xclip"

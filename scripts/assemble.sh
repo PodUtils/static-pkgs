@@ -60,12 +60,16 @@ for h in $hosts; do
         rm -rf "$bare/x" && mkdir "$bare/x"
         tar -xzf "$a" -C "$bare/x" --no-same-owner
         [ -d "$bare/x/bin" ] || continue
+        # A symbolic link (unxz to xz) gives the bytes of its target under
+        # its own name: a multi-call binary takes its command from argv[0].
         for f in "$bare/x/bin"/*; do
-            if [ ! -f "$f" ] || [ -L "$f" ]; then continue; fi
+            t=$(readlink -f "$f")
+            case $t in "$bare/x"/*) ;; *) die "./bin/$(basename "$f") of $(basename "$a") leaves the archive" ;; esac
+            [ -f "$t" ] || continue
             b=$(basename "$f")-$m-Linux-$set_name
             [ ! -e "$out/$b" ] || die "two archives give the bare asset $b"
-            cp "$f" "$out/$b"
-            cmp -s "$f" "$out/$b" || die "$b is not ./bin/$(basename "$f") of $(basename "$a")"
+            cp "$t" "$out/$b"
+            cmp -s "$t" "$out/$b" || die "$b is not ./bin/$(basename "$f") of $(basename "$a")"
         done
     done
 done

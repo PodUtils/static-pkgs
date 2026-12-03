@@ -32,6 +32,8 @@ tar -xzf "$a" -C "$work/root"
 socat=$work/root/bin/socat
 sh "$CHECK_STATIC" "$socat"
 line=$("$socat" -V | grep '^socat version')
+"$socat" -V | grep -q '#define WITH_OPENSSL 1' || die "socat has no OpenSSL"
+echo "check: socat has the addresses of OpenSSL (WITH_OPENSSL)"
 echo "$line" | grep -Eq "^socat version $version_re on " || die "socat reports '$line', not $version"
 echo "check: socat: $line"
 
