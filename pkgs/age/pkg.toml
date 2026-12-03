@@ -7,7 +7,7 @@ version = "1.4.0"
 summary = "age and age-keygen, the file encryption tool, fully static (Go, CGO_ENABLED=0)"
 licence = "BSD-3-Clause"
 licence-note = "age is BSD-3-Clause. The Go modules of the link (filippo.io/edwards25519, filippo.io/hpke, filippo.io/nistec, golang.org/x/crypto, golang.org/x/sys, golang.org/x/term) and the Go standard library are BSD-3-Clause; none asks for the source of a static link. The source tarball of upstream holds the vendored source of each module and is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
 
 [source]
 repo = "https://github.com/FiloSottile/age.git"

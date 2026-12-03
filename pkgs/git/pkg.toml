@@ -8,7 +8,7 @@ version = "2.56.1"
 summary = "git with git-remote-https (libcurl, Mbed TLS, zlib), fully static with musl, relocatable (RUNTIME_PREFIX)"
 licence = "GPL-2.0-only"
 licence-note = "git is GPL-2.0-only; parts of its source are LGPL-2.1-or-later (xdiff, compat/regex) or BSD (reftable, sha1dc), and the tarball of git is their source. zlib (Zlib), Mbed TLS (Apache-2.0 OR GPL-2.0-or-later; git takes it under GPL-2.0-or-later) and curl (curl) come from the pinned sources of [[dep]], and each source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
 
 [source]
 repo = "https://github.com/git/git.git"

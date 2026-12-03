@@ -7,7 +7,7 @@ version = "16.0.0"
 summary = "ripgrep (rg), the recursive search tool, fully static with musl"
 licence = "Unlicense OR MIT"
 licence-note = "ripgrep is Unlicense OR MIT. Each crate of the link (the column LICENCE of linked.txt gives the licence of its Cargo.toml) is MIT, Apache-2.0, Unlicense, BSD or Zlib, alone or as alternatives; jemalloc of tikv-jemalloc-sys is BSD-2-Clause. None asks for the source of a static link. The crate and the vendored crates are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
 
 [source]
 repo = "https://github.com/BurntSushi/ripgrep.git"
