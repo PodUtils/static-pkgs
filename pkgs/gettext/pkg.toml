@@ -1,0 +1,35 @@
+# The static GNU gettext tools of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "gettext"
+version = "1.0"
+summary = "The programs of GNU gettext 1.0 (msgfmt, msgmerge, xgettext, msginit, msgcat, gettext, envsubst, ...), fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "The tools of GNU gettext are GPL-3.0-or-later; libgettextpo, libtextstyle and the runtime are LGPL-2.1-or-later; the included libxml2 is MIT and the included libunistring is LGPL-3.0-or-later OR GPL-2.0-or-later (COPYING of each part of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/gettext.git"
+ref = "v1.0"
+commit = "53bcae93fbd26e0e816f0e8e6dd3524ebdc67618"
+tarball = "https://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.xz"
+tarball-sha256 = "71132a3fb71e68245b8f2ac4e9e97137d3e5c02f415636eb508ae607bc01add7"
+signature = "https://ftp.gnu.org/gnu/gettext/gettext-1.0.tar.xz.sig"
+signer = "E0FFBD975397F77A32AB76ECB6301D9E1BBEAC08"
+note = "The signer is Bruno Haible, the maintainer of GNU gettext; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg (the key of pkgs/curl). The tag v1.0 is the tag object 6333e8cce785da1daad2227f0fc8ac18faa9f3a0."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
