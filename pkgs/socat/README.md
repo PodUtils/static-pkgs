@@ -1,7 +1,8 @@
 # socat
 
 socat 1.8.1.3, the relay of bytes between two addresses, fully static
-with musl, for a Linux host (amd64, arm64). The build links OpenSSL
+with musl, for a Linux host (amd64, arm64, i686, armv7, armv6,
+riscv64, ppc64le, s390x). The build links OpenSSL
 4.1.1 (the addresses `OPENSSL:` and `OPENSSL-LISTEN:`), with the patch
 `patches/socat-1.8.1.3-openssl4-asn1.patch` for its API. No readline:
 GNU readline is GPL-3.0-or-later, and socat is GPL-2.0-only.
@@ -65,7 +66,8 @@ skipped with a message when there is no `docker` command), and
 ## Licence
 
 socat is GPL-2.0-only (`COPYING` of the source), with a permission to
-link OpenSSL (`COPYING.OpenSSL`); this build links no OpenSSL. The git
+link OpenSSL (`COPYING.OpenSSL`). This build links OpenSSL 4.1.1
+(Apache-2.0); its tarball is a source asset. The git
 archive of the commit is an asset: it is the exact source of the binary.
 The binary also links musl (MIT) and the runtime of GCC (`libgcc.a`,
 `libgcc_eh.a`, `crtbeginS.o`, `crtendS.o`): the GCC Runtime Library
