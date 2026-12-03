@@ -1,0 +1,45 @@
+# The static Dropbear of PodUtils: a small SSH server and client.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the git source by its commit, each tarball by its SHA-256 and
+# its signature.
+name = "dropbear"
+version = "2026.94"
+summary = "Dropbear SSH 2026.94 (dropbear, dbclient, dropbearkey, dropbearconvert) with zlib, fully static with musl"
+licence = "MIT"
+licence-note = "Dropbear is MIT (LICENSE of the source); its bundled libtomcrypt and libtommath are public domain (Unlicense), and some files are BSD-style (LICENSE gives each). zlib is Zlib. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/mkj/dropbear.git"
+ref = "DROPBEAR_2026.94"
+commit = "28216cd9af822732a1549b78621c2ea9a76a0fe5"
+tarball = "https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.94.tar.bz2"
+tarball-sha256 = "e098034a843699200c8c977a991fff73159735bf795d5f72ef672c41a6b1ae81"
+signature = "https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.94.tar.bz2.asc"
+signer = "F7347EF2EE2E07A267628CA944931494F29C6773"
+note = "The signer is the Dropbear SSH Release Signing key of Matt Johnston, the author; the key is https://matt.ucc.asn.au/dropbear/releases/dropbear-key-2015.asc (also on keys.openpgp.org). github.com/mkj/dropbear is the repository of upstream."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
