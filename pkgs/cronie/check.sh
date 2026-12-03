@@ -32,7 +32,7 @@ mkdir "$work/spool"
 printf '%s\n' 'SHELL=/bin/sh' "1 0 tst touch $work/ran" > "$work/anacrontab"
 "$b/anacron" -T -t "$work/anacrontab" -S "$work/spool" || die "anacron -T refuses a good anacrontab"
 "$b/anacron" -d -f -n -s -t "$work/anacrontab" -S "$work/spool" > /dev/null 2>&1 || die "anacron fails"
-[ -f "$work/ran" ] && [ -f "$work/spool/tst" ] || die "anacron does not run the job"
+if [ ! -f "$work/ran" ] || [ ! -f "$work/spool/tst" ]; then die "anacron does not run the job"; fi
 echo "check: crontab -T, cronnext and anacron run"
 ck_scratch "cronie $version" /bin/crond -V
 ck_end
