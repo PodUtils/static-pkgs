@@ -1,0 +1,63 @@
+# The static OpenSSL CLI of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and its signature.
+name = "openssl"
+version = "4.1.1"
+summary = "the openssl command of OpenSSL 4.1.1, with all providers built in, KTLS, and the certificate compression of zlib, brotli and zstd, fully static with musl"
+licence = "Apache-2.0"
+licence-note = "OpenSSL is Apache-2.0. zlib is Zlib, brotli is MIT, zstd is BSD-3-Clause OR GPL-2.0-only. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://github.com/openssl/openssl.git"
+ref = "openssl-4.1.1"
+commit = "e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc. The tag openssl-4.1.1 is the tag object 084cfcafe95b030d95397788996ddcd5a2130e80."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+[[dep]]
+name = "zstd"
+version = "1.6.0"
+tarball = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz"
+tarball-sha256 = "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+signature = "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz.sig"
+signer = "4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The signer is the Zstandard Release Signing Key (signing@zstd.net); the key comes from keyserver.ubuntu.com (the key of pkgs/erofs-utils). The build links lib/ only."
+
+[[dep]]
+name = "brotli"
+version = "1.2.1"
+repo = "https://github.com/google/brotli.git"
+ref = "v1.2.1"
+commit = "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d"
+licence = "MIT"
+note = "Upstream publishes no release tarball. The source asset is the git archive of the commit of the tag."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
