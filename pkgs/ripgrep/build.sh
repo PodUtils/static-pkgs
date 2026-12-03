@@ -100,8 +100,11 @@ say "$vendor_asset: $(find /work/vendor -mindepth 1 -maxdepth 1 | wc -l) crates"
 # KiB pages; a host with 16 or 64 KiB pages runs the binary too).
 target=$(rustc -vV | sed -n 's/^host: //p')
 [ "$PKG_ARCH" = amd64 ] || export JEMALLOC_SYS_WITH_LG_PAGE=16
-cargo metadata --format-version 1 --frozen --filter-platform "$target" > /work/metadata.json
-RUSTFLAGS='-C target-feature=+crt-static' cargo rustc --release --frozen --target "$target" --bin "$bin" \
+# The feature pcre2 (rg -P): pcre2-sys builds PCRE2 (BSD-3-Clause) from
+# its vendored source, statically.
+export PCRE2_SYS_STATIC=1
+cargo metadata --format-version 1 --frozen --filter-platform "$target" --features pcre2 > /work/metadata.json
+RUSTFLAGS='-C target-feature=+crt-static' cargo rustc --release --frozen --target "$target" --bin "$bin" --features pcre2 \
     --message-format=json-render-diagnostics -- -C save-temps -C "link-arg=-Wl,-Map=/work/maps/$bin.map" \
     > /work/cargo.json
 out=$tree/target/$target/release/$bin
@@ -119,6 +122,8 @@ readelf -dW "$stage/bin/$bin" | grep -q '(NEEDED)' && die "$bin has a NEEDED ent
 file "$stage/bin/$bin"
 line=$("$stage/bin/$bin" --version | head -1)
 case $line in "$pkg $PKG_VERSION" | "$pkg $PKG_VERSION "*) ;; *) die "$bin reports '$line', not $pkg $PKG_VERSION" ;; esac
+"$stage/bin/$bin" --version | grep -q '^PCRE2 .* is available' || die "$bin has no PCRE2"
+echo a1b | "$stage/bin/$bin" -P '(?<=a)[0-9](?=b)' > /dev/null || die "$bin -P does not match"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$stage" -cf - . | gzip -n -9 > "/out/dist/$pkg-$suffix.tar.gz"
 gzip -t "/out/dist/$pkg-$suffix.tar.gz"

@@ -37,6 +37,10 @@ sh "$CHECK_STATIC" "$rg"
 line=$("$rg" --version | head -1)
 case $line in "ripgrep $version" | "ripgrep $version "*) ;; *) die "rg reports '$line', not ripgrep $version" ;; esac
 echo "check: rg: $line"
+"$rg" --version | grep -q '^PCRE2 .* is available' || die "rg has no PCRE2 (rg -P)"
+got=$(printf 'a1b\na2c\n' | "$rg" --no-config -P '(?<=a)[0-9](?=b)')
+[ "$got" = a1b ] || die "rg -P gives '$got', not a1b"
+echo "check: rg -P (PCRE2) passes"
 
 # A search in a temporary tree (a git repository, so that rg reads
 # .gitignore). The path . and no stdin: rg does not read stdin.

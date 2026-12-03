@@ -43,7 +43,8 @@ The source, one copy for all hosts:
    reads only `vendor/` (`--frozen`).
 5. It runs `cargo rustc --release --frozen --bin rg` for the host target
    of Alpine (`x86_64-alpine-linux-musl`, `aarch64-alpine-linux-musl`)
-   with `-C target-feature=+crt-static`. The build scripts of the host do
+   with `-C target-feature=+crt-static` and the feature `pcre2` (`rg -P`:
+   `pcre2-sys` builds PCRE2 from its vendored source, `PCRE2_SYS_STATIC=1`). The build scripts of the host do
    not get this flag. On arm64, jemalloc (`tikv-jemallocator`) takes
    pages up to 64 KiB (`JEMALLOC_SYS_WITH_LG_PAGE=16`), so that `rg` runs
    on a host with 4, 16 or 64 KiB pages.
@@ -70,7 +71,8 @@ temporary tree (with `.gitignore`, a hidden file and `-t rust`),
 ripgrep is `Unlicense OR MIT`. The column LICENCE of `linked.txt` gives
 the licence of each crate of the link, from its `Cargo.toml`: MIT,
 Apache-2.0, Unlicense, BSD-3-Clause, alone or as alternatives. jemalloc,
-the C library of `tikv-jemalloc-sys`, is BSD-2-Clause. The standard
+the C library of `tikv-jemalloc-sys`, is BSD-2-Clause. PCRE2, the C
+library of `pcre2-sys`, is BSD-3-Clause with the PCRE2 exception. The standard
 library of Rust is `Apache-2.0 OR MIT`, musl is MIT. None asks for the
 source of a static link. The binary also links the runtime of GCC
 (`libgcc.a`, `libgcc_eh.a`, `crtbeginS.o`, `crtendS.o`): the GCC Runtime
