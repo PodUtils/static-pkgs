@@ -1,0 +1,45 @@
+# The static GNU grep of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "grep"
+version = "3.12"
+summary = "GNU grep 3.12 with PCRE2 (grep -P), fully static with musl"
+licence = "GPL-3.0-or-later"
+licence-note = "GNU grep is GPL-3.0-or-later (COPYING of the source); the files of gnulib are GPL-3.0-or-later or LGPL. PCRE2 is BSD-3-Clause WITH PCRE2-exception. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.savannah.gnu.org/git/grep.git"
+ref = "v3.12"
+commit = "3f8c09ec197a2ced82855f9ecd2cbc83874379ab"
+tarball = "https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz"
+tarball-sha256 = "2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9"
+signature = "https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz.sig"
+signer = "155D3FC500C834486D1EEA677FD9FCCB000BEEEE"
+note = "The signer is Jim Meyering, the maintainer of grep; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v3.12 is the tag object 847dcfb763d3fc305275e0d25ed99e92dd1e4094."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "pcre2"
+version = "10.49"
+tarball = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz"
+tarball-sha256 = "929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae"
+signature = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.gz.sig"
+signer = "A95536204A3BB489715231282A98E77EB6F24CA8"
+licence = "BSD-3-Clause WITH PCRE2-exception"
+note = "The signer is Nicholas Wilson, who makes the releases of PCRE2; a subkey signs. The key comes from keys.openpgp.org. The build links libpcre2-8 with the JIT."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
