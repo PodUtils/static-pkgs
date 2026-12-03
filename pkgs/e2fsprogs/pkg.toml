@@ -1,0 +1,35 @@
+# The static e2fsprogs of PodUtils: the tools of the ext2, ext3 and ext4
+# file systems. scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, the tarball by its
+# SHA-256 and its signature.
+name = "e2fsprogs"
+version = "1.47.4"
+summary = "e2fsprogs 1.47.4 (mke2fs, e2fsck, tune2fs, resize2fs, debugfs, dumpe2fs, chattr, lsattr and the others) with its own libblkid and libuuid, fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "e2fsprogs is GPL-2.0-only; lib/ext2fs and lib/e2p are LGPL-2.0-only, lib/uuid is BSD-3-Clause, lib/ss and lib/et are MIT-style (NOTICE of the source). The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+[source]
+repo = "https://git.kernel.org/pub/scm/fs/ext2/e2fsprogs.git"
+ref = "v1.47.4"
+commit = "7ee1d505ef3b37831215f490411f346fe57e9053"
+tarball = "https://www.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.4/e2fsprogs-1.47.4.tar.xz"
+tarball-sha256 = "fd5bf388cbdbe006a3d3b318d983b2948382440acc85a87f1e7d108653e8db0b"
+signature = "https://www.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.4/e2fsprogs-1.47.4.tar.sign"
+signer = "3AB057B7E78D945C8C5591FBD36F769BC11804F0"
+note = "The signer is Theodore Ts'o, the maintainer of e2fsprogs; a subkey signs. The key comes from keyserver.ubuntu.com. The signature signs the uncompressed tar. The tag v1.47.4 is the tag object ece89fac4603e400155b7bbf6326284f8511bca9."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
