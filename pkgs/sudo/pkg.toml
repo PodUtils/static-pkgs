@@ -1,0 +1,58 @@
+# The static sudo of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "sudo"
+version = "1.9.17.2"
+summary = "sudo 1.9.17p2 (sudo, sudoedit, visudo, sudoreplay, cvtsudoers, sudo_logsrvd, sudo_sendlog) with the sudoers policy built in, OpenSSL and zlib, fully static with musl"
+licence = "ISC"
+licence-note = "sudo is ISC; some files are BSD-2-Clause, BSD-3-Clause or Zlib (LICENSE.md of the source). OpenSSL is Apache-2.0, zlib is Zlib. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/sudo-1.9.17p2-openssl4-asn1.patch"]
+
+[source]
+repo = "https://github.com/sudo-project/sudo.git"
+ref = "v1.9.17p2"
+commit = "d1b48c651cec19fe37d1f0d3299d2283fb0f88e4"
+tarball = "https://www.sudo.ws/dist/sudo-1.9.17p2.tar.gz"
+tarball-sha256 = "4a38a1ab3adb1199257edc2a7c4a2bd714665eb605b04368843b06dada2cfcfb"
+signature = "https://www.sudo.ws/dist/sudo-1.9.17p2.tar.gz.sig"
+signer = "59D1E9CCBA2B376704FDD35BA9F4C021CEA470FB"
+note = "The signer is Todd C. Miller, the maintainer of sudo; the key comes from keyserver.ubuntu.com. The tag v1.9.17p2 is a lightweight tag."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+[[dep]]
+name = "openssl"
+version = "4.1.1"
+tarball = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"
+tarball-sha256 = "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+signature = "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz.asc"
+signer = "B146647E45A7B33947AB226B2A2C87D161692D40"
+licence = "Apache-2.0"
+note = "The signer is the release key of OpenSSL <openssl@openssl.org>; a subkey signs. The key is in https://openssl-library.org/source/pubkeys.asc."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
