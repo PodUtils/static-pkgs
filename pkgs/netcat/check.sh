@@ -48,7 +48,8 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
     -addext subjectAltName=DNS:localhost -keyout "$work/key.pem" -out "$work/cert.pem" 2> /dev/null ||
     die "openssl cannot make the certificate of the TLS test"
 port=$((port + 1))
-xfer "-c -C $work/cert.pem -K $work/key.pem 127.0.0.1 $port" "-c -R $work/cert.pem -e localhost" "127.0.0.1 $port"
+# The server also loads a CA file: name one (Ubuntu has no /etc/ssl/cert.pem).
+xfer "-c -C $work/cert.pem -K $work/key.pem -R $work/cert.pem 127.0.0.1 $port" "-c -R $work/cert.pem -e localhost" "127.0.0.1 $port"
 echo "check: nc -c sends a line over TLS and checks the certificate of the server"
 ck_scratch "nc (OpenBSD netcat) LibreSSL $version" /bin/nc --version
 ck_end
