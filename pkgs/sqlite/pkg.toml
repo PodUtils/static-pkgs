@@ -7,7 +7,7 @@ version = "3.54.1"
 summary = "SQLite 3.54.1 (sqlite3, sqldiff, sqlite3_rsync) with FTS3/4/5, RTREE, GEOPOLY, SESSION, JSON, math, zlib and libedit, fully static with musl"
 licence = "blessing"
 licence-note = "SQLite is in the public domain (LICENSE.md of the source). libedit is BSD-3-Clause, ncurses is X11-distribute-modifications-variant, zlib is Zlib. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/sqlite-3.54.1-version.patch"]

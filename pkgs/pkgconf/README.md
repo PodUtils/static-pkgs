@@ -1,6 +1,7 @@
 # pkgconf
 
-pkgconf 3.0.11, fully static with musl, for a Linux host (amd64, arm64):
+pkgconf 3.0.11, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `pkgconf` and the link `pkg-config`.
 
 ## Assets

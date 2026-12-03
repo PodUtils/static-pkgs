@@ -1,6 +1,7 @@
 # xz
 
-XZ Utils 5.8.4, fully static with musl, for a Linux host (amd64, arm64):
+XZ Utils 5.8.4, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `xz`, `xzdec`, `lzmadec`, `lzmainfo`, and the names `unxz`, `xzcat`,
 `lzma`, `unlzma` and `lzcat` (symbolic links to `xz`).
 

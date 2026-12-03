@@ -1,6 +1,7 @@
 # sqlite
 
-SQLite 3.54.1, fully static with musl, for a Linux host (amd64, arm64):
+SQLite 3.54.1, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 the shell `sqlite3`, `sqldiff` and `sqlite3_rsync`. They link libedit
 (line editing and history), ncurses 6.6 and zlib 1.4, each built from
 its pinned tarball of upstream.

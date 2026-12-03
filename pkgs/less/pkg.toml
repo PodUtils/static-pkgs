@@ -7,7 +7,7 @@ version = "710"
 summary = "less 710 (less, lessecho) with ncurses and PCRE2, fully static with musl"
 licence = "GPL-3.0-or-later OR BSD-2-Clause"
 licence-note = "less is GPL-3.0-or-later OR the Less License (a BSD-2-Clause style licence; COPYING and LICENSE of the source). ncurses is X11-distribute-modifications-variant; PCRE2 is BSD-3-Clause WITH PCRE2-exception. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/gwsw/less.git"

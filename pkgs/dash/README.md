@@ -1,7 +1,8 @@
 # dash
 
 dash 0.5.13.6 (the Debian Almquist shell), fully static with musl, for a
-Linux host (amd64, arm64): `dash`. It links libedit (line editing and
+Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `dash`. It links libedit (line editing and
 history) and ncurses 6.6, each built from its pinned tarball of
 upstream.
 

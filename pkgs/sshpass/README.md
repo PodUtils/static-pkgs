@@ -1,7 +1,8 @@
 # sshpass
 
 sshpass 1.10, the non-interactive password authentication of `ssh`,
-fully static with musl, for a Linux host (amd64, arm64): `sshpass`.
+fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `sshpass`.
 
 ## Assets
 

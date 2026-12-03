@@ -1,6 +1,7 @@
 # gawk
 
-GNU awk 5.4.2, fully static with musl, for a Linux host (amd64, arm64):
+GNU awk 5.4.2, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `gawk` and the link `awk`. It links GMP 6.3.0, MPFR 4.2.2, GNU readline
 8.3 and ncurses 6.6, each built from its pinned tarball of upstream.
 

@@ -7,7 +7,7 @@ version = "0.19.3"
 summary = "patchelf 0.19.3, the editor of the dynamic section and the interpreter of ELF files, fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "patchelf is GPL-3.0-or-later (COPYING of the source). The source tarball is an asset. The binary links libstdc++ of GCC under the GCC Runtime Library Exception 3.1. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/NixOS/patchelf.git"

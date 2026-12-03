@@ -7,7 +7,7 @@ version = "5.3.20"
 summary = "GNU bash 5.3 with the official patches 1 to 20 (5.3.20), its built-in readline and ncurses, fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "GNU bash and its built-in readline are GPL-3.0-or-later (COPYING of the source). ncurses is X11-distribute-modifications-variant. The tarball of bash, each official patch and the tarball of ncurses are source assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 upstream-version = "5.3 patch 20"
 
 [source]

@@ -1,7 +1,8 @@
 # moreutils
 
 moreutils 0.70, the C tools only, fully static with musl, for a Linux
-host (amd64, arm64): `errno`, `ifdata`, `ifne`, `isutf8`, `lckdo`,
+host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `errno`, `ifdata`, `ifne`, `isutf8`, `lckdo`,
 `mispipe`, `parallel`, `pee` and `sponge`.
 
 ## Assets

@@ -1,6 +1,7 @@
 # grep
 
-GNU grep 3.12, fully static with musl, for a Linux host (amd64, arm64),
+GNU grep 3.12, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64),
 with PCRE2 10.49 (`grep -P`), built from its pinned tarball of upstream.
 
 ## Assets

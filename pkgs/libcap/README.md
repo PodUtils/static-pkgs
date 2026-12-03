@@ -1,7 +1,8 @@
 # libcap
 
 The tools of libcap 2.78, fully static with musl, for a Linux host
-(amd64, arm64): `capsh`, `getcap`, `setcap` and `getpcaps`. Each tool
+(amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `capsh`, `getcap`, `setcap` and `getpcaps`. Each tool
 holds the library libcap.
 
 ## Assets

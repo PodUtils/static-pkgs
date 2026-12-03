@@ -7,7 +7,7 @@ version = "2.10.0.0"
 summary = "execline 2.10.0.0, the scripting language of skarnet.org, as one multicall binary, fully static with musl"
 licence = "ISC"
 licence-note = "execline and skalibs are ISC (COPYING of each source). The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/execline-2.10.0.0-version.patch"]

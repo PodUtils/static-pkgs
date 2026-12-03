@@ -2,7 +2,8 @@
 
 GNU mtools 4.0.50, the tools that read and write an MS-DOS (FAT12,
 FAT16, FAT32, VFAT) file system in an image file or on a device with no
-mount, fully static with musl, for a Linux host (amd64, arm64).
+mount, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64).
 
 ## Assets
 

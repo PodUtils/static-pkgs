@@ -7,7 +7,7 @@ version = "3.12"
 summary = "GNU diffutils 3.12 (diff, cmp, diff3, sdiff), fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "GNU diffutils is GPL-3.0-or-later (COPYING of the source); the files of gnulib are GPL-3.0-or-later or LGPL. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.savannah.gnu.org/git/diffutils.git"

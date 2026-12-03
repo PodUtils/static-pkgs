@@ -1,7 +1,8 @@
 # which
 
 GNU which 2.26, the tool that shows the full path of a command, fully
-static with musl, for a Linux host (amd64, arm64): `which`.
+static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `which`.
 
 ## Assets
 

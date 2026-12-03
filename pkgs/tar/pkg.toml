@@ -6,7 +6,7 @@ version = "1.35"
 summary = "GNU tar 1.35 with POSIX ACLs (libacl) and extended attributes; gzip, bzip2, xz, lzma, lzip, lzop and zstd by external programs; fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "GNU tar is GPL-3.0-or-later (COPYING of the source); the files of gnulib are GPL-3.0-or-later or LGPL. acl and attr are LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.savannah.gnu.org/git/tar.git"

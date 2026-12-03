@@ -7,7 +7,7 @@ version = "0.5.13.6"
 summary = "dash 0.5.13.6, the Debian Almquist shell, with libedit (line editing and history), fully static with musl"
 licence = "BSD-3-Clause AND GPL-2.0-or-later"
 licence-note = "dash is BSD-3-Clause; mksignames.c of the build is GPL-2.0-or-later (COPYING of the source). libedit is BSD-3-Clause, ncurses is X11-distribute-modifications-variant. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/dash-0.5.13.6-version.patch"]

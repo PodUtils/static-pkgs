@@ -1,6 +1,7 @@
 # dos2unix
 
-dos2unix 7.5.7, fully static with musl, for a Linux host (amd64, arm64):
+dos2unix 7.5.7, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `dos2unix`, `unix2dos` and the links `mac2unix` and `unix2mac`.
 
 ## Assets

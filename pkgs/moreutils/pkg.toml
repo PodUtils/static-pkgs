@@ -6,7 +6,7 @@ version = "0.70"
 summary = "moreutils 0.70: the C tools errno, ifdata, ifne, isutf8, lckdo, mispipe, parallel, pee and sponge, fully static with musl"
 licence = "GPL-2.0-only AND GPL-2.0-or-later AND BSD-2-Clause"
 licence-note = "moreutils is GPL-2.0-or-later (COPYING and debian/copyright of the source); sponge.c and parallel.c are GPL-2.0-only, mispipe.c is GPL-2.0-or-later OR MIT, is_utf8/ (isutf8) is BSD-2-Clause, lckdo.c is public domain. The source and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/moreutils-0.70-version.patch"]

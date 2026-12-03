@@ -1,6 +1,7 @@
 # kmod
 
-kmod 34.4, fully static with musl, for a Linux host (amd64, arm64):
+kmod 34.4, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `kmod` and the links `depmod`, `insmod`, `lsmod`, `modinfo`, `modprobe`
 and `rmmod`. It links zstd 1.6.0, liblzma of xz 5.8.4, zlib 1.4 and
 OpenSSL 4.1.1, each built from its pinned tarball of upstream.

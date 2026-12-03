@@ -1,7 +1,8 @@
 # bash
 
 GNU bash 5.3 with the official patches 1 to 20 (`5.3.20`), fully static
-with musl, for a Linux host (amd64, arm64). It uses its built-in
+with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64). It uses its built-in
 readline and links ncurses 6.6 (with the entries of the common terminals
 built in), built from its pinned tarball of upstream.
 

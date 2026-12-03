@@ -1,7 +1,8 @@
 # doas
 
 OpenDoas 6.8.2 (the portable doas of OpenBSD), fully static with musl,
-for a Linux host (amd64, arm64): `doas`. doas runs a command as another
+for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `doas`. doas runs a command as another
 user by the rules of `/etc/doas.conf`. Install it as `root:root` with the
 set-user-ID bit (`chmod 4755`): the archive holds no set-user-ID bit.
 

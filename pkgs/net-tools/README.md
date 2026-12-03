@@ -1,6 +1,7 @@
 # net-tools
 
-net-tools 2.10, fully static with musl, for a Linux host (amd64, arm64):
+net-tools 2.10, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `arp`, `hostname` (and the links `dnsdomainname`, `domainname`,
 `nisdomainname`, `ypdomainname`), `ifconfig`, `ipmaddr`, `iptunnel`,
 `mii-tool`, `nameif`, `netstat`, `plipconfig`, `rarp`, `route` and

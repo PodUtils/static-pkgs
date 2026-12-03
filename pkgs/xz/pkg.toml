@@ -6,7 +6,7 @@ version = "5.8.4"
 summary = "XZ Utils 5.8.4 (xz, xzdec, lzmadec, lzmainfo, and the names unxz, xzcat, lzma, unlzma, lzcat), fully static with musl"
 licence = "0BSD"
 licence-note = "The programs and liblzma of XZ Utils are 0BSD (COPYING of the source). The scripts xzgrep, xzdiff, xzless and xzmore (GPL-2.0-or-later) are not in the archive. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/tukaani-project/xz.git"

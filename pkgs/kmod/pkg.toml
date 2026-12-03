@@ -7,7 +7,7 @@ version = "34.4"
 summary = "kmod 34.4 (modprobe, insmod, rmmod, lsmod, modinfo, depmod) with zstd, xz, zlib and OpenSSL, fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "The tools of kmod are GPL-2.0-or-later; libkmod is LGPL-2.1-or-later (COPYING and libkmod/COPYING of the source). zstd is BSD-3-Clause OR GPL-2.0-only, liblzma is 0BSD, zlib is Zlib, OpenSSL is Apache-2.0. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.kernel.org/pub/scm/utils/kernel/kmod/kmod.git"

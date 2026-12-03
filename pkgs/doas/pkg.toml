@@ -7,7 +7,7 @@ version = "6.8.2"
 summary = "OpenDoas 6.8.2 (doas) with shadow passwords and the persist option, fully static with musl"
 licence = "ISC"
 licence-note = "OpenDoas is ISC; some files of libopenbsd/ are BSD-2-Clause or BSD-3-Clause (LICENSE and the header of each file). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/opendoas-6.8.2-version.patch"]

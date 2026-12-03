@@ -1,6 +1,7 @@
 # vnstat
 
-vnStat 2.14, fully static with musl, for a Linux host (amd64, arm64):
+vnStat 2.14, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `vnstat` and the daemon `vnstatd`. They link SQLite 3.54.1, built from
 the pinned source of pkgs/sqlite.
 

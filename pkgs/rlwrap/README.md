@@ -1,6 +1,7 @@
 # rlwrap
 
-rlwrap 0.48, fully static with musl, for a Linux host (amd64, arm64):
+rlwrap 0.48, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `rlwrap`, the line editor for any command that reads lines. It links
 GNU readline 8.3 and ncurses 6.6 (the entries of the common terminals
 are built in), each built from its pinned tarball of upstream.

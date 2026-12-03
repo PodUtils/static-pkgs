@@ -1,7 +1,8 @@
 # earlyoom
 
 earlyoom 1.9.0, the early out-of-memory daemon, fully static with musl,
-for a Linux host (amd64, arm64).
+for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64).
 
 ## Assets
 

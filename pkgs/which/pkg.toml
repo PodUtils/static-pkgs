@@ -6,7 +6,7 @@ version = "2.26"
 summary = "GNU which 2.26, the tool that shows the full path of a command, fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "GNU which is GPL-3.0-or-later (COPYING and which.c of the source); bash.c of the source is GPL-2.0-or-later. The binary also links musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source tarball of upstream and its signature are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 tarball = "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz"

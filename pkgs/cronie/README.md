@@ -1,7 +1,8 @@
 # cronie
 
 cronie 1.7.2, the cron daemon and its tools, fully static with musl, for
-a Linux host (amd64, arm64): `crond`, `crontab`, `cronnext` and
+a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `crond`, `crontab`, `cronnext` and
 `anacron`.
 
 ## Assets

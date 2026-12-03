@@ -1,7 +1,8 @@
 # colorized-logs
 
 colorized-logs 2.7, the tools for logs with ANSI colours, fully static
-with musl, for a Linux host (amd64, arm64): `ansi2html`, `ansi2txt`,
+with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `ansi2html`, `ansi2txt`,
 `pipetty` (and `lesstty`, the same program with another name) and
 `ttyrec2ansi`.
 

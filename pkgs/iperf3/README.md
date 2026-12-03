@@ -1,6 +1,7 @@
 # iperf3
 
-iperf3 3.22.1, fully static with musl, for a Linux host (amd64, arm64):
+iperf3 3.22.1, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `iperf3`. It links OpenSSL 4.1.1, built from its pinned tarball of
 upstream.
 

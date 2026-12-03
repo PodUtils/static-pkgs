@@ -1,6 +1,7 @@
 # gzip
 
-GNU gzip 1.15, fully static with musl, for a Linux host (amd64, arm64):
+GNU gzip 1.15, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `gzip` and the names `gunzip` and `zcat` (symbolic links to `gzip`). The
 build defines `GNU_STANDARD=0`: then `gzip` decompresses when its name is
 `gunzip`, and writes to stdout when its name is `zcat`.

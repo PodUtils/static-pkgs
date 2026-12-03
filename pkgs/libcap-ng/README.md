@@ -1,7 +1,8 @@
 # libcap-ng
 
 The tools of libcap-ng 1.0, fully static with musl, for a Linux host
-(amd64, arm64): `pscap`, `netcap`, `filecap` and `captest`. Each tool
+(amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `pscap`, `netcap`, `filecap` and `captest`. Each tool
 holds the library libcap-ng.
 
 ## Assets

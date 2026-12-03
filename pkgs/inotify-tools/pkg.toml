@@ -7,7 +7,7 @@ version = "4.25.9.0"
 summary = "inotify-tools 4.25.9.0 (inotifywait, inotifywatch, fsnotifywait, fsnotifywatch) with fanotify, fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "inotify-tools and libinotifytools are GPL-2.0-or-later (COPYING of the source). The source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/inotify-tools-4.25.9.0-version.patch"]

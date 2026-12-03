@@ -1,7 +1,8 @@
 # exfatprogs
 
 exfatprogs 1.4.5, the tools of the exFAT file system of Linux, fully
-static with musl, for a Linux host (amd64, arm64): `mkfs.exfat`,
+static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `mkfs.exfat`,
 `fsck.exfat`, `tune.exfat`, `exfatlabel`, `dump.exfat`, `exfat2img`,
 `lsdosattr` and `chdosattr`. It links libblkid of util-linux 2.42.4,
 built from its pinned tarball.

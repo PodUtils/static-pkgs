@@ -1,6 +1,7 @@
 # nano
 
-GNU nano 9.3, fully static with musl, for a Linux host (amd64, arm64):
+GNU nano 9.3, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `nano` and the link `rnano` (the restricted mode). It links ncurses 6.6
 (wide characters; the entries of the common terminals are built in),
 built from its pinned tarball of upstream.

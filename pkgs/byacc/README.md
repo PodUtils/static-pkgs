@@ -1,7 +1,8 @@
 # byacc
 
 Berkeley yacc (byacc) 20260126, fully static with musl, for a Linux host
-(amd64, arm64): `yacc` and the link `byacc`.
+(amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `yacc` and the link `byacc`.
 
 ## Assets
 

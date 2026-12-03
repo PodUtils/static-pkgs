@@ -7,7 +7,7 @@ version = "1.9.0"
 summary = "earlyoom 1.9.0, the early out-of-memory daemon, fully static with musl"
 licence = "MIT"
 licence-note = "earlyoom is MIT (LICENSE of the source). The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/rfjakob/earlyoom.git"

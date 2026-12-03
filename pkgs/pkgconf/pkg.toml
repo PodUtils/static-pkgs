@@ -7,7 +7,7 @@ version = "3.0.11"
 summary = "pkgconf 3.0.11 and the name pkg-config, fully static with musl"
 licence = "ISC"
 licence-note = "pkgconf is ISC (COPYING of the source). The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/pkgconf/pkgconf.git"

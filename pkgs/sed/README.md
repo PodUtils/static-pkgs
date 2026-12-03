@@ -1,6 +1,7 @@
 # sed
 
-GNU sed 4.10, fully static with musl, for a Linux host (amd64, arm64),
+GNU sed 4.10, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64),
 with the ACLs of libacl (acl 2.4.0, attr 2.6.0), each built from its
 pinned tarball of upstream.
 

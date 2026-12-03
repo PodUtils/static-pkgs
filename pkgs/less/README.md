@@ -1,6 +1,7 @@
 # less
 
-less 710, fully static with musl, for a Linux host (amd64, arm64):
+less 710, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `less` and `lessecho` (less 710 has no program `lesskey`:
 `less` reads a lesskey source file itself). It links ncurses 6.6 (with the entries
 of the common terminals built in) and PCRE2 10.49, each built from its
