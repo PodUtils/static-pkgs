@@ -1,0 +1,36 @@
+# The static fuse of PodUtils: the helpers of libfuse 2 (fusermount,
+# mount.fuse, ulockmgr_server). scripts/pkg.py reads this file. Each pin
+# is exact: the image by its digest, the git source by its commit, the
+# tarball by its SHA-256 and its signature.
+name = "fuse"
+version = "2.9.9"
+summary = "fusermount, mount.fuse and ulockmgr_server of libfuse 2.9.9, fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "The programs of util/ are GPL-2.0-only; the library libfuse (lib/) is LGPL-2.1-only (COPYING and COPYING.LIB of the source). The source tarball, its signature and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+patches = ["patches/version-options.patch"]
+
+[source]
+repo = "https://github.com/libfuse/libfuse.git"
+ref = "fuse-2.9.9"
+commit = "d04687923194d906fe5ad82dcd546c9807bf15b6"
+tarball = "https://github.com/libfuse/libfuse/releases/download/fuse-2.9.9/fuse-2.9.9.tar.gz"
+tarball-sha256 = "d0e69d5d608cc22ff4843791ad097f554dd32540ddc9bed7638cc6fea7c1b4b5"
+signature = "https://github.com/libfuse/libfuse/releases/download/fuse-2.9.9/fuse-2.9.9.tar.gz.asc"
+signer = "ED31791B2C5C1613AF388B8AD113FCAC3C4E599F"
+note = "The signer is Nikolaus Rath, the maintainer of libfuse until 2024; the key comes from keyserver.ubuntu.com. The key expired on 2024-03-11; it made the signature on 2019-01-04, and gpgv accepts it (VALIDSIG). 2.9.9 is the last release of libfuse 2. The tag fuse-2.9.9 is the tag object 59d3809daa2921e1324a23b9dbec46e2a7cbd2be."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"

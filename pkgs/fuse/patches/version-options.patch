@@ -1,0 +1,46 @@
+--- a/util/mount.fuse.c
++++ b/util/mount.fuse.c
+@@ -6,6 +6,7 @@
+   See the file COPYING.
+ */
+ 
++#include "config.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -101,6 +102,12 @@
+ 	if (type && !type[0])
+ 		type = NULL;
+ 
++	if (argc == 2 && (strcmp(argv[1], "-V") == 0 ||
++			  strcmp(argv[1], "--version") == 0)) {
++		printf("%s version: %s\n", basename, PACKAGE_VERSION);
++		exit(0);
++	}
++
+ 	if (argc < 3) {
+ 		fprintf(stderr,
+ 			"usage: %s %s destination [-t type] [-o opt[,opts...]]\n",
+--- a/util/ulockmgr_server.c
++++ b/util/ulockmgr_server.c
+@@ -8,6 +8,7 @@
+ 
+ /* #define DEBUG 1 */
+ 
++#include "config.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -345,6 +346,12 @@
+ 	int cfd;
+ 	sigset_t empty;
+ 
++	if (argc == 2 && (strcmp(argv[1], "-V") == 0 ||
++			  strcmp(argv[1], "--version") == 0)) {
++		printf("ulockmgr_server version: %s\n", PACKAGE_VERSION);
++		exit(0);
++	}
++
+ 	if (argc != 2 || !argv[1][0])
+ 		goto out_inval;
+ 
