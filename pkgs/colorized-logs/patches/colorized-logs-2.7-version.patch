@@ -1,0 +1,100 @@
+The tools of colorized-logs 2.7 (ansi2html, ansi2txt, pipetty and its
+name lesstty, ttyrec2ansi) have no option that reports the version. Add
+the header cl-version.h: with the one argument --version, each tool
+prints "NAME (colorized-logs) 2.7" and exits 0. The rule of static-pkgs
+asks each binary to report its version. Reproduce: run "ansi2html
+--version"; ansi2html 2.7 gives "unrecognized option". Run "pipetty
+--version"; pipetty 2.7 tries to run the command "--version". Run
+"ansi2txt --version < /dev/null"; ansi2txt 2.7 ignores the argument and
+gives no output.
+
+diff --git a/ansi2html.c b/ansi2html.c
+index fd5dc45..c03e001 100644
+--- a/ansi2html.c
++++ b/ansi2html.c
+@@ -1,3 +1,4 @@
++#include "cl-version.h"
+ #include <stdio.h>
+ #include <string.h>
+ #include <stdbool.h>
+@@ -301,6 +302,7 @@ ok:
+ 
+ int main(int argc, char **argv)
+ {
++    cl_version(argc, argv, "ansi2html");
+     while (1)
+     {
+         static const struct option long_options[] =
+diff --git a/ansi2txt.c b/ansi2txt.c
+index 21f96b8..0d2e45e 100644
+--- a/ansi2txt.c
++++ b/ansi2txt.c
+@@ -1,7 +1,9 @@
++#include "cl-version.h"
+ #include <stdio.h>
+ 
+-int main()
++int main(int argc, char **argv)
+ {
++    cl_version(argc, argv, "ansi2txt");
+     int ch;
+     do
+     {
+diff --git a/cl-version.h b/cl-version.h
+new file mode 100644
+index 0000000..955a95f
+--- /dev/null
++++ b/cl-version.h
+@@ -0,0 +1,15 @@
++/* The version of colorized-logs (static-pkgs patch): with the one
++ * argument --version, the tool prints "NAME (colorized-logs) 2.7" and
++ * exits 0. */
++#ifndef CL_VERSION_H
++#define CL_VERSION_H
++#include <stdio.h>
++#include <string.h>
++#define CL_VERSION "2.7"
++#define cl_version(argc, argv, name) do { \
++    if ((argc) == 2 && !strcmp((argv)[1], "--version")) { \
++        printf("%s (colorized-logs) %s\n", (name), CL_VERSION); \
++        return 0; \
++    } \
++} while (0)
++#endif
+diff --git a/pipetty.c b/pipetty.c
+index 8eba1a3..d489e46 100644
+--- a/pipetty.c
++++ b/pipetty.c
+@@ -1,3 +1,4 @@
++#include "cl-version.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <errno.h>
+@@ -52,6 +53,7 @@ static int basename_is(const char *proc, const char *name)
+ 
+ int main(int argc, const char **argv)
+ {
++    cl_version(argc, argv, strrchr(argv[0], '/') ? strrchr(argv[0], '/') + 1 : argv[0]);
+     if (argc<2)
+         errno=0, syserr("missing command");
+ 
+diff --git a/ttyrec2ansi.c b/ttyrec2ansi.c
+index a5b6157..cd06d79 100644
+--- a/ttyrec2ansi.c
++++ b/ttyrec2ansi.c
+@@ -1,3 +1,4 @@
++#include "cl-version.h"
+ #include <unistd.h>
+ #include <stdio.h>
+ #include <string.h>
+@@ -44,8 +45,9 @@ struct ttyrec_header
+ #define BUFFER_SIZE 4096
+ 
+ 
+-int main()
++int main(int argc, char **argv)
+ {
++    cl_version(argc, argv, "ttyrec2ansi");
+     struct ttyrec_header th;
+     char buf[BUFFER_SIZE];
+     int s, n, r;

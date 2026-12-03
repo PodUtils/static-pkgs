@@ -1,0 +1,34 @@
+# The static colorized-logs of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit and the signed tag.
+name = "colorized-logs"
+version = "2.7"
+summary = "colorized-logs 2.7: ansi2html, ansi2txt, pipetty (and lesstty) and ttyrec2ansi, the tools for logs with ANSI colours, fully static with musl"
+licence = "MIT"
+licence-note = "colorized-logs is MIT (LICENSE of the source). The binaries also link musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64"]
+
+# Applied in order on the source tree (git apply); each is a source asset.
+patches = ["patches/colorized-logs-2.7-version.patch"]
+
+[source]
+repo = "https://github.com/kilobyte/colorized-logs.git"
+ref = "v2.7"
+commit = "8b7572449706b48a80e290e1ef88c4a4dd24bda9"
+signer = "FD9CE2D8D7754B78AB279BBD2C3B436FEAC68101"
+note = "The source of soarpkgs 55c774a (binaries/colorized-logs/static.official.source.yaml) is the git repository of upstream. v2.7 is the latest tag and the HEAD of the repository on 2026-12-03. Upstream publishes no release tarball: the source asset is the git archive of the commit. The tag object is signed by Adam Borowski, the author (the subkey 9236557B170C87F8821C0AC3C1E0D92E986F7C7E signs). The key is from keyserver.ubuntu.com; keys.openpgp.org gives the same primary key and subkeys with no user id."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
