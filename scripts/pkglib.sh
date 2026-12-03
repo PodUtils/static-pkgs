@@ -199,9 +199,7 @@ dep_use() {
     export PKG_CONFIG_PATH CPPFLAGS LDFLAGS
 }
 
-# Build the [[dep]] NAME with its configure (autotools) into
-# /work/deps/NAME: static libraries only. The other words go to
-# configure.
+# Build the [[dep]] NAME with configure into /work/deps/NAME (static only).
 dep_ac() {
     a_name=$1
     shift
@@ -214,8 +212,7 @@ dep_ac() {
     cd / || die "no directory /"
 }
 
-# Build the [[dep]] NAME with cmake into /work/deps/NAME: static
-# libraries only. The other words go to cmake.
+# Build the [[dep]] NAME with cmake into /work/deps/NAME (static only).
 dep_cmake() {
     c_name=$1
     shift
@@ -229,12 +226,15 @@ dep_cmake() {
     dep_use "$c_name"
 }
 
-# The libraries that several packages share: each one the same way, so
-# that the shared build cache can reuse it.
+# The libraries that several packages share: each one the same way (the
+# cache reuses it). zlib 1.4 on s390x names HWCAP_S390_VX; musl names it
+# HWCAP_S390_VXRS (reproduce: crc32_vx.c in the Alpine image of s390x).
 dep_zlib() {
     dep_source zlib
     cd "$dir" || die "no directory $dir"
-    CFLAGS="-O2 -fPIC" ./configure --static --prefix="$deps/zlib"
+    z_cf="-O2 -fPIC"
+    [ "$PKG_ARCH" != s390x ] || z_cf="$z_cf -DHWCAP_S390_VX=HWCAP_S390_VXRS"
+    CFLAGS=$z_cf ./configure --static --prefix="$deps/zlib"
     make -j"$(nproc)"
     make install
     dep_use zlib
