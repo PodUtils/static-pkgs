@@ -6,7 +6,7 @@ version = "1.8.1.3"
 summary = "socat, the relay of bytes between two addresses with OpenSSL 4.1.1 (no readline), fully static with musl"
 licence = "GPL-2.0-only"
 licence-note = "socat is GPL-2.0-only (COPYING of the source), with a permission to link OpenSSL (COPYING.OpenSSL): this build links OpenSSL 4.1.1 (Apache-2.0) from its pinned source, which is an asset. No readline: GNU readline is GPL-3.0-or-later, and socat is GPL-2.0-only. The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply).
 patches = ["patches/socat-1.8.1.3-openssl4-asn1.patch"]

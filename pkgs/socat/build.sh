@@ -87,6 +87,7 @@ case $PKG_ARCH in
     riscv64) target=linux64-riscv64 ;;
     ppc64le) target=linux-ppc64le ;;
     s390x) target=linux64-s390x ;;
+    loongarch64) target=linux64-loongarch64 ;;
     *) die "no target of OpenSSL for $PKG_ARCH" ;;
 esac
 cd "$src/openssl-$DEP_OPENSSL_VERSION"

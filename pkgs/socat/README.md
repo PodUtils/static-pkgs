@@ -1,8 +1,8 @@
 # socat
 
 socat 1.8.1.3, the relay of bytes between two addresses, fully static
-with musl, for a Linux host (amd64, arm64, i686, armv7, armv6,
-riscv64, ppc64le, s390x). The build links OpenSSL
+with musl, for a Linux host (each of `hosts` in
+`pkg.toml`). The build links OpenSSL
 4.1.1 (the addresses `OPENSSL:` and `OPENSSL-LISTEN:`), with the patch
 `patches/socat-1.8.1.3-openssl4-asn1.patch` for its API. No readline:
 GNU readline is GPL-3.0-or-later, and socat is GPL-2.0-only.
@@ -11,7 +11,7 @@ VSOCK and the others) are in the binary.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.8.1.3`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.8.1.3`, or
 `1.8.1.3.N` for a rebuild):
 
 | Asset | Member or contents |
