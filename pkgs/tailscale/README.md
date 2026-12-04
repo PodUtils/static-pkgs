@@ -1,8 +1,14 @@
 # tailscale
 
-Tailscale and tailscaled, the client and the daemon of Tailscale, 1.106.3, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. URL.sha256 of pkgs.tailscale.com gives the SHA-256 of each asset.
+Tailscale and tailscaled, the client and the daemon of Tailscale, 1.106.3,
+for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64). A mirror:
+upstream publishes a static binary for each host, and this package pins it
+by SHA-256. URL.sha256 of pkgs.tailscale.com gives the SHA-256 of each
+asset.
+
+Hosts: the asset `386` of upstream is for i686. The asset `arm` (GOARM=5)
+is the one ARM asset of upstream; it is for armv7 and armv6. Upstream
+publishes no asset for ppc64le, s390x or loongarch64.
 
 ## Assets
 

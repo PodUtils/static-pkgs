@@ -1,8 +1,12 @@
 # incus
 
-Incus, the client of Incus, 7.7.0, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. checksums.txt of the release gives the SHA-256 of each asset. incus --version prints 7.7.
+Incus, the client of Incus, 7.7.0, for a Linux host (amd64, arm64). A
+mirror: upstream publishes a static binary for each host, and this package
+pins it by SHA-256. checksums.txt of the release gives the SHA-256 of each
+asset. incus --version prints 7.7.
+
+Hosts: upstream publishes the Linux client for x86_64 and aarch64 only. It
+publishes no asset for the other hosts of this repository.
 
 ## Assets
 

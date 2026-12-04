@@ -6,7 +6,7 @@ version = "0.8.0"
 summary = "tailcat, netcat over the data plane of Tailscale: the static binary of upstream"
 licence = "BSD-3-Clause"
 licence-note = "The licence of tailcat is BSD-3-Clause; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "armv7"]
 
 [source]
 repo = "https://github.com/tailscale/tailcat.git"
@@ -34,3 +34,8 @@ sha256 = "46a243659c28249f42702ecad4af136a388d5c8f7a77a7eaaa77f98495d5ba61"
 host = "arm64"
 url = "https://github.com/tailscale/tailcat/releases/download/v0.8.0/tailcat_0.8.0_linux_arm64.tar.gz"
 sha256 = "15146751ae42730c93fa13ebf609c462c8d167bcfda0b67f8f9c337eb4981e99"
+
+[[mirror.asset]]
+host = "armv7"
+url = "https://github.com/tailscale/tailcat/releases/download/v0.8.0/tailcat_0.8.0_linux_armv7.tar.gz"
+sha256 = "9800b51d054fca66aacf9d44ea48f42a7adb88707648fa2ace1260391f1bef26"

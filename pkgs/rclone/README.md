@@ -1,8 +1,13 @@
 # rclone
 
-Rclone, the sync of files with cloud storage, 1.76.0, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. SHA256SUMS of the release (signed by Nick Craig-Wood) gives the SHA-256 of each asset.
+Rclone, the sync of files with cloud storage, 1.76.0, for a Linux host
+(amd64, arm64, i686, armv7, armv6). A mirror: upstream publishes a static
+binary for each host, and this package pins it by SHA-256. SHA256SUMS of
+the release (signed by Nick Craig-Wood) gives the SHA-256 of each asset.
+
+Hosts: the asset `linux-386` of upstream is for i686, `linux-arm-v7` for
+armv7, and `linux-arm-v6` for armv6. Upstream publishes no asset for
+riscv64, ppc64le, s390x or loongarch64.
 
 ## Assets
 

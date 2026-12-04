@@ -6,7 +6,7 @@ version = "1.14.2"
 summary = "websocat, netcat for WebSocket (the build websocat_max: each feature): the static binary of upstream"
 licence = "MIT"
 licence-note = "The licence of websocat is MIT; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "riscv64"]
 
 [source]
 repo = "https://github.com/vi/websocat.git"
@@ -34,3 +34,8 @@ sha256 = "406818bea7c70ea65406dc942f94acfdae6018d7edeba93e01b55c2e023bd53c"
 host = "arm64"
 url = "https://github.com/vi/websocat/releases/download/v1.14.2/websocat_max.aarch64-unknown-linux-musl"
 sha256 = "ebf249097632df886dd843b5434e8984e02471283d026594fc6b196355276e00"
+
+[[mirror.asset]]
+host = "riscv64"
+url = "https://github.com/vi/websocat/releases/download/v1.14.2/websocat_max.riscv64gc-unknown-linux-musl"
+sha256 = "c28467f60d584cac455f3c9ceb2551a14839eef0d88ee58250fbd2ea1a47a913"

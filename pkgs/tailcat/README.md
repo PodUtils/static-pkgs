@@ -1,8 +1,12 @@
 # tailcat
 
-Tailcat, netcat over the data plane of Tailscale, 0.8.0, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. checksums.txt of the release gives the SHA-256 of each asset.
+Tailcat, netcat over the data plane of Tailscale, 0.8.0, for a Linux host
+(amd64, arm64, armv7). A mirror: upstream publishes a static binary for
+each host, and this package pins it by SHA-256. checksums.txt of the
+release gives the SHA-256 of each asset.
+
+Hosts: the asset `linux_armv7` of upstream is for armv7. Upstream
+publishes no asset for the other hosts of this repository.
 
 ## Assets
 

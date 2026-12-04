@@ -1,8 +1,12 @@
 # cargo-deny
 
-Cargo-deny, the checker of the dependencies of a Rust project, 0.22.2, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. The release of upstream gives each asset with ASSET.sha256.
+Cargo-deny, the checker of the dependencies of a Rust project, 0.22.2, for
+a Linux host (amd64, arm64). A mirror: upstream publishes a static binary
+for each host, and this package pins it by SHA-256. The release of
+upstream gives each asset with ASSET.sha256.
+
+Hosts: upstream publishes a Linux binary for x86_64 and aarch64 only
+(musl). It publishes no asset for the other hosts of this repository.
 
 ## Assets
 

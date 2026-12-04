@@ -6,7 +6,7 @@ version = "3.1.6"
 summary = "cosign, the signer and verifier of Sigstore: the static binary of upstream"
 licence = "Apache-2.0"
 licence-note = "The licence of cosign is Apache-2.0; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "armv7", "riscv64", "ppc64le", "s390x"]
 
 [source]
 repo = "https://github.com/sigstore/cosign.git"
@@ -34,3 +34,23 @@ sha256 = "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6"
 host = "arm64"
 url = "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-arm64"
 sha256 = "bbb2ebc765f483cf9fac42da8763dddc2b55b350ee12ea0c44a520a6d6d52334"
+
+[[mirror.asset]]
+host = "armv7"
+url = "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-arm"
+sha256 = "f64110015b4dc491a116f7887c12f0c09f8f91e64b9ec0820e3b423549dc64c4"
+
+[[mirror.asset]]
+host = "riscv64"
+url = "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-riscv64"
+sha256 = "9b5744a1cf9f6e4bfca3fa1dc2dbeb62aa05cac0e1d30c5d08cb5385a3c553e4"
+
+[[mirror.asset]]
+host = "ppc64le"
+url = "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-ppc64le"
+sha256 = "cccc00fd4e3f4179401006e03ca8859b725d9a37229eb933455e835d44dddd5a"
+
+[[mirror.asset]]
+host = "s390x"
+url = "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-s390x"
+sha256 = "0abe5b5410743ecfa84695b8f48c0e6b40717d0b377a993cd6d7a9d729a4b131"

@@ -1,8 +1,13 @@
 # coredns
 
-CoreDNS, the DNS server, 1.15.0, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. Each asset has ASSET.sha256 of upstream.
+CoreDNS, the DNS server, 1.15.0, for a Linux host (amd64, arm64, armv7,
+riscv64, ppc64le, s390x, loongarch64). A mirror: upstream publishes a
+static binary for each host, and this package pins it by SHA-256. Each
+asset has ASSET.sha256 of upstream.
+
+Hosts: the asset `linux_arm` of upstream (GOARM=7) is for armv7, and
+`linux_loong64` is for loongarch64. Upstream publishes no asset for i686
+or armv6.
 
 ## Assets
 

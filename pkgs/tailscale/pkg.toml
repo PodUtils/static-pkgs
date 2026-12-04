@@ -6,7 +6,7 @@ version = "1.106.3"
 summary = "tailscale and tailscaled, the client and the daemon of Tailscale: the static binary of upstream"
 licence = "BSD-3-Clause"
 licence-note = "The licence of tailscale is BSD-3-Clause; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64"]
 
 [source]
 repo = "https://github.com/tailscale/tailscale.git"
@@ -34,3 +34,23 @@ sha256 = "ac5448a454988d2463aca4676ba90a930d4c810169c1fd691c20c046692435e2"
 host = "arm64"
 url = "https://pkgs.tailscale.com/stable/tailscale_1.106.3_arm64.tgz"
 sha256 = "d02e91069fcb8cb6031cfc00d406db240905adc2f89d5937bd6a5d402ef4f2cb"
+
+[[mirror.asset]]
+host = "i686"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.3_386.tgz"
+sha256 = "632f0be4159f27b2cbde49aa22e547e0851a3eff818800672649c4ccb6607a6f"
+
+[[mirror.asset]]
+host = "armv7"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.3_arm.tgz"
+sha256 = "43d086c1fd2d461bc6eae515e2adb5de0e3bc1d4d5d6a5b8cdc3b126e1aa158c"
+
+[[mirror.asset]]
+host = "armv6"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.3_arm.tgz"
+sha256 = "43d086c1fd2d461bc6eae515e2adb5de0e3bc1d4d5d6a5b8cdc3b126e1aa158c"
+
+[[mirror.asset]]
+host = "riscv64"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.3_riscv64.tgz"
+sha256 = "b8edf9cca7c416d3402a400269d94efd87e37a41be3282eb57aee44897122fd2"

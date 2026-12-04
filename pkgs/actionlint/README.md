@@ -1,8 +1,12 @@
 # actionlint
 
 actionlint 1.7.12, the static checker of GitHub Actions workflow files,
-for a Linux host (amd64, arm64). A mirror: upstream publishes a static Go
-binary for each host, and this package pins it by SHA-256.
+for a Linux host (amd64, arm64, i686, armv6). A mirror: upstream publishes
+a static Go binary for each host, and this package pins it by SHA-256.
+
+Hosts: the asset `linux_386` of upstream is for i686, and `linux_armv6`
+(GOARM=6) is for armv6. Upstream publishes no asset for armv7, riscv64,
+ppc64le, s390x or loongarch64. On an armv7 host, use the armv6 asset.
 
 ## Assets
 

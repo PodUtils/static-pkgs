@@ -1,8 +1,16 @@
 # websocat
 
-Websocat, netcat for WebSocket (the build websocat_max: each feature), 1.14.2, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. websocat_max is the build of upstream with each feature.
+Websocat, netcat for WebSocket (the build websocat_max: each feature),
+1.14.2, for a Linux host (amd64, arm64, riscv64). A mirror: upstream
+publishes a static binary for each host, and this package pins it by
+SHA-256. websocat_max is the build of upstream with each feature.
+
+Hosts: the asset `websocat_max.riscv64gc-unknown-linux-musl` of upstream
+is for riscv64. For i686 and armv6, upstream publishes only
+`websocat_nossl` (not each feature). For loongarch64, it publishes only
+`websocat` (the default features). This package mirrors only
+`websocat_max`, so it skips these hosts. Upstream publishes no asset for
+armv7, ppc64le or s390x.
 
 ## Assets
 

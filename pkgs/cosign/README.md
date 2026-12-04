@@ -1,8 +1,13 @@
 # cosign
 
-Cosign, the signer and verifier of Sigstore, 3.1.6, for a Linux host (amd64, arm64). A mirror:
-upstream publishes a static binary for each host, and this package pins
-it by SHA-256. Each asset has a Sigstore bundle of upstream (ASSET.sigstore.json).
+Cosign, the signer and verifier of Sigstore, 3.1.6, for a Linux host
+(amd64, arm64, armv7, riscv64, ppc64le, s390x). A mirror: upstream
+publishes a static binary for each host, and this package pins it by
+SHA-256. Each asset has a Sigstore bundle of upstream
+(ASSET.sigstore.json).
+
+Hosts: the asset `cosign-linux-arm` of upstream (GOARM=7) is for armv7.
+Upstream publishes no asset for i686, armv6 or loongarch64.
 
 ## Assets
 
