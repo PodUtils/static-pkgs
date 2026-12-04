@@ -49,6 +49,11 @@ cd "$tree"
     --disable-strip --with-ldflags="-static -Wl,-Map=/work/maps/" \
     LIBS="$(pkgconf --static --libs libfido2 libedit openssl zlib)" \
     ac_cv_func_freezero=no ac_cv_func_recallocarray=no ac_cv_func_timingsafe_bcmp=no || ac_fail
+# GCC of ppc64le accepts -fzero-call-used-regs=used in the test of
+# configure, but stops at cipher.c ("sorry, unimplemented: argument
+# 'used' is not supported"). Reproduce: build in the Alpine image of
+# linux/ppc64le.
+[ "$PKG_ARCH" != ppc64le ] || sed -i 's/ -fzero-call-used-regs=used//g' Makefile
 make -j"$(nproc)"
 make DESTDIR=/work/dst install-nokeys
 cd /
@@ -92,9 +97,15 @@ echo hello > "$h/f"
 echo "put $h/f $h/g" | $b/sftp -S $b/ssh -P 22999 -i "$h/user" -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null -b - root@127.0.0.1 > /dev/null 2>> "$h/ssh.err" || true
 kill "$(cat "$h/sshd.pid")"
-[ "$got" = ok ] || { cat "$h/ssh.err" "$h/sshd.log" >&2; die "ssh does not log in to sshd"; }
-cmp -s "$h/f" "$h/g" || { cat "$h/ssh.err" "$h/sshd.log" >&2; die "sftp does not copy a file"; }
-say "ssh logs in to sshd with an ed25519 key; sftp copies a file by sftp-server"
+# qemu-user has no seccomp: the sandbox of sshd-auth stops there, not on
+# a Linux kernel. Then the login test is skipped.
+if [ "$got" != ok ] && grep -q 'prctl(PR_SET_SECCOMP): Invalid argument' "$h/sshd.log"; then
+    say "no seccomp (qemu-user): skip the login test"
+else
+    [ "$got" = ok ] || { cat "$h/ssh.err" "$h/sshd.log" >&2; die "ssh does not log in to sshd"; }
+    cmp -s "$h/f" "$h/g" || { cat "$h/ssh.err" "$h/sshd.log" >&2; die "sftp does not copy a file"; }
+    say "ssh logs in to sshd with an ed25519 key; sftp copies a file by sftp-server"
+fi
 pack openssh /work/stage
 linked dep:zlib dep:openssl dep:libedit dep:ncurses dep:libcbor dep:libudev-zero dep:libfido2
 finish
