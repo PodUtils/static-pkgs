@@ -116,7 +116,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8.1) | source | issue #1 |
 | tree | published | [tree](pkgs/tree/README.md) | [`tree-2.2.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tree-2.2.1.1) | source | owner |
 | unbound | published | [unbound](pkgs/unbound/README.md) | [`unbound-1.26.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/unbound-1.26.2.1) | source | podcrates, podssh (survey T-015) |
-| util-linux | published | [util-linux](pkgs/util-linux/README.md) | [`util-linux-2.42.4`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-2.42.4) | source | owner |
+| util-linux | published | [util-linux](pkgs/util-linux/README.md) | [`util-linux-2.42.4.3`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-2.42.4.3) | source | owner |
 | vim | published | [vim](pkgs/vim/README.md) | [`vim-9.2.1456`](https://github.com/PodUtils/static-pkgs/releases/tag/vim-9.2.1456) | source | owner |
 | virtiofsd | published | [virtiofsd](pkgs/virtiofsd/README.md) | [`virtiofsd-1.15.0`](https://github.com/PodUtils/static-pkgs/releases/tag/virtiofsd-1.15.0) | source | survey T-015 |
 | vnstat | published | [vnstat](pkgs/vnstat/README.md) | [`vnstat-2.14.1`](https://github.com/PodUtils/static-pkgs/releases/tag/vnstat-2.14.1) | source | owner |
