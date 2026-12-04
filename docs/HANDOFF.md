@@ -66,23 +66,19 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 ## Next steps
 
 1. Dispatch: this session has no dispatch rights. It asks the operator
-   by a `[gh action] requested` issue (`docs/maintenance.md`): #9 to #12
+   by a `[gh action] requested` issue (`docs/maintenance.md`): #9 to #15
    ran (closed). Do not push to `main` while a request is open.
 2. Published on 2026-12-04 and in `catalog/tools.toml`: wave 2b, the
    seven mirrors, git, busybox and erofs-utils `.2`, openssh, strace,
    fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot.
-3. The runs of #12 on `main` (0c43350) passed, but netcat failed on
-   s390x: LibreSSL 4.4.1 has no arch s390x
-   (`patches/netcat-4.4.1-s390x.patch` adds it). Each run on a tag of
-   0c43350 stopped with `no draft`: the list of releases showed the new
-   draft some seconds late. d02cfb4 takes the ID from the POST. A rerun
-   of the failed jobs finds the draft and finishes it. When they are
-   published, mark them in the catalog (the change is ready: wget,
-   nftables, gettext, slirp4netns, passt, openvpn, xclip, xdotool,
-   xorriso, each `.1`).
-4. util-linux-2.42.4.1 stays a draft: its run on the tag stopped at the
-   API limit, and a rerun uses the old `scripts/publish.sh` of the tag.
-   Release util-linux-2.42.4.2 alone (about 1100 assets).
+3. Published on 2026-12-04 (#12 to #15): wget, nftables, gettext,
+   slirp4netns, passt, openvpn, xclip, xdotool, xorriso and netcat (each
+   `.1`), util-linux-2.42.4.3 (bare programs a to l) and
+   util-linux-m-z-2.42.4 (m to z). A release of GitHub holds at most 1000
+   assets: `bare` and `variant-of` of `pkg.toml` split them
+   (`docs/decisions.md`, "Bare assets over 1000").
+4. The drafts util-linux-2.42.4.1, util-linux-2.42.4.2, xz-5.8.4.1 and
+   findutils-4.11.0.1 stay: a later release replaces each.
 5. Then the heavy ones for nine hosts (binutils, gdb, vim, python3,
    virtiofsd, skopeo, swtpm) and loongarch64 for age, bubblewrap,
    dwarfs, fd, ripgrep, socat, tmux. Then `T-013` (download cache).
