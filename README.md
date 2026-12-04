@@ -20,12 +20,12 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | Tool | State | Package | Release | Strategy | Asked by |
 | --- | --- | --- | --- | --- | --- |
 | 7z | published | [7zip](pkgs/7zip/README.md) | [`7zip-26.06.1`](https://github.com/PodUtils/static-pkgs/releases/tag/7zip-26.06.1) | source | owner |
-| actionlint | published | [actionlint](pkgs/actionlint/README.md) | [`actionlint-1.7.12`](https://github.com/PodUtils/static-pkgs/releases/tag/actionlint-1.7.12) | mirror | all projects (survey T-015) |
+| actionlint | published | [actionlint](pkgs/actionlint/README.md) | [`actionlint-1.7.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/actionlint-1.7.12.1) | mirror | all projects (survey T-015) |
 | age | published | [age](pkgs/age/README.md) | [`age-1.4.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/age-1.4.0.1) | source | issue #1 |
 | bash | published | [bash](pkgs/bash/README.md) | [`bash-5.3.20.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bash-5.3.20.1) | source | owner |
 | binutils | published | [binutils](pkgs/binutils/README.md) | [`binutils-2.47`](https://github.com/PodUtils/static-pkgs/releases/tag/binutils-2.47) | source | owner |
 | bsdtar | published | [libarchive](pkgs/libarchive/README.md) | [`libarchive-3.8.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/libarchive-3.8.11.1) | source | owner |
-| busybox | published | [busybox](pkgs/busybox/README.md) | [`busybox-1.38.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/busybox-1.38.0.1) | source | issue #1 |
+| busybox | published | [busybox](pkgs/busybox/README.md) | [`busybox-1.38.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/busybox-1.38.0.2) | source | issue #1 |
 | bwrap | published | [bubblewrap](pkgs/bubblewrap/README.md) | [`bubblewrap-0.13.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bubblewrap-0.13.1.1) | source | issue #1, owner |
 | byacc | published | [byacc](pkgs/byacc/README.md) | [`byacc-20260126.1`](https://github.com/PodUtils/static-pkgs/releases/tag/byacc-20260126.1) | source | owner |
 | cargo-deny | published | [cargo-deny](pkgs/cargo-deny/README.md) | [`cargo-deny-0.22.2`](https://github.com/PodUtils/static-pkgs/releases/tag/cargo-deny-0.22.2) | mirror | the Rust projects (survey T-015) |
@@ -33,15 +33,15 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | chroot | published | [coreutils](pkgs/coreutils/README.md) | [`coreutils-9.12.2`](https://github.com/PodUtils/static-pkgs/releases/tag/coreutils-9.12.2) | source | owner |
 | cloud-hypervisor | published | [cloud-hypervisor](pkgs/cloud-hypervisor/README.md) | [`cloud-hypervisor-55.0`](https://github.com/PodUtils/static-pkgs/releases/tag/cloud-hypervisor-55.0) | mirror | survey T-015 |
 | colorized logs | published | [colorized-logs](pkgs/colorized-logs/README.md) | [`colorized-logs-2.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/colorized-logs-2.7.1) | source | owner |
-| coredns | published | [coredns](pkgs/coredns/README.md) | [`coredns-1.15.0`](https://github.com/PodUtils/static-pkgs/releases/tag/coredns-1.15.0) | mirror | podcrates, podssh (survey T-015) |
+| coredns | published | [coredns](pkgs/coredns/README.md) | [`coredns-1.15.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/coredns-1.15.0.1) | mirror | podcrates, podssh (survey T-015) |
 | coreutils | published | [coreutils](pkgs/coreutils/README.md) | [`coreutils-9.12.2`](https://github.com/PodUtils/static-pkgs/releases/tag/coreutils-9.12.2) | source | owner |
-| cosign | published | [cosign](pkgs/cosign/README.md) | [`cosign-3.1.6`](https://github.com/PodUtils/static-pkgs/releases/tag/cosign-3.1.6) | mirror | podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015) |
+| cosign | published | [cosign](pkgs/cosign/README.md) | [`cosign-3.1.6.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cosign-3.1.6.1) | mirror | podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015) |
 | cron | published | [cronie](pkgs/cronie/README.md) | [`cronie-1.7.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cronie-1.7.2.1) | source | owner |
-| cryptsetup | published | [cryptsetup](pkgs/cryptsetup/README.md) | [`cryptsetup-2.8.9`](https://github.com/PodUtils/static-pkgs/releases/tag/cryptsetup-2.8.9) | source | owner |
-| curl | published | [curl](pkgs/curl/README.md) | [`curl-8.23.0`](https://github.com/PodUtils/static-pkgs/releases/tag/curl-8.23.0) | source | podvm, podssh, podnet, podcrates, podrunner (survey T-015), owner |
+| cryptsetup | published | [cryptsetup](pkgs/cryptsetup/README.md) | [`cryptsetup-2.8.9.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cryptsetup-2.8.9.1) | source | owner |
+| curl | published | [curl](pkgs/curl/README.md) | [`curl-8.23.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/curl-8.23.0.1) | source | podvm, podssh, podnet, podcrates, podrunner (survey T-015), owner |
 | dash | published | [dash](pkgs/dash/README.md) | [`dash-0.5.13.6.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dash-0.5.13.6.1) | source | owner |
 | dateutils | published | [dateutils](pkgs/dateutils/README.md) | [`dateutils-0.4.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dateutils-0.4.12.1) | source | owner |
-| dbus | published | [dbus](pkgs/dbus/README.md) | [`dbus-1.16.4`](https://github.com/PodUtils/static-pkgs/releases/tag/dbus-1.16.4) | source | owner |
+| dbus | published | [dbus](pkgs/dbus/README.md) | [`dbus-1.16.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dbus-1.16.4.1) | source | owner |
 | diffutils | published | [diffutils](pkgs/diffutils/README.md) | [`diffutils-3.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/diffutils-3.12.1) | source | owner |
 | doas | published | [doas](pkgs/doas/README.md) | [`doas-6.8.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/doas-6.8.2.1) | source | owner |
 | docker static bundle | published | [docker](pkgs/docker/README.md) | [`docker-29.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/docker-29.10.1) | mirror | podrunner (survey T-015) |
@@ -50,7 +50,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | dwarfs | published | [dwarfs](pkgs/dwarfs/README.md) | [`dwarfs-0.15.10`](https://github.com/PodUtils/static-pkgs/releases/tag/dwarfs-0.15.10) | mirror | owner |
 | e2fsprogs | published | [e2fsprogs](pkgs/e2fsprogs/README.md) | [`e2fsprogs-1.47.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/e2fsprogs-1.47.4.1) | source | survey T-015, owner |
 | earlyoom | published | [earlyoom](pkgs/earlyoom/README.md) | [`earlyoom-1.9.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/earlyoom-1.9.0.1) | source | survey T-015 |
-| erofs-utils | published | [erofs-utils](pkgs/erofs-utils/README.md) | [`erofs-utils-1.9.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/erofs-utils-1.9.4.1) | source | podcrates (COORD-163) |
+| erofs-utils | published | [erofs-utils](pkgs/erofs-utils/README.md) | [`erofs-utils-1.9.4.2`](https://github.com/PodUtils/static-pkgs/releases/tag/erofs-utils-1.9.4.2) | source | podcrates (COORD-163) |
 | execline | published | [execline](pkgs/execline/README.md) | [`execline-2.10.0.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/execline-2.10.0.0.1) | source | owner |
 | exfatprogs | published | [exfatprogs](pkgs/exfatprogs/README.md) | [`exfatprogs-1.4.5.1`](https://github.com/PodUtils/static-pkgs/releases/tag/exfatprogs-1.4.5.1) | source | owner |
 | fd | published | [fd](pkgs/fd/README.md) | [`fd-10.5.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fd-10.5.2.1) | source | issue #1 |
@@ -62,7 +62,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | gawk | published | [gawk](pkgs/gawk/README.md) | [`gawk-5.4.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gawk-5.4.2.1) | source | owner |
 | gdb | published | [gdb](pkgs/gdb/README.md) | [`gdb-18.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gdb-18.1) | source | owner |
 | gettext | published | [gettext](pkgs/gettext/README.md) | [`gettext-1.0`](https://github.com/PodUtils/static-pkgs/releases/tag/gettext-1.0) | source | owner |
-| git | published | [git](pkgs/git/README.md) | [`git-2.56.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.1) | source | issue #1 |
+| git | published | [git](pkgs/git/README.md) | [`git-2.56.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.2) | source | issue #1 |
 | grep | published | [grep](pkgs/grep/README.md) | [`grep-3.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/grep-3.12.1) | source | owner |
 | gzip | published | [gzip](pkgs/gzip/README.md) | [`gzip-1.15.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gzip-1.15.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | incus | published | [incus](pkgs/incus/README.md) | [`incus-7.7.0`](https://github.com/PodUtils/static-pkgs/releases/tag/incus-7.7.0) | mirror | owner |
@@ -83,7 +83,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | nftables | published | [nftables](pkgs/nftables/README.md) | [`nftables-1.1.7`](https://github.com/PodUtils/static-pkgs/releases/tag/nftables-1.1.7) | source | podnet, podinit (survey T-015) |
 | node | published | [node](pkgs/node/README.md) | [`node-26.14.0`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0) | source | podvm (COORD-277) |
 | openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
-| openssl | published | [openssl](pkgs/openssl/README.md) | [`openssl-4.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssl-4.1.1) | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
+| openssl | published | [openssl](pkgs/openssl/README.md) | [`openssl-4.1.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssl-4.1.1.1) | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
 | openvpn | published | [openvpn](pkgs/openvpn/README.md) | [`openvpn-2.7.10`](https://github.com/PodUtils/static-pkgs/releases/tag/openvpn-2.7.10) | source | owner |
 | passt | published | [passt](pkgs/passt/README.md) | [`passt-2026.10.02`](https://github.com/PodUtils/static-pkgs/releases/tag/passt-2026.10.02) | source | survey T-015 |
 | patchelf | published | [patchelf](pkgs/patchelf/README.md) | [`patchelf-0.19.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/patchelf-0.19.3.1) | source | owner |
@@ -93,12 +93,12 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | psmisc | published | [psmisc](pkgs/psmisc/README.md) | [`psmisc-23.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/psmisc-23.7.1) | source | owner |
 | python3 | published | [python3](pkgs/python3/README.md) | [`python3-3.15.2`](https://github.com/PodUtils/static-pkgs/releases/tag/python3-3.15.2) | source | survey T-015 |
 | qemu | published | [qemu](pkgs/qemu/README.md) | [`qemu-11.1.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/qemu-11.1.3.1) | source | podvm (COORD-277) |
-| rclone | published | [rclone](pkgs/rclone/README.md) | [`rclone-1.76.0`](https://github.com/PodUtils/static-pkgs/releases/tag/rclone-1.76.0) | mirror | owner |
+| rclone | published | [rclone](pkgs/rclone/README.md) | [`rclone-1.76.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rclone-1.76.0.1) | mirror | owner |
 | ripgrep | published | [ripgrep](pkgs/ripgrep/README.md) | [`ripgrep-16.0.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/ripgrep-16.0.0.1) | source | issue #1 |
 | rlwrap | published | [rlwrap](pkgs/rlwrap/README.md) | [`rlwrap-0.48.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rlwrap-0.48.1) | source | owner |
 | rsync | published | [rsync](pkgs/rsync/README.md) | [`rsync-3.5.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rsync-3.5.2.1) | source | owner |
 | sed | published | [sed](pkgs/sed/README.md) | [`sed-4.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sed-4.10.1) | source | owner |
-| shadow | published | [shadow](pkgs/shadow/README.md) | [`shadow-4.20.4`](https://github.com/PodUtils/static-pkgs/releases/tag/shadow-4.20.4) | source | owner |
+| shadow | published | [shadow](pkgs/shadow/README.md) | [`shadow-4.20.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/shadow-4.20.4.1) | source | owner |
 | shellcheck | published | [shellcheck](pkgs/shellcheck/README.md) | [`shellcheck-0.12.0`](https://github.com/PodUtils/static-pkgs/releases/tag/shellcheck-0.12.0) | mirror | all projects (survey T-015) |
 | skopeo | published | [skopeo](pkgs/skopeo/README.md) | [`skopeo-1.25.2`](https://github.com/PodUtils/static-pkgs/releases/tag/skopeo-1.25.2) | source | podrunner, podos (survey T-015) |
 | slirp4netns | published | [slirp4netns](pkgs/slirp4netns/README.md) | [`slirp4netns-1.3.7`](https://github.com/PodUtils/static-pkgs/releases/tag/slirp4netns-1.3.7) | source | owner |
@@ -108,19 +108,19 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | squashfs-tools-ng | published | [squashfs-tools-ng](pkgs/squashfs-tools-ng/README.md) | [`squashfs-tools-ng-1.3.2`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfs-tools-ng-1.3.2) | source | owner |
 | sshpass | published | [sshpass](pkgs/sshpass/README.md) | [`sshpass-1.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sshpass-1.10.1) | source | owner |
 | strace | published | [strace](pkgs/strace/README.md) | [`strace-7.3`](https://github.com/PodUtils/static-pkgs/releases/tag/strace-7.3) | source | owner |
-| sudo | published | [sudo](pkgs/sudo/README.md) | [`sudo-1.9.17.2`](https://github.com/PodUtils/static-pkgs/releases/tag/sudo-1.9.17.2) | source | owner |
+| sudo | published | [sudo](pkgs/sudo/README.md) | [`sudo-1.9.17.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sudo-1.9.17.2.1) | source | owner |
 | swtpm | published | [swtpm](pkgs/swtpm/README.md) | [`swtpm-0.10.2`](https://github.com/PodUtils/static-pkgs/releases/tag/swtpm-0.10.2) | source | podcrates, podssh (survey T-015) |
-| tailcat | published | [tailcat](pkgs/tailcat/README.md) | [`tailcat-0.8.0`](https://github.com/PodUtils/static-pkgs/releases/tag/tailcat-0.8.0) | mirror | owner |
-| tailscale | published | [tailscale](pkgs/tailscale/README.md) | [`tailscale-1.106.3`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-1.106.3) | mirror | owner |
+| tailcat | published | [tailcat](pkgs/tailcat/README.md) | [`tailcat-0.8.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailcat-0.8.0.1) | mirror | owner |
+| tailscale | published | [tailscale](pkgs/tailscale/README.md) | [`tailscale-1.106.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-1.106.3.1) | mirror | owner |
 | tar | published | [tar](pkgs/tar/README.md) | [`tar-1.35.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tar-1.35.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8.1) | source | issue #1 |
 | tree | published | [tree](pkgs/tree/README.md) | [`tree-2.2.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tree-2.2.1.1) | source | owner |
-| unbound | published | [unbound](pkgs/unbound/README.md) | [`unbound-1.26.2`](https://github.com/PodUtils/static-pkgs/releases/tag/unbound-1.26.2) | source | podcrates, podssh (survey T-015) |
+| unbound | published | [unbound](pkgs/unbound/README.md) | [`unbound-1.26.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/unbound-1.26.2.1) | source | podcrates, podssh (survey T-015) |
 | util-linux | published | [util-linux](pkgs/util-linux/README.md) | [`util-linux-2.42.4`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-2.42.4) | source | owner |
 | vim | published | [vim](pkgs/vim/README.md) | [`vim-9.2.1456`](https://github.com/PodUtils/static-pkgs/releases/tag/vim-9.2.1456) | source | owner |
 | virtiofsd | published | [virtiofsd](pkgs/virtiofsd/README.md) | [`virtiofsd-1.15.0`](https://github.com/PodUtils/static-pkgs/releases/tag/virtiofsd-1.15.0) | source | survey T-015 |
 | vnstat | published | [vnstat](pkgs/vnstat/README.md) | [`vnstat-2.14.1`](https://github.com/PodUtils/static-pkgs/releases/tag/vnstat-2.14.1) | source | owner |
-| websocat | published | [websocat](pkgs/websocat/README.md) | [`websocat-1.14.2`](https://github.com/PodUtils/static-pkgs/releases/tag/websocat-1.14.2) | mirror | survey T-015 |
+| websocat | published | [websocat](pkgs/websocat/README.md) | [`websocat-1.14.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/websocat-1.14.2.1) | mirror | survey T-015 |
 | wget | published | [wget](pkgs/wget/README.md) | [`wget-1.25.0`](https://github.com/PodUtils/static-pkgs/releases/tag/wget-1.25.0) | source | owner |
 | which | published | [which](pkgs/which/README.md) | [`which-2.26.1`](https://github.com/PodUtils/static-pkgs/releases/tag/which-2.26.1) | source | owner |
 | wireguard-tools | published | [wireguard-tools](pkgs/wireguard-tools/README.md) | [`wireguard-tools-1.0.20260223.1`](https://github.com/PodUtils/static-pkgs/releases/tag/wireguard-tools-1.0.20260223.1) | source | podnet, podinit (survey T-015), owner |
