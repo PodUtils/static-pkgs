@@ -221,6 +221,15 @@ upstream = "https://github.com/util-linux/util-linux"
 asked-by = "owner"
 
 [[tool]]
+name = "util-linux-m-z"
+state = "recipe"
+package = "util-linux-m-z"
+strategy = "source"
+upstream = "https://github.com/util-linux/util-linux"
+asked-by = "owner"
+notes = "The build of util-linux; its release has the bare assets of the programs m to z (a release of GitHub holds at most 1000 assets)."
+
+[[tool]]
 name = "coreutils"
 state = "published"
 package = "coreutils"

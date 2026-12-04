@@ -53,6 +53,20 @@ done
 # The bare binaries (the owner, 2026-12-03): each ./bin/NAME of each
 # archive of each host as the asset NAME-ARCH-Linux-SET, ARCH as uname -m.
 set_name=$(pkg get "$pkgdir" set 2> /dev/null || echo full)
+# bare of pkg.toml: the patterns of the programs with a bare asset (default
+# each one); bare-note says where the others are.
+bare_pats=$(pkg get "$pkgdir" bare 2> /dev/null || echo '*')
+bare_note=$(pkg get "$pkgdir" bare-note 2> /dev/null || true)
+bare_ok() {
+    # No expansion of a pattern to the names of files.
+    set -f
+    for b_p in $bare_pats; do
+        # shellcheck disable=SC2254 # b_p is a pattern of pkg.toml.
+        case $1 in $b_p) set +f; return 0 ;; esac
+    done
+    set +f
+    return 1
+}
 bare=$(mktemp -d)
 for h in $hosts; do
     m=$(python3 -I "$root/scripts/pkg.py" host "$h" bare)
@@ -74,6 +88,7 @@ for h in $hosts; do
             # of coreutils) gets no bare asset: gh release create reads each
             # name as a glob pattern. The program stays in the archive.
             case $(basename "$f") in *[!A-Za-z0-9._+-]*) continue ;; esac
+            bare_ok "$(basename "$f")" || continue
             b=$(basename "$f")-$m-Linux-$set_name
             [ ! -e "$out/$b" ] || die "two archives give the bare asset $b"
             cp "$t" "$out/$b"
@@ -110,6 +125,11 @@ if [ -n "${RELEASE_INDEX:-}" ]; then
 fi
 (cd "$out" && sha256sum -- * > "$out/SHA256SUMS.new" && mv "$out/SHA256SUMS.new" "$out/SHA256SUMS")
 cat "$out/SHA256SUMS"
+# A release of GitHub holds at most 1000 assets: the upload of asset 1001
+# gives HTTP 422 (util-linux-2.42.4.2, run 47351804534). The job publish
+# also adds SHA256SUMS.sigstore.json.
+set -- "$out"/*
+[ "$(($# + 1))" -le 1000 ] || die "$(($# + 1)) assets: a release of GitHub holds at most 1000"
 
 summary=$(pkg get "$pkgdir" summary)
 licence=$(pkg get "$pkgdir" licence)
@@ -149,6 +169,10 @@ EOF
     echo "The files \`*.linked.txt\` give each input file of the static link, its owner, its licence and its source asset."
     echo
     echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool. A tool that is a symbolic link to a multi-call binary (\`ls\` to \`coreutils\`) has no bare asset: make the link to the bare binary, with the name of the tool."
+    if [ -n "$bare_note" ]; then
+        echo
+        echo "Only the programs that match \`$(echo "$bare_pats" | tr '\n' ' ' | sed 's/ $//')\` have a bare asset in this release. $bare_note"
+    fi
     echo
     echo "Each file and its SHA-256:"
     echo

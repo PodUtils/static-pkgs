@@ -58,6 +58,6 @@ line=$($b/lsblk --version)
 [ "$line" = "lsblk from util-linux $PKG_VERSION" ] || die "lsblk --version gives '$line'"
 $b/setpriv --help | grep -q 'capabilities' || die "setpriv has no capabilities"
 $b/uuidgen | grep -Eq '^[0-9a-f-]{36}$' || die "uuidgen fails"
-pack util-linux /work/stage
+pack "$PKG_NAME" /work/stage
 linked dep:ncurses dep:zlib dep:libcap-ng
 finish

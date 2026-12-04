@@ -10,7 +10,8 @@
 # uuidgen, hexdump, lscpu, findmnt, blkid and wipefs on a file run.
 # lsblk reports its version in a scratch container.
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
+# CK_PKGDIR: the package of a variant (pkgs/util-linux-m-z/check.sh).
+here=${CK_PKGDIR:-$(cd "$(dirname "$0")" && pwd)}
 # shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
 . "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"

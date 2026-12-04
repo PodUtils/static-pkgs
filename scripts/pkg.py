@@ -87,6 +87,7 @@ SOURCE_EXTRA = ("tarball", "tarball-sha256", "sums", "signature", "signer")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 EXTRA = re.compile(r"^(?!/)(?!.*\.\.)[A-Za-z0-9._/+-]+:(?!/)(?!bin/)(?!.*\.\.)[A-Za-z0-9._/+-]+$")
 PATCH = re.compile(r"^patches/[A-Za-z0-9][A-Za-z0-9._+-]*\.patch$")
+BARE = re.compile(r"^[A-Za-z0-9._+*?\[\]-]+$")
 FPR = re.compile(r"^[0-9A-F]{40}$")
 URL = re.compile(r"^https://\S+$")
 DEP_KEYS = ("version", "repo", "ref", "commit", "tarball", "tarball-sha256", "signature", "signer")
@@ -247,6 +248,26 @@ def faults(pkgdir: Path) -> list[str]:
         own = re.escape(str(p.get("name", "")))
         need(exc, "owner", re.compile(rf"^({own}|dep:[a-z0-9-]+|apk:[A-Za-z0-9._+-]+)$"), f"exception[{i}].")
         need(exc, "reason", None, f"exception[{i}].")
+    # bare: the patterns (sh case) of the programs with a bare asset; the
+    # default is each program. A release of GitHub holds at most 1000
+    # assets: a variant package gives the bare assets of the others.
+    bare = p.get("bare", ["*"])
+    if not isinstance(bare, list) or not bare or not all(isinstance(b, str) and BARE.match(b) for b in bare):
+        out.append(f"{where}: bare must be a list of patterns of A-Z a-z 0-9 . _ + - [ ] * ?")
+    if "bare" in p and not (isinstance(p.get("bare-note"), str) and p["bare-note"]):
+        out.append(f"{where}: bare needs bare-note: where the other bare assets are")
+    # variant-of: the same build as the package BASE, with another name.
+    base = p.get("variant-of")
+    if base is not None:
+        if not (isinstance(base, str) and NAME.match(base) and (pkgdir.parent / base / "pkg.toml").is_file()):
+            out.append(f"{where}: variant-of {base!r} is not a package")
+        else:
+            b = load(pkgdir.parent / base)
+            for key in ("version", "hosts", "targets", "patches", "source", "build", "dep", "exception"):
+                if p.get(key) != b.get(key) and key != "build":
+                    out.append(f"{where}: {key} is not {key} of {base}")
+            if p.get("build", {}).get("image") != b.get("build", {}).get("image"):
+                out.append(f"{where}: build.image is not build.image of {base}")
     # Each value that goes to the shell of the container.
     for key, value in flat(p):
         if not SAFE.match(value):

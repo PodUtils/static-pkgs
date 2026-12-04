@@ -7,6 +7,11 @@ version = "2.42.4"
 summary = "util-linux 2.42.4: each program that needs no PAM (mount, lsblk, fdisk, nsenter, unshare, setpriv, ...) with ncurses, zlib and libcap-ng, fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "util-linux is GPL-2.0-or-later; parts are GPL-2.0-only, GPL-3.0-or-later, LGPL-2.1-or-later (libblkid, libmount, libfdisk, libsmartcols), BSD-3-Clause (libuuid) or public domain (Documentation/licenses/ and the header of each file). ncurses is X11-distribute-modifications-variant, zlib is Zlib, libcap-ng is LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+# A release of GitHub holds at most 1000 assets: 117 programs for nine
+# hosts are 1053 bare assets. This release has the bare assets of a to l;
+# the package util-linux-m-z (the same build) has those of m to z.
+bare = ["[a-l]*"]
+bare-note = "The release util-linux-m-z of the same version has the bare assets of the programs m to z (the same build)."
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]

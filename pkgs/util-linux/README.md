@@ -24,6 +24,12 @@ The source, one copy for all hosts: `util-linux-2.42.4.tar.xz` and its
 signature `.tar.sign`, the tarballs of zlib and ncurses with their
 signatures, and the git archive of libcap-ng 1.0.
 
+The bare assets `PROGRAM-ARCH-Linux-full`: this release has those of the
+programs `a` to `l` (`bare` of `pkg.toml`). A release of GitHub holds at
+most 1000 assets, and 117 programs for nine hosts are 1053. The release
+`util-linux-m-z` of the same version (`pkgs/util-linux-m-z`, the same
+build) has the bare assets of the programs `m` to `z`.
+
 ## Use
 
 `mount` and `umount` need the setuid bit for a mount by a user (`chmod

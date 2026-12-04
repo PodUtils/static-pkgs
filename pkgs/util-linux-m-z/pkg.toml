@@ -1,0 +1,69 @@
+# util-linux-m-z: the build of pkgs/util-linux (build.sh and check.sh run
+# those of util-linux), with the bare assets of the programs m to z.
+# scripts/pkg.py check: each pin is the pin of util-linux (variant-of).
+name = "util-linux-m-z"
+variant-of = "util-linux"
+version = "2.42.4"
+summary = "util-linux 2.42.4 (the bare programs m to z): each program that needs no PAM (mount, lsblk, fdisk, nsenter, unshare, setpriv, ...) with ncurses, zlib and libcap-ng, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "util-linux is GPL-2.0-or-later; parts are GPL-2.0-only, GPL-3.0-or-later, LGPL-2.1-or-later (libblkid, libmount, libfdisk, libsmartcols), BSD-3-Clause (libuuid) or public domain (Documentation/licenses/ and the header of each file). ncurses is X11-distribute-modifications-variant, zlib is Zlib, libcap-ng is LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+# A release of GitHub holds at most 1000 assets: 117 programs for nine
+# hosts are 1053 bare assets. This release has the bare assets of m to z;
+# the package util-linux (the same build) has those of a to l.
+bare = ["[m-z]*"]
+bare-note = "The release util-linux of the same version has the bare assets of the programs a to l (the same build)."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
+
+[source]
+repo = "https://github.com/util-linux/util-linux.git"
+ref = "v2.42.4"
+commit = "d76cbf8f13e65ff657344f7f6a90042cf755ba59"
+tarball = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz"
+tarball-sha256 = "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec"
+signature = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.sign"
+signer = "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284"
+note = "The signer is Karel Zak, the maintainer of util-linux; the key comes from keyserver.ubuntu.com. The signature signs the uncompressed tar. The tag v2.42.4 is the tag object a1d2b6980b84f38b389a6d6dda4a9623f47d13be."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "zlib"
+version = "1.4"
+tarball = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz"
+tarball-sha256 = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz.asc"
+signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
+licence = "Zlib"
+note = "The signer is Mark Adler, the author of zlib (the key of pkgs/git)."
+
+[[dep]]
+name = "ncurses"
+version = "6.6"
+tarball = "https://ftpmirror.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz"
+tarball-sha256 = "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+signature = "https://ftpmirror.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz.sig"
+signer = "19882D92DDA4C400C22C0D56CC2AF4472167BE03"
+licence = "X11-distribute-modifications-variant"
+note = "The signer is Thomas E. Dickey, the maintainer of ncurses (the key of pkgs/tmux)."
+
+[[dep]]
+name = "libcap-ng"
+version = "1.0"
+repo = "https://github.com/stevegrubb/libcap-ng.git"
+ref = "v1.0"
+commit = "442be80d643ba0cb5f8d43b4588621440cc248cd"
+licence = "LGPL-2.1-or-later"
+note = "Upstream publishes no tarball of 1.0. The source asset is the git archive of the commit of the tag; the build makes configure with autoreconf. The build links the library only (LGPL-2.1-or-later)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
