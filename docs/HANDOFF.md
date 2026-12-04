@@ -64,27 +64,22 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 ## Next steps
 
 1. Dispatch: this session has no dispatch rights. It asks the operator
-   by a `[gh action] requested` issue (`docs/maintenance.md`): #9 and #10
+   by a `[gh action] requested` issue (`docs/maintenance.md`): #9 to #12
    ran (closed). Do not push to `main` while a request is open.
-2. Read the release runs of 2026-12-04 and mark each published release
-   in `catalog/tools.toml` (`release`), then `python3 -I
-   scripts/catalog.py render` and `check --releases`:
-   * Built on the nine hosts, published by the runs on the tag:
-     util-linux-2.42.4.1, sudo-1.9.17.2.1, shadow-4.20.4.1,
-     curl-8.23.0.1, openssl-4.1.1.1 (`-static-pie`: threads and PIC).
-   * Mirrors (c5ca8e5): actionlint, coredns, cosign, rclone, tailscale,
-     tailcat, websocat (each `.1`).
-   * Wave 2b part 2 and `T-017` on 6d01999: unbound-1.26.2.1,
-     wget-1.25.0.1, dbus-1.16.4.1, cryptsetup-2.8.9.1, git-2.56.1.2
-     (HTTP/2, http-push), busybox-1.38.0.2 (`tc`), erofs-utils-1.9.4.2.
-   * Failed, fixed on `main`, to dispatch again: gettext-1.0.1,
-     openssh-10.6.2.1, strace-7.3.1, nftables-1.1.7.1.
-3. Wave 2c (2b467e3, nine hosts; proot five hosts): fuse, fuse3,
-   fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot, slirp4netns,
-   passt, openvpn, xclip, xdotool, xorriso, netcat (each `.1`). Then the
-   heavy ones (binutils, gdb, vim, python3, virtiofsd, skopeo, swtpm).
-4. Then `T-013` (download cache). cargo-deny and incus stay on amd64 and
-   arm64: upstream publishes no other Linux asset.
+2. Published on 2026-12-04 and in `catalog/tools.toml`: wave 2b, the
+   seven mirrors, git, busybox and erofs-utils `.2`, openssh, strace,
+   fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot.
+3. Dispatched by #12 on 0c43350: wget-1.25.0.1, nftables-1.1.7.1,
+   gettext-1.0.1, slirp4netns, passt, openvpn, xclip, xdotool, xorriso,
+   netcat (each `.1`). Read their runs, then mark them in the catalog.
+4. util-linux-2.42.4.1 stays a draft: its run on the tag stopped at the
+   API limit, and a rerun uses the old `scripts/publish.sh` of the tag.
+   Release util-linux-2.42.4.2 alone (about 1100 assets).
+5. Then the heavy ones for nine hosts (binutils, gdb, vim, python3,
+   virtiofsd, skopeo, swtpm) and loongarch64 for age, bubblewrap,
+   dwarfs, fd, ripgrep, socat, tmux. Then `T-013` (download cache).
+   cargo-deny and incus stay on amd64 and arm64: upstream publishes no
+   other Linux asset.
 
 Lessons of 2026-12-04:
 
@@ -102,6 +97,10 @@ Lessons of 2026-12-04:
 * ftpmirror.gnu.org sends a runner to ftp.gnu.org at times, which refuses
   it. `get` (`scripts/pkglib2.sh`) also tries mirrors.kernel.org and
   mirrors.ocf.berkeley.edu, three rounds.
+* An asset of a release costs one API call or more: util-linux for nine
+  hosts has about 1100. `scripts/publish.sh` keeps each asset of a draft
+  with the SHA-256 of its file. A rerun of a run on a tag uses the
+  scripts of the tag.
 
 ## Open GitHub issues
 

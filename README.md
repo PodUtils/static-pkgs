@@ -55,10 +55,10 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | exfatprogs | published | [exfatprogs](pkgs/exfatprogs/README.md) | [`exfatprogs-1.4.5.1`](https://github.com/PodUtils/static-pkgs/releases/tag/exfatprogs-1.4.5.1) | source | owner |
 | fd | published | [fd](pkgs/fd/README.md) | [`fd-10.5.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fd-10.5.2.1) | source | issue #1 |
 | findutils | published | [findutils](pkgs/findutils/README.md) | [`findutils-4.11.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/findutils-4.11.0.2) | source | owner |
-| fuse | published | [fuse](pkgs/fuse/README.md) | [`fuse-2.9.9`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-2.9.9) | source | owner |
-| fuse-exfat | published | [fuse-exfat](pkgs/fuse-exfat/README.md) | [`fuse-exfat-1.4.0`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-exfat-1.4.0) | source | owner |
-| fuse-overlayfs | published | [fuse-overlayfs](pkgs/fuse-overlayfs/README.md) | [`fuse-overlayfs-1.18`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-overlayfs-1.18) | source | owner |
-| fuse3 | published | [fuse3](pkgs/fuse3/README.md) | [`fuse3-3.18.3`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse3-3.18.3) | source | owner |
+| fuse | published | [fuse](pkgs/fuse/README.md) | [`fuse-2.9.9.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-2.9.9.1) | source | owner |
+| fuse-exfat | published | [fuse-exfat](pkgs/fuse-exfat/README.md) | [`fuse-exfat-1.4.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-exfat-1.4.0.1) | source | owner |
+| fuse-overlayfs | published | [fuse-overlayfs](pkgs/fuse-overlayfs/README.md) | [`fuse-overlayfs-1.18.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-overlayfs-1.18.1) | source | owner |
+| fuse3 | published | [fuse3](pkgs/fuse3/README.md) | [`fuse3-3.18.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse3-3.18.3.1) | source | owner |
 | gawk | published | [gawk](pkgs/gawk/README.md) | [`gawk-5.4.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gawk-5.4.2.1) | source | owner |
 | gdb | published | [gdb](pkgs/gdb/README.md) | [`gdb-18.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gdb-18.1) | source | owner |
 | gettext | published | [gettext](pkgs/gettext/README.md) | [`gettext-1.0`](https://github.com/PodUtils/static-pkgs/releases/tag/gettext-1.0) | source | owner |
@@ -82,14 +82,14 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | netcat | published | [netcat](pkgs/netcat/README.md) | [`netcat-4.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/netcat-4.4.1) | source | owner |
 | nftables | published | [nftables](pkgs/nftables/README.md) | [`nftables-1.1.7`](https://github.com/PodUtils/static-pkgs/releases/tag/nftables-1.1.7) | source | podnet, podinit (survey T-015) |
 | node | published | [node](pkgs/node/README.md) | [`node-26.14.0`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0) | source | podvm (COORD-277) |
-| openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
+| openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2.1) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
 | openssl | published | [openssl](pkgs/openssl/README.md) | [`openssl-4.1.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssl-4.1.1.1) | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
 | openvpn | published | [openvpn](pkgs/openvpn/README.md) | [`openvpn-2.7.10`](https://github.com/PodUtils/static-pkgs/releases/tag/openvpn-2.7.10) | source | owner |
 | passt | published | [passt](pkgs/passt/README.md) | [`passt-2026.10.02`](https://github.com/PodUtils/static-pkgs/releases/tag/passt-2026.10.02) | source | survey T-015 |
 | patchelf | published | [patchelf](pkgs/patchelf/README.md) | [`patchelf-0.19.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/patchelf-0.19.3.1) | source | owner |
 | pkgconf | published | [pkgconf](pkgs/pkgconf/README.md) | [`pkgconf-3.0.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/pkgconf-3.0.11.1) | source | owner |
 | procps | published | [procps-ng](pkgs/procps-ng/README.md) | [`procps-ng-4.0.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/procps-ng-4.0.7.1) | source | owner |
-| proot | published | [proot](pkgs/proot/README.md) | [`proot-5.5.0`](https://github.com/PodUtils/static-pkgs/releases/tag/proot-5.5.0) | source | owner |
+| proot | published | [proot](pkgs/proot/README.md) | [`proot-5.5.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/proot-5.5.0.1) | source | owner |
 | psmisc | published | [psmisc](pkgs/psmisc/README.md) | [`psmisc-23.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/psmisc-23.7.1) | source | owner |
 | python3 | published | [python3](pkgs/python3/README.md) | [`python3-3.15.2`](https://github.com/PodUtils/static-pkgs/releases/tag/python3-3.15.2) | source | survey T-015 |
 | qemu | published | [qemu](pkgs/qemu/README.md) | [`qemu-11.1.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/qemu-11.1.3.1) | source | podvm (COORD-277) |
@@ -105,9 +105,9 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | socat | published | [socat](pkgs/socat/README.md) | [`socat-1.8.1.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/socat-1.8.1.3.1) | source | issue #1 |
 | sqlite | published | [sqlite](pkgs/sqlite/README.md) | [`sqlite-3.54.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sqlite-3.54.1.1) | source | owner |
 | squashfs-tools | published | [squashfs-tools](pkgs/squashfs-tools/README.md) | [`squashfs-tools-4.7.5.1`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfs-tools-4.7.5.1) | source | survey T-015, owner |
-| squashfs-tools-ng | published | [squashfs-tools-ng](pkgs/squashfs-tools-ng/README.md) | [`squashfs-tools-ng-1.3.2`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfs-tools-ng-1.3.2) | source | owner |
+| squashfs-tools-ng | published | [squashfs-tools-ng](pkgs/squashfs-tools-ng/README.md) | [`squashfs-tools-ng-1.3.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfs-tools-ng-1.3.2.1) | source | owner |
 | sshpass | published | [sshpass](pkgs/sshpass/README.md) | [`sshpass-1.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sshpass-1.10.1) | source | owner |
-| strace | published | [strace](pkgs/strace/README.md) | [`strace-7.3`](https://github.com/PodUtils/static-pkgs/releases/tag/strace-7.3) | source | owner |
+| strace | published | [strace](pkgs/strace/README.md) | [`strace-7.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/strace-7.3.1) | source | owner |
 | sudo | published | [sudo](pkgs/sudo/README.md) | [`sudo-1.9.17.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sudo-1.9.17.2.1) | source | owner |
 | swtpm | published | [swtpm](pkgs/swtpm/README.md) | [`swtpm-0.10.2`](https://github.com/PodUtils/static-pkgs/releases/tag/swtpm-0.10.2) | source | podcrates, podssh (survey T-015) |
 | tailcat | published | [tailcat](pkgs/tailcat/README.md) | [`tailcat-0.8.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailcat-0.8.0.1) | mirror | owner |
