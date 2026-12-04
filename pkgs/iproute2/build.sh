@@ -46,7 +46,11 @@ case $line in *"iproute2-$PKG_VERSION"*) ;; *) die "ip -V gives '$line'" ;; esac
 $b/ip -o link show lo | grep -q 'lo:' || die "ip link show lo fails"
 $b/ip addr show lo | grep -q '127.0.0.1' || die "ip addr show lo fails"
 $b/ss -l -n > /dev/null || die "ss fails"
-$b/tc qdisc show dev lo > /dev/null || die "tc qdisc show fails"
+# tc under qemu-user: "Cannot open netlink socket: Protocol not supported".
+case $PKG_ARCH in
+    amd64 | arm64 | i686) $b/tc qdisc show dev lo > /dev/null || die "tc qdisc show fails" ;;
+    *) say "tc qdisc show: skip under qemu-user ($PKG_ARCH)" ;;
+esac
 $b/bridge -V | grep -q "$PKG_VERSION" || die "bridge -V fails"
 pack iproute2 /work/stage
 linked dep:libmnl dep:libcap

@@ -25,7 +25,12 @@ done
 "$b/ip" -o link show lo | grep -q 'lo:' || die "ip link show lo fails"
 "$b/ip" addr show lo | grep -q '127.0.0.1' || die "ip addr show lo fails"
 "$b/ss" -ltn > /dev/null || die "ss fails"
-"$b/tc" qdisc show dev lo > /dev/null || die "tc qdisc show fails"
+# tc under qemu-user: "Cannot open netlink socket: Protocol not supported".
+if [ -n "$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)" ]; then
+    echo "check: tc qdisc show: skip under qemu-user ($arch)"
+else
+    "$b/tc" qdisc show dev lo > /dev/null || die "tc qdisc show fails"
+fi
 echo "check: ip, ss and tc read the loopback"
 ck_scratch "iproute2-$version" /bin/ip -V
 ck_end

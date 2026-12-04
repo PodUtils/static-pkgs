@@ -20,10 +20,15 @@ pkg_source
 # fuse2fs (FUSE), no systemd units. The configuration /etc/mke2fs.conf
 # and /etc/e2fsck.conf: the built-in defaults when they are missing. GNU
 # ld writes the map of each link to /work/maps/PROGRAM.map.
+# lseek64: musl (1.2.4 and later) has the macro of _LARGEFILE64_SOURCE and
+# no symbol, so configure does not find it; on a 32-bit host other than
+# i386, lib/blkid/llseek.c then needs _syscall5, which musl does not have.
+# Reproduce: build e2fsprogs 1.47.4 in the Alpine image of linux/arm/v7.
 cd "$tree"
 ./configure --prefix=/usr --sbindir=/usr/sbin --enable-libblkid --enable-libuuid --disable-nls \
     --disable-fuse2fs --disable-elf-shlibs --without-udev-rules-dir --without-crond-dir \
-    --without-systemd-unit-dir LDFLAGS="-static -Wl,-Map=/work/maps/" || ac_fail
+    --without-systemd-unit-dir ac_cv_func_lseek64=yes CPPFLAGS=-D_LARGEFILE64_SOURCE \
+    LDFLAGS="-static -Wl,-Map=/work/maps/" || ac_fail
 make -j"$(nproc)"
 make DESTDIR=/work/dst install
 cd /
