@@ -9,9 +9,11 @@
 # ./share/git-core/templates/; each ELF file in it is static. git reports
 # the version of pkg.toml, and finds its exec path relative to its binary
 # (RUNTIME_PREFIX). git makes a repository and a commit, and reads it over
-# file:// (ls-remote, clone). git-remote-https runs. When the runner can
-# connect to github.com, git ls-remote reads a repository over HTTPS: a
-# failure of TLS stops the check, a failure of the network does not. git
+# file:// (ls-remote, clone). git-remote-https runs and has nghttp2
+# (HTTP/2); git-http-push (expat) runs. When the runner can connect to
+# github.com, git ls-remote reads a repository over HTTPS and libcurl
+# offers h2 in ALPN: a failure of TLS stops the check, a failure of the
+# network does not. git
 # runs in a scratch container (no file but the archive, no network). Each
 # file of the static links with a copyleft licence has its source asset in
 # DIST/../source (scripts/pkg.py linked).
@@ -34,6 +36,7 @@ a=$dist/git-$release-linux-$arch.tar.gz
 [ -f "$a" ] || die "no asset $a"
 tar -tzf "$a" > "$work/members.txt"
 for m in ./bin/git ./libexec/git-core/git-remote-https ./libexec/git-core/git-remote-http \
+    ./libexec/git-core/git-http-push \
     ./bin/git-upload-pack ./share/git-core/templates/description; do
     grep -qx "$m" "$work/members.txt" || die "$a has no $m"
 done
@@ -80,12 +83,19 @@ echo "check: git init, commit, ls-remote and clone over file:// pass"
 # git-remote-https runs (with no URL it gives its usage).
 "$root/libexec/git-core/git-remote-https" > "$work/remote.out" 2>&1 || true
 grep -q 'remote-curl: usage' "$work/remote.out" || { cat "$work/remote.out" >&2; die "git-remote-https does not run"; }
-echo "check: git-remote-https runs"
+grep -aq 'nghttp2/' "$root/libexec/git-core/git-remote-https" || die "git-remote-https has no nghttp2 (HTTP/2)"
+echo "check: git-remote-https runs and has nghttp2"
+"$root/libexec/git-core/git-http-push" > "$work/push.out" 2>&1 || true
+grep -q 'usage: git http-push' "$work/push.out" || { cat "$work/push.out" >&2; die "git-http-push does not run"; }
+echo "check: git-http-push runs"
 url=https://github.com/git/git.git
 rc=0
-timeout 120 "$git" ls-remote "$url" "refs/tags/v$version" > "$work/https.out" 2> "$work/https.err" || rc=$?
+GIT_TRACE_CURL="$work/trace.txt" timeout 120 "$git" ls-remote "$url" "refs/tags/v$version" > "$work/https.out" \
+    2> "$work/https.err" || rc=$?
 if [ "$rc" = 0 ]; then
     grep -q "	refs/tags/v$version\$" "$work/https.out" || die "git ls-remote $url gives no tag v$version"
+    grep -q 'ALPN: curl offers h2' "$work/trace.txt" || die "libcurl does not offer HTTP/2 (h2) in ALPN"
+    echo "check: libcurl offers h2 in ALPN"
     echo "check: git ls-remote over HTTPS: $(cat "$work/https.out")"
 elif grep -qi -e 'certificate' -e 'ca cert' -e 'local issuer' "$work/https.err"; then
     cat "$work/https.err" >&2

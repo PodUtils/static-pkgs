@@ -8,7 +8,8 @@
 # Out: /out/source (the source of each part, the same bytes on each host):
 #   git-VERSION.tar.xz, git-VERSION.tar.sign   the tarball of git and its
 #                                       signature (of the uncompressed tar)
-#   DEP_*_ASSET (and its signature)     each [[dep]]: zlib, Mbed TLS, curl
+#   DEP_*_ASSET (and its signature)     each [[dep]]: zlib, nghttp2, expat,
+#                                       Mbed TLS, curl
 # and /out/dist:
 #   git-RELEASE-linux-ARCH.tar.gz       ./bin/git, ./libexec/git-core/,
 #                                       ./share/git-core/templates/
@@ -80,6 +81,8 @@ dep_source() {
 dep_asset() {
     case $1 in
         zlib) echo "$DEP_ZLIB_ASSET" ;;
+        nghttp2) echo "$DEP_NGHTTP2_ASSET" ;;
+        expat) echo "$DEP_EXPAT_ASSET" ;;
         mbedtls) echo "$DEP_MBEDTLS_ASSET" ;;
         curl) echo "$DEP_CURL_ASSET" ;;
         *) die "no source asset of the dep $1" ;;
@@ -90,6 +93,8 @@ dep_asset() {
 : "${PKG_SOURCE_REPO:?}" "${PKG_SOURCE_REF:?}" "${PKG_SOURCE_COMMIT:?}"
 : "${PKG_SOURCE_TARBALL:?}" "${PKG_SOURCE_TARBALL_SHA256:?}" "${PKG_SOURCE_SIGNATURE:?}" "${PKG_SOURCE_SIGNER:?}"
 : "${DEP_ZLIB_VERSION:?}" "${DEP_ZLIB_TARBALL:?}" "${DEP_ZLIB_TARBALL_SHA256:?}" "${DEP_ZLIB_ASSET:?}"
+: "${DEP_NGHTTP2_VERSION:?}" "${DEP_NGHTTP2_TARBALL:?}" "${DEP_NGHTTP2_TARBALL_SHA256:?}" "${DEP_NGHTTP2_ASSET:?}"
+: "${DEP_EXPAT_VERSION:?}" "${DEP_EXPAT_TARBALL:?}" "${DEP_EXPAT_TARBALL_SHA256:?}" "${DEP_EXPAT_ASSET:?}"
 : "${DEP_MBEDTLS_VERSION:?}" "${DEP_MBEDTLS_TARBALL:?}" "${DEP_MBEDTLS_TARBALL_SHA256:?}" "${DEP_MBEDTLS_ASSET:?}"
 : "${DEP_CURL_VERSION:?}" "${DEP_CURL_TARBALL:?}" "${DEP_CURL_TARBALL_SHA256:?}" "${DEP_CURL_ASSET:?}"
 # shellcheck source=/dev/null # scripts/host.sh, at /scripts in the container.
@@ -153,6 +158,23 @@ make -j"$(nproc)"
 make install
 [ -f "$deps/zlib/lib/libz.a" ] || die "no static libz.a"
 
+# nghttp2 (HTTP/2 of libcurl) and expat (git-http-push): the static
+# libraries only.
+dep_source "$DEP_NGHTTP2_ASSET" "$DEP_NGHTTP2_TARBALL" "$DEP_NGHTTP2_TARBALL_SHA256" nghttp2 signed
+cd "$src/nghttp2-$DEP_NGHTTP2_VERSION"
+./configure --prefix="$deps/nghttp2" --libdir="$deps/nghttp2/lib" --disable-shared --enable-static \
+    --enable-lib-only CFLAGS="-O2 -fPIC"
+make -j"$(nproc)"
+make install
+[ -f "$deps/nghttp2/lib/libnghttp2.a" ] || die "no static libnghttp2.a"
+dep_source "$DEP_EXPAT_ASSET" "$DEP_EXPAT_TARBALL" "$DEP_EXPAT_TARBALL_SHA256" expat signed
+cd "$src/expat-$DEP_EXPAT_VERSION"
+./configure --prefix="$deps/expat" --libdir="$deps/expat/lib" --disable-shared --enable-static \
+    --without-docbook --without-examples --without-tests CFLAGS="-O2 -fPIC"
+make -j"$(nproc)"
+make install
+[ -f "$deps/expat/lib/libexpat.a" ] || die "no static libexpat.a"
+
 # Mbed TLS: the static libraries, with the threads of POSIX. The build
 # takes the generated files of the tarball (GEN_FILES empty).
 dep_source "$DEP_MBEDTLS_ASSET" "$DEP_MBEDTLS_TARBALL" "$DEP_MBEDTLS_TARBALL_SHA256" mbedtls unsigned
@@ -168,7 +190,7 @@ mkdir -p "$deps/mbedtls/lib" "$deps/mbedtls/include"
 cp library/libmbedcrypto.a library/libmbedx509.a library/libmbedtls.a "$deps/mbedtls/lib/"
 cp -R include/mbedtls include/psa "$deps/mbedtls/include/"
 
-# curl: libcurl with Mbed TLS and zlib, and the protocols of git (HTTP,
+# curl: libcurl with Mbed TLS, zlib and nghttp2 (HTTP/2), and the protocols of git (HTTP,
 # FTP, IMAP of git imap-send). The CA certificates: each file of the
 # directory /etc/ssl/certs of the host (Mbed TLS reads each certificate
 # of each file), or the file of GIT_SSL_CAINFO.
@@ -176,7 +198,7 @@ dep_source "$DEP_CURL_ASSET" "$DEP_CURL_TARBALL" "$DEP_CURL_TARBALL_SHA256" curl
 cd "$src/curl-$DEP_CURL_VERSION"
 ./configure --prefix="$deps/curl" --disable-shared --enable-static --with-mbedtls="$deps/mbedtls" \
     --with-zlib="$deps/zlib" --without-ca-bundle --with-ca-path=/etc/ssl/certs \
-    --without-libpsl --without-brotli --without-zstd --without-nghttp2 --without-nghttp3 \
+    --with-nghttp2="$deps/nghttp2" --without-libpsl --without-brotli --without-zstd --without-nghttp3 \
     --without-ngtcp2 --without-libidn2 --without-librtmp --without-libssh2 --without-libssh \
     --without-libgsasl --disable-ldap --disable-ldaps --disable-rtsp --disable-dict \
     --disable-telnet --disable-tftp --disable-pop3 --disable-smtp --disable-gopher \
@@ -185,19 +207,20 @@ make -j"$(nproc)"
 make install
 [ -f "$deps/curl/lib/libcurl.a" ] || die "no static libcurl.a"
 "$deps/curl/bin/curl-config" --ssl-backends | grep -q mbedTLS || die "libcurl has no mbedTLS"
+"$deps/curl/bin/curl-config" --features | grep -qx HTTP2 || die "libcurl has no HTTP2"
 cd /
 
 # git: each program static, GNU ld writes the map of each link to
 # /work/maps/OUTPUT.map. RUNTIME_PREFIX: git finds libexec/git-core and
 # share/git-core relative to its binary. No Perl, Python, Tcl/Tk,
-# gettext, Rust, expat (git-http-push) or OpenSSL (libcurl has the TLS);
+# gettext, Rust or OpenSSL (libcurl has the TLS); expat for git-http-push;
 # NO_REGEX takes the regex of compat/ (musl has no REG_STARTEND).
 set -- prefix=/usr gitexecdir=libexec/git-core template_dir=share/git-core/templates \
     sysconfdir=/etc RUNTIME_PREFIX=YesPlease NO_RUST=YesPlease NO_GETTEXT=YesPlease \
-    NO_TCLTK=YesPlease NO_PERL=YesPlease NO_PYTHON=YesPlease NO_EXPAT=YesPlease \
+    NO_TCLTK=YesPlease NO_PERL=YesPlease NO_PYTHON=YesPlease EXPATDIR="$deps/expat" \
     NO_REGEX=YesPlease NO_OPENSSL=YesPlease SKIP_DASHED_BUILT_INS=YesPlease \
     ZLIB_PATH="$deps/zlib" CURLDIR="$deps/curl" CURL_CONFIG="$deps/curl/bin/curl-config" \
-    CURL_LDFLAGS="-L$deps/mbedtls/lib -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz" \
+    CURL_LDFLAGS="-L$deps/mbedtls/lib -L$deps/nghttp2/lib -lcurl -lnghttp2 -lmbedtls -lmbedx509 -lmbedcrypto -lz" \
     CFLAGS=-O2 LDFLAGS="-static -Wl,-Map=/work/maps/" SHELL_PATH=/bin/sh
 cd "$tree"
 make -j"$(nproc)" "$@" all
@@ -212,7 +235,9 @@ cp -a /work/dst/usr/bin /work/dst/usr/libexec "$stage/"
 mkdir -p "$stage/share/git-core"
 cp -a /work/dst/usr/share/git-core/templates "$stage/share/git-core/"
 find /work/dst -mindepth 3 -maxdepth 3 | sort
-[ -f "$stage/libexec/git-core/git-remote-https" ] || die "no libexec/git-core/git-remote-https"
+for p in git-remote-https git-http-push; do
+    [ -f "$stage/libexec/git-core/$p" ] || die "no libexec/git-core/$p"
+done
 
 # Each ELF file of the stage: static. Each one is a link of the build
 # (one name of its hard links has a map), and the union of the maps
@@ -243,6 +268,9 @@ line=$("$stage/bin/git" --version)
     die "git --exec-path is not $stage/libexec/git-core (RUNTIME_PREFIX)"
 "$stage/libexec/git-core/git-remote-https" 2>&1 | grep -q 'remote-curl: usage' ||
     die "git-remote-https does not run"
+"$stage/libexec/git-core/git-http-push" 2>&1 | grep -q 'usage: git http-push' ||
+    die "git-http-push does not run"
+grep -aq 'nghttp2/' "$stage/libexec/git-core/git-remote-https" || die "git-remote-https has no nghttp2"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$stage" -cf - . | gzip -n -9 > "/out/dist/git-$suffix.tar.gz"
 gzip -t "/out/dist/git-$suffix.tar.gz"
@@ -282,13 +310,13 @@ if grep '^NO-OWNER ' "/out/dist/git-$suffix.linked.txt"; then
 fi
 awk -F '\t' -v n="$name" '$2 == "git" && $5 != n { bad = 1 } END { exit bad }' "/out/dist/git-$suffix.linked.txt" ||
     die "a file of git in linked.txt has not the source asset $name"
-for d in git dep:zlib dep:mbedtls dep:curl; do
+for d in git dep:zlib dep:nghttp2 dep:expat dep:mbedtls dep:curl; do
     grep -q "	$d	" "/out/dist/git-$suffix.linked.txt" || die "linked.txt has no file of $d"
 done
 
 {
     echo "# The packages of Alpine in the build of git $PKG_RELEASE on linux-$PKG_ARCH."
-    echo "# git $PKG_SOURCE_REF $PKG_SOURCE_COMMIT; zlib $DEP_ZLIB_VERSION, Mbed TLS $DEP_MBEDTLS_VERSION, curl $DEP_CURL_VERSION. The libraries of the links: git-$suffix.linked.txt."
+    echo "# git $PKG_SOURCE_REF $PKG_SOURCE_COMMIT; zlib $DEP_ZLIB_VERSION, nghttp2 $DEP_NGHTTP2_VERSION, expat $DEP_EXPAT_VERSION, Mbed TLS $DEP_MBEDTLS_VERSION, curl $DEP_CURL_VERSION. The libraries of the links: git-$suffix.linked.txt."
     echo "# Each line: package-version arch {origin} (licence) [installed]."
     sort /work/apk.list
 } > "/out/dist/git-$suffix.components.txt"

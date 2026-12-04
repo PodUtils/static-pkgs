@@ -1,14 +1,15 @@
-# The static git of PodUtils: git with git-remote-https (libcurl and
-# Mbed TLS in the static link), for the devbox hosts. scripts/pkg.py reads
+# The static git of PodUtils: git with git-remote-https (libcurl with
+# HTTP/2, nghttp2 and Mbed TLS in the static link) and git-http-push
+# (expat), for the devbox hosts. scripts/pkg.py reads
 # this file. Each pin is exact: the image by its digest, the git source by
 # its commit, each tarball by its SHA-256 and, when upstream signs it, by
 # the signature of upstream.
 name = "git"
 version = "2.56.1"
-summary = "git with git-remote-https (libcurl, Mbed TLS, zlib), fully static with musl, relocatable (RUNTIME_PREFIX)"
+summary = "git with git-remote-https (libcurl with HTTP/2, Mbed TLS, nghttp2, zlib) and git-http-push (expat), fully static with musl, relocatable (RUNTIME_PREFIX)"
 licence = "GPL-2.0-only"
-licence-note = "git is GPL-2.0-only; parts of its source are LGPL-2.1-or-later (xdiff, compat/regex) or BSD (reftable, sha1dc), and the tarball of git is their source. zlib (Zlib), Mbed TLS (Apache-2.0 OR GPL-2.0-or-later; git takes it under GPL-2.0-or-later) and curl (curl) come from the pinned sources of [[dep]], and each source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
+licence-note = "git is GPL-2.0-only; parts of its source are LGPL-2.1-or-later (xdiff, compat/regex) or BSD (reftable, sha1dc), and the tarball of git is their source. zlib (Zlib), Mbed TLS (Apache-2.0 OR GPL-2.0-or-later; git takes it under GPL-2.0-or-later), nghttp2 (MIT), curl (curl) and expat (MIT) come from the pinned sources of [[dep]], and each source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/git/git.git"
@@ -37,6 +38,28 @@ signature = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.
 signer = "5ED46A6721D365587791E2AA783FCD8E58BCAFBA"
 licence = "Zlib"
 note = "The signer is Mark Adler, the author of zlib. The release of GitHub has the same bytes as zlib.net, and keeps old versions."
+
+# The HTTP/2 library of libcurl.
+[[dep]]
+name = "nghttp2"
+version = "1.71.0"
+tarball = "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz"
+tarball-sha256 = "c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116"
+signature = "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.xz.asc"
+signer = "F4F3B91474D1EB29889BD0EF7E8403D5D673C366"
+licence = "MIT"
+note = "The signer is Tatsuhiro Tsujikawa, the author of nghttp2; a subkey signs. The key comes from keyserver.ubuntu.com (the key of pkgs/curl). The build links the library only."
+
+# The XML parser of git-http-push (WebDAV).
+[[dep]]
+name = "expat"
+version = "2.11.0"
+tarball = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz"
+tarball-sha256 = "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+signature = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz.asc"
+signer = "3176EF7DB2367F1FCA4F306B1F9B0E909AF37285"
+licence = "MIT"
+note = "The signer is Sebastian Pipping, the maintainer of expat; a subkey signs. The key comes from keys.openpgp.org (the key of pkgs/dbus)."
 
 # The TLS library of libcurl. Mbed TLS is Apache-2.0 OR GPL-2.0-or-later:
 # under GPL-2.0-or-later it can be in one static link with git
