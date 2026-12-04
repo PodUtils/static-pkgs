@@ -2,7 +2,7 @@
 
 DwarFS 0.15.10, the deduplicating compressed read-only file system: the
 static multi-call binary `dwarfs-universal` of upstream, for a Linux
-host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x). A
+host (each of `hosts` in `pkg.toml`). A
 mirror: the recipe pins the binaries of the release of upstream by
 SHA-256 and checks them (`scripts/mirror.sh`).
 
@@ -38,9 +38,9 @@ of upstream (`dwarfs --help` lists them).
 
 Hosts: the asset `Linux-arm` of upstream is for armv6 with hard float
 (`.docker/toolchain-install.sh` of the source); the hosts `armv6` and
-`armv7` use it. The asset `Linux-i386` is for the host `i686`. Upstream
-also ships loongarch64 and ppc64 (big-endian): the hosts of this
-repository do not have them.
+`armv7` use it. The asset `Linux-i386` is for the host `i686`. The
+asset `Linux-loongarch64` is for the host `loongarch64`. Upstream also
+ships ppc64 (big-endian): the hosts of this repository do not have it.
 
 ## Build
 

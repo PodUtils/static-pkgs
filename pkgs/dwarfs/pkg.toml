@@ -7,7 +7,7 @@ version = "0.15.10"
 summary = "DwarFS 0.15.10: dwarfs (the FUSE driver), mkdwarfs, dwarfsck and dwarfsextract in the static multi-call binary dwarfs-universal of upstream"
 licence = "GPL-3.0-or-later AND MIT"
 licence-note = "DwarFS is GPL-3.0-or-later (the tools, dwarfs_writer and dwarfs_rewrite) and MIT (the libraries that read an image), LICENSE of the source. The binary of upstream also links its libraries (fuse3, boost, jemalloc, FLAC, brotli, LibreSSL libcrypto, fmt, lz4, xz, xxhash, zstd and others; dwarfs --help lists them) with their licences. The source tarball of upstream is an asset (the owner, 2026-12-03: a mirror of the static binaries of upstream is fine)."
-hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/mhx/dwarfs.git"
@@ -74,3 +74,8 @@ sha256 = "db8fd1dc775b8f9ff4a1437748e845716a33168957ea2d89746eac5dda1495a4"
 host = "s390x"
 url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-s390x"
 sha256 = "2e4471ac24edd04ac2af83c82953cf5c690204e78aa8e7d74988820584ce0f96"
+
+[[mirror.asset]]
+host = "loongarch64"
+url = "https://github.com/mhx/dwarfs/releases/download/v0.15.10/dwarfs-universal-0.15.10-Linux-loongarch64"
+sha256 = "a33e6da699d9b2f692e5b50581be6744c4eee8149bbf7b60f57468006ce01f33"
