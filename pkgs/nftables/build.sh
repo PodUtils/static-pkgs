@@ -33,14 +33,23 @@ cd /
 cp "$tree/src/nft" /work/stage/bin/nft
 stage_check
 b=/work/stage/bin
-line=$($b/nft --version)
-case $line in "nftables v$PKG_VERSION "*) ;; *) die "nft --version gives '$line'" ;; esac
-$b/nft -V | grep -Eq 'json:[[:space:]]*yes' || die "nft has no JSON"
-$b/nft -V | grep -Eq 'cli:[[:space:]]*editline' || die "nft has no libedit"
-printf 'table inet t {\n chain c {\n type filter hook input priority 0; policy accept;\n tcp dport 22 accept\n }\n}\n' > /work/r.nft
-if ! $b/nft -c -f /work/r.nft 2> /work/err; then
-    grep -q 'Operation not permitted' /work/err || { cat /work/err >&2; die "nft -c rejects a ruleset"; }
-    say "nft -c needs CAP_NET_ADMIN, which the container has not: skip"
+# nft opens a netlink socket of netfilter at its start, also for
+# --version. qemu-user has no netlink of netfilter: there nft stops with
+# exit 3, and the build checks the version text of the binary only.
+if ! line=$($b/nft --version 2> /work/err); then
+    grep -q 'Unable to initialize Netlink socket: Protocol not supported' /work/err ||
+        { cat /work/err >&2; die "nft --version fails"; }
+    strings -a $b/nft | grep -qx "$PKG_VERSION" || die "nft has no version text $PKG_VERSION"
+    say "no netlink of netfilter (qemu-user): nft has the text $PKG_VERSION; skip the runs"
+else
+    case $line in "nftables v$PKG_VERSION "*) ;; *) die "nft --version gives '$line'" ;; esac
+    $b/nft -V | grep -Eq 'json:[[:space:]]*yes' || die "nft has no JSON"
+    $b/nft -V | grep -Eq 'cli:[[:space:]]*editline' || die "nft has no libedit"
+    printf 'table inet t {\n chain c {\n type filter hook input priority 0; policy accept;\n tcp dport 22 accept\n }\n}\n' > /work/r.nft
+    if ! $b/nft -c -f /work/r.nft 2> /work/err; then
+        grep -q 'Operation not permitted' /work/err || { cat /work/err >&2; die "nft -c rejects a ruleset"; }
+        say "nft -c needs CAP_NET_ADMIN, which the container has not: skip"
+    fi
 fi
 pack nftables /work/stage
 linked dep:libmnl dep:libnftnl dep:jansson dep:ncurses dep:libedit
