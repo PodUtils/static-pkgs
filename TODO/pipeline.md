@@ -400,7 +400,17 @@ With about 40 releases at once, `github.token` reached its limit of the API of G
   nine hosts) reached the API limit; the job stopped at its limit of 30
   minutes while `retry` waited. The job `publish` has 360 minutes, the
   job `tag` 80 (the 70 minutes of `retry`). A rerun of the failed jobs
-  finishes the draft.
+  uses the scripts of the tag, which upload each file again: util-linux
+  needs a new release `2.42.4.2`.
+
+* 2026-12-04: `scripts/publish.sh release` reads each page of the list
+  of releases (more than 100), keeps each asset of a draft with the
+  SHA-256 of its file, sends each other file with one POST to
+  uploads.github.com (`gh release upload --clobber` after a failed
+  POST), and checks that the assets are the files with their SHA-256
+  before it publishes. A test with a stub `gh` passes four cases (a new
+  release with two failed POSTs, a published release, a draft with half
+  the assets and one stale asset, a draft with an extra asset).
 
 ## Prove
 

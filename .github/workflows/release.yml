@@ -364,8 +364,8 @@ jobs:
       - name: The release
         run: |
           set -eu
-          # The draft, each file, then the release; a draft of a failed run takes
-          # the files again (scripts/publish.sh).
+          # The draft, each file, then the release; a draft of a failed run keeps
+          # each asset with the SHA-256 of its file (scripts/publish.sh).
           sh scripts/publish.sh release "$TAG" "$RUNNER_TEMP/in/assets" "$RUNNER_TEMP/in/assets.notes.md"
 
   push:
