@@ -55,6 +55,7 @@ done
 "$bin/fsck.erofs" -V | grep -q 'lz4.*zstd' || die "fsck.erofs has not the decompressors lz4 and zstd"
 for z in lzma deflate; do
     "$bin/fsck.erofs" -V | grep -q "$z" || die "fsck.erofs has not the decompressor $z"
+    "$bin/mkfs.erofs" --help 2>&1 | grep -q "$z" || die "mkfs.erofs has not the compressor $z"
 done
 
 # The test runs in $t as a user with no privileges.

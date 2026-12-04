@@ -1,7 +1,8 @@
 # erofs-utils
 
 erofs-utils 1.9.4 (`mkfs.erofs`, `fsck.erofs`, `dump.erofs`), fully
-static with musl, for a Linux host (amd64, arm64). It links lz4 1.11.1,
+static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6,
+riscv64, ppc64le, s390x, loongarch64). It links lz4 1.11.1,
 zstd 1.6.0, liblzma of xz 5.8.4 and zlib 1.4, each built from its
 tarball of upstream: `mkfs.erofs -z` takes lz4, lz4hc, zstd, lzma and
 deflate. It has no selinux, no libuuid, no FUSE and no other library.
@@ -16,7 +17,7 @@ tar -C ROOT -c . | mkfs.erofs --tar=f IMAGE /dev/stdin
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.9.4`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.9.4`, or
 `1.9.4.N` for a rebuild):
 
 | Asset | Member or contents |

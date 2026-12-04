@@ -356,10 +356,18 @@ The owner (2026-12-03, "Features and targets") asks for builds with as many feat
 
 1. List the features that each recipe leaves out.
 2. Add them where a pinned source makes it possible, and release `NAME-VERSION.1`.
-3. State (2026-12-03): socat links OpenSSL 4.1.1. ripgrep has PCRE2
-   (`rg -P`). git has libcurl with Mbed TLS (HTTPS remotes); HTTP/2
-   (nghttp2) and expat (`git http-push`) are open. erofs-utils LZMA and
-   gawk readline are open. busybox `tc` is open.
+3. State (2026-12-04): socat links OpenSSL 4.1.1. ripgrep has PCRE2
+   (`rg -P`). git has libcurl with Mbed TLS (HTTPS remotes). The
+   recipes have the other features, and each local build of amd64
+   passes `check.sh`; the releases are open:
+   * `git-2.56.1.2`: HTTP/2 (nghttp2) in libcurl, `git http-push`
+     (expat), the host loongarch64.
+   * `busybox-1.38.0.2`: `tc` (`patches/tc-cbq-linux-6.8.patch`), the
+     host loongarch64.
+   * `erofs-utils-1.9.4.2`: the host loongarch64. `erofs-utils-1.9.4.1`
+     already has LZMA (liblzma of xz 5.8.4).
+   * gawk: `gawk-5.4.2.1` already links GNU readline 8.3 on the nine
+     hosts; `check.sh` tests it. No new release.
 
 ## Prove
 
