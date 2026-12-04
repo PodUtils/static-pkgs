@@ -117,6 +117,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | tree | published | [tree](pkgs/tree/README.md) | [`tree-2.2.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tree-2.2.1.1) | source | owner |
 | unbound | published | [unbound](pkgs/unbound/README.md) | [`unbound-1.26.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/unbound-1.26.2.1) | source | podcrates, podssh (survey T-015) |
 | util-linux | published | [util-linux](pkgs/util-linux/README.md) | [`util-linux-2.42.4.3`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-2.42.4.3) | source | owner |
+| util-linux-m-z | published | [util-linux-m-z](pkgs/util-linux-m-z/README.md) | [`util-linux-m-z-2.42.4`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-m-z-2.42.4) | source | owner |
 | vim | published | [vim](pkgs/vim/README.md) | [`vim-9.2.1456`](https://github.com/PodUtils/static-pkgs/releases/tag/vim-9.2.1456) | source | owner |
 | virtiofsd | published | [virtiofsd](pkgs/virtiofsd/README.md) | [`virtiofsd-1.15.0`](https://github.com/PodUtils/static-pkgs/releases/tag/virtiofsd-1.15.0) | source | survey T-015 |
 | vnstat | published | [vnstat](pkgs/vnstat/README.md) | [`vnstat-2.14.1`](https://github.com/PodUtils/static-pkgs/releases/tag/vnstat-2.14.1) | source | owner |
@@ -133,7 +134,6 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zstd | published | [zstd](pkgs/zstd/README.md) | [`zstd-1.6.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zstd-1.6.0.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
-| util-linux-m-z | recipe | [util-linux-m-z](pkgs/util-linux-m-z/README.md) | - | source | owner |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

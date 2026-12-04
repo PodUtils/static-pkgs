@@ -222,8 +222,9 @@ asked-by = "owner"
 
 [[tool]]
 name = "util-linux-m-z"
-state = "recipe"
+state = "published"
 package = "util-linux-m-z"
+release = "util-linux-m-z-2.42.4"
 strategy = "source"
 upstream = "https://github.com/util-linux/util-linux"
 asked-by = "owner"
