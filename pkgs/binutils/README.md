@@ -1,14 +1,14 @@
 # binutils
 
-GNU Binutils 2.47, fully static with musl, for a Linux host (amd64,
-arm64): `addr2line`, `ar`, `as`, `c++filt`, `elfedit`, `gprof`, `ld`
+GNU Binutils 2.47, fully static with musl, for a Linux host (each of `hosts`
+in `pkg.toml`): `addr2line`, `ar`, `as`, `c++filt`, `elfedit`, `gprof`, `ld`
 (and the link `ld.bfd`), `nm`, `objcopy`, `objdump`, `ranlib`,
 `readelf`, `size`, `strings` and `strip`. They link zlib 1.4, zstd 1.6.0
 and jansson 2.15.1, each built from its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`2.47`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`2.47`, or
 `2.47.N` for a rebuild):
 
 | Asset | Member or contents |
