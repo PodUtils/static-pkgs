@@ -19,12 +19,12 @@ drift from the catalog. Each package builds for `linux-amd64` and
 <!-- catalog:start -->
 | Tool | State | Package | Release | Strategy | Asked by |
 | --- | --- | --- | --- | --- | --- |
-| 7z | published | [7zip](pkgs/7zip/README.md) | [`7zip-26.06`](https://github.com/PodUtils/static-pkgs/releases/tag/7zip-26.06) | source | owner |
+| 7z | published | [7zip](pkgs/7zip/README.md) | [`7zip-26.06.1`](https://github.com/PodUtils/static-pkgs/releases/tag/7zip-26.06.1) | source | owner |
 | actionlint | published | [actionlint](pkgs/actionlint/README.md) | [`actionlint-1.7.12`](https://github.com/PodUtils/static-pkgs/releases/tag/actionlint-1.7.12) | mirror | all projects (survey T-015) |
 | age | published | [age](pkgs/age/README.md) | [`age-1.4.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/age-1.4.0.1) | source | issue #1 |
 | bash | published | [bash](pkgs/bash/README.md) | [`bash-5.3.20.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bash-5.3.20.1) | source | owner |
 | binutils | published | [binutils](pkgs/binutils/README.md) | [`binutils-2.47`](https://github.com/PodUtils/static-pkgs/releases/tag/binutils-2.47) | source | owner |
-| bsdtar | published | [libarchive](pkgs/libarchive/README.md) | [`libarchive-3.8.11`](https://github.com/PodUtils/static-pkgs/releases/tag/libarchive-3.8.11) | source | owner |
+| bsdtar | published | [libarchive](pkgs/libarchive/README.md) | [`libarchive-3.8.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/libarchive-3.8.11.1) | source | owner |
 | busybox | published | [busybox](pkgs/busybox/README.md) | [`busybox-1.38.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/busybox-1.38.0.1) | source | issue #1 |
 | bwrap | published | [bubblewrap](pkgs/bubblewrap/README.md) | [`bubblewrap-0.13.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bubblewrap-0.13.1.1) | source | issue #1, owner |
 | byacc | published | [byacc](pkgs/byacc/README.md) | [`byacc-20260126.1`](https://github.com/PodUtils/static-pkgs/releases/tag/byacc-20260126.1) | source | owner |
@@ -46,7 +46,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | doas | published | [doas](pkgs/doas/README.md) | [`doas-6.8.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/doas-6.8.2.1) | source | owner |
 | docker static bundle | published | [docker](pkgs/docker/README.md) | [`docker-29.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/docker-29.10.1) | mirror | podrunner (survey T-015) |
 | dos2unix | published | [dos2unix](pkgs/dos2unix/README.md) | [`dos2unix-7.5.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dos2unix-7.5.7.1) | source | owner |
-| dropbear | published | [dropbear](pkgs/dropbear/README.md) | [`dropbear-2026.94`](https://github.com/PodUtils/static-pkgs/releases/tag/dropbear-2026.94) | source | podssh (survey T-015), owner |
+| dropbear | published | [dropbear](pkgs/dropbear/README.md) | [`dropbear-2026.94.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dropbear-2026.94.1) | source | podssh (survey T-015), owner |
 | dwarfs | published | [dwarfs](pkgs/dwarfs/README.md) | [`dwarfs-0.15.10`](https://github.com/PodUtils/static-pkgs/releases/tag/dwarfs-0.15.10) | mirror | owner |
 | e2fsprogs | published | [e2fsprogs](pkgs/e2fsprogs/README.md) | [`e2fsprogs-1.47.4`](https://github.com/PodUtils/static-pkgs/releases/tag/e2fsprogs-1.47.4) | source | survey T-015, owner |
 | earlyoom | published | [earlyoom](pkgs/earlyoom/README.md) | [`earlyoom-1.9.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/earlyoom-1.9.0.1) | source | survey T-015 |
@@ -123,7 +123,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | websocat | published | [websocat](pkgs/websocat/README.md) | [`websocat-1.14.2`](https://github.com/PodUtils/static-pkgs/releases/tag/websocat-1.14.2) | mirror | survey T-015 |
 | wget | published | [wget](pkgs/wget/README.md) | [`wget-1.25.0`](https://github.com/PodUtils/static-pkgs/releases/tag/wget-1.25.0) | source | owner |
 | which | published | [which](pkgs/which/README.md) | [`which-2.26.1`](https://github.com/PodUtils/static-pkgs/releases/tag/which-2.26.1) | source | owner |
-| wireguard-tools | published | [wireguard-tools](pkgs/wireguard-tools/README.md) | [`wireguard-tools-1.0.20260223`](https://github.com/PodUtils/static-pkgs/releases/tag/wireguard-tools-1.0.20260223) | source | podnet, podinit (survey T-015), owner |
+| wireguard-tools | published | [wireguard-tools](pkgs/wireguard-tools/README.md) | [`wireguard-tools-1.0.20260223.1`](https://github.com/PodUtils/static-pkgs/releases/tag/wireguard-tools-1.0.20260223.1) | source | podnet, podinit (survey T-015), owner |
 | xclip | published | [xclip](pkgs/xclip/README.md) | [`xclip-0.13`](https://github.com/PodUtils/static-pkgs/releases/tag/xclip-0.13) | source | owner |
 | xdotool | published | [xdotool](pkgs/xdotool/README.md) | [`xdotool-4.20260303.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xdotool-4.20260303.1) | source | owner |
 | xorriso | published | [xorriso](pkgs/xorriso/README.md) | [`xorriso-1.5.8`](https://github.com/PodUtils/static-pkgs/releases/tag/xorriso-1.5.8) | source | survey T-015 |

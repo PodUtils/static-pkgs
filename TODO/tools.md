@@ -235,6 +235,10 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
   the recipes stay the same. A recipe with an old `config.guess` or
   `config.sub` takes the files of automake (jq: vendor/oniguruma). A local
   build of jq for loongarch64 takes 272 s and passes its check.
+* 2026-12-03 and 2026-12-04: wave 1 (43 small C tools) is published for
+  the nine hosts; wave 2a (10 packages) runs. The fixes of the foreign
+  hosts are in `docs/HANDOFF.md` ("Lessons"). 54 packages build for the
+  nine hosts; the order of the next waves is in `docs/HANDOFF.md`.
 
 ## Prove
 

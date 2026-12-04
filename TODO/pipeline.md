@@ -372,7 +372,7 @@ A podos release with QEMU and Cloud Hypervisor (podos `T-021` to `T-023`).
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -397,4 +397,10 @@ With about 40 releases at once, `github.token` reached its limit of the API of G
 ```sh
 actionlint .github/workflows/*.yml
 ```
+
+## Done when
+
+The first releases of wave 2a with `scripts/publish.sh` (7zip-26.06.1,
+dropbear-2026.94.1, libarchive-3.8.11.1, wireguard-tools-1.0.20260223.1)
+passed; a run that meets the API limit must still pass.
 
