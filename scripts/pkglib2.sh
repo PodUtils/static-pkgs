@@ -84,3 +84,25 @@ dep_openssl() {
     dep_use openssl
     cd / || die "no directory /"
 }
+
+# get MAXTIME OUT URL: download URL to OUT, three rounds of each mirror.
+# ftpmirror.gnu.org sends a client to a mirror, at times to ftp.gnu.org,
+# which refuses the runners: a URL of GNU also tries other mirrors. The
+# caller checks the SHA-256 or the signature, so each mirror is safe.
+get() {
+    g_urls=$3
+    case $3 in
+        https://ftpmirror.gnu.org/gnu/*)
+            g_p=${3#https://ftpmirror.gnu.org/gnu/}
+            g_urls="$3 https://mirrors.kernel.org/gnu/$g_p https://mirrors.ocf.berkeley.edu/gnu/$g_p https://ftp.gnu.org/gnu/$g_p"
+            ;;
+    esac
+    for g_round in 1 2 3; do
+        for g_url in $g_urls; do
+            curl -qfsSL --connect-timeout 30 --max-time "$1" -o "$2" "$g_url" && return 0
+            say "round $g_round: $g_url failed"
+        done
+        sleep $((g_round * 20))
+    done
+    die "failed 3 rounds: $3"
+}

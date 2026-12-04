@@ -61,7 +61,7 @@ verify() {
 }
 
 download() { # Download URL to OUT and check its SHA-256.
-    retry curl -qfsSL --max-time 900 -o "$3" "$1"
+    get 900 "$3" "$1"
     echo "$2  $3" | sha256sum -c - > /dev/null || die "$1 has another SHA-256 than $2"
     say "$(basename "$3"): SHA-256 $2 passes"
 }
@@ -125,13 +125,13 @@ pkg_source() {
     download "$PKG_SOURCE_TARBALL" "$PKG_SOURCE_TARBALL_SHA256" "/out/source/$s_name"
     if [ -n "${PKG_SOURCE_SUMS:-}" ]; then
         s_sums=/out/source/$(basename "$PKG_SOURCE_SUMS")
-        retry curl -qfsSL --max-time 60 -o "$s_sums" "$PKG_SOURCE_SUMS"
-        retry curl -qfsSL --max-time 60 -o "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "$PKG_SOURCE_SIGNATURE"
+        get 60 "$s_sums" "$PKG_SOURCE_SUMS"
+        get 60 "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "$PKG_SOURCE_SIGNATURE"
         verify "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "$s_sums" "$PKG_SOURCE_SIGNER"
         awk -v s="$PKG_SOURCE_TARBALL_SHA256" -v n="$s_name" '$1 == s && ($2 == n || $2 == "*" n) { ok = 1 } END { exit !ok }' \
             "$s_sums" || die "$(basename "$s_sums") does not give $PKG_SOURCE_TARBALL_SHA256 for $s_name"
     elif [ -n "${PKG_SOURCE_SIGNATURE:-}" ]; then
-        retry curl -qfsSL --max-time 60 -o "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "$PKG_SOURCE_SIGNATURE"
+        get 60 "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "$PKG_SOURCE_SIGNATURE"
         verify "/out/source/$(basename "$PKG_SOURCE_SIGNATURE")" "/out/source/$s_name" "$PKG_SOURCE_SIGNER"
     fi
     tree=$src/$(unpack "/out/source/$s_name" "$src")
@@ -162,7 +162,7 @@ dep_fetch() {
     download "$(dep_get "$1" tarball)" "$(dep_get "$1" tarball-sha256)" "/out/source/$f_asset"
     f_sigurl=$(dep_get "$1" signature)
     if [ -n "$f_sigurl" ]; then
-        retry curl -qfsSL --max-time 60 -o "/out/source/$(basename "$f_sigurl")" "$f_sigurl"
+        get 60 "/out/source/$(basename "$f_sigurl")" "$f_sigurl"
         verify "/out/source/$(basename "$f_sigurl")" "/out/source/$f_asset" "$(dep_get "$1" signer)"
     fi
 }

@@ -97,7 +97,11 @@ Lessons of 2026-12-04:
 * `aux_update` also changes the commit tree before the compare with the
   tarball (gettext on loongarch64).
 * git.savannah.gnu.org and git.netfilter.org refuse runners at times. A
-  signed tarball alone is a valid source (gettext).
+  signed tarball alone is a valid source (gettext, wget, nftables and
+  nine other GNU packages).
+* ftpmirror.gnu.org sends a runner to ftp.gnu.org at times, which refuses
+  it. `get` (`scripts/pkglib2.sh`) also tries mirrors.kernel.org and
+  mirrors.ocf.berkeley.edu, three rounds.
 
 ## Open GitHub issues
 
