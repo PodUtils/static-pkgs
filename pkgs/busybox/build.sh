@@ -8,6 +8,7 @@
 # Out: /out/source (the source, the same bytes on each host):
 #   busybox-VERSION.tar.bz2, busybox-VERSION.tar.bz2.sig  the release
 #                                       tarball of upstream and its signature
+#   PATCH.patch                         each patch of pkg.toml (PKG_PATCHES)
 # and /out/dist (the assets of this host):
 #   busybox-RELEASE-linux-ARCH.tar.gz   ./bin/busybox
 #   busybox-RELEASE-linux-ARCH.config   the configuration of the build
@@ -108,15 +109,22 @@ SOURCE_DATE_EPOCH=$(git -C /work/git log -1 --format=%ct "$PKG_SOURCE_COMMIT")
 export SOURCE_DATE_EPOCH
 rm -rf /work/git /work/tree
 
-# defconfig with a static link. tc does not compile with the headers of
-# Linux 6.8 and later (the CBQ scheduler is gone): the build leaves it
-# out. scripts/trylink of BusyBox writes the map of the link to
+# The patches of pkg.toml, in order. Each one is a source asset.
+for p in $(echo "${PKG_PATCHES:-}" | tr , ' '); do
+    (cd "$tree" && git apply --whitespace=nowarn "/recipe/$p") || die "the patch $p does not apply"
+    cp "/recipe/$p" "/out/source/$(basename "$p")"
+    say "the patch $(basename "$p") applies"
+done
+
+# defconfig with a static link and tc (with ingress): the patch
+# tc-cbq-linux-6.8.patch gives tc the CBQ definitions that Linux 6.8
+# removed from its headers. scripts/trylink of BusyBox writes the map of the link to
 # busybox_unstripped.map.
 cd "$tree"
 make defconfig > /dev/null
 setopt STATIC y
-setopt TC n
-setopt FEATURE_TC_INGRESS n
+setopt TC y
+setopt FEATURE_TC_INGRESS y
 # On i686, the SHA-NI code of hash_sha1_hwaccel_x86-32.S and
 # hash_sha256_hwaccel_x86-32.S has relocations in .text, and the PIE link
 # of Alpine stops ("read-only segment has dynamic relocations"). The
@@ -128,7 +136,7 @@ if [ "$PKG_ARCH" = i686 ]; then
 fi
 yes '' | make oldconfig > /dev/null
 grep -qx 'CONFIG_STATIC=y' .config || die "make oldconfig removed CONFIG_STATIC"
-grep -qx '# CONFIG_TC is not set' .config || die "make oldconfig set CONFIG_TC"
+grep -qx 'CONFIG_TC=y' .config || die "make oldconfig removed CONFIG_TC"
 make -j"$(nproc)"
 [ -x busybox_unstripped ] || die "no busybox_unstripped"
 [ -f busybox_unstripped.map ] || die "no map of the link (busybox_unstripped.map)"
@@ -148,6 +156,7 @@ line=$("$bin" --version)
 echo "$line" | grep -q "^BusyBox v$PKG_VERSION " || die "busybox reports '$line', not v$PKG_VERSION"
 # shellcheck disable=SC2016 # the shell of busybox expands it.
 [ "$("$bin" sh -c 'echo $((6 * 7))')" = 42 ] || die "busybox sh fails"
+"$bin" --list | grep -qx tc || die "busybox has no applet tc"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$stage" -cf - . | gzip -n -9 > "/out/dist/busybox-$suffix.tar.gz"
 gzip -t "/out/dist/busybox-$suffix.tar.gz"

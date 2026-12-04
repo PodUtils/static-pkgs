@@ -6,7 +6,7 @@
 # CHECK_STATIC is scripts/check-static.sh of PodUtils/podcrates (no
 # PT_INTERP, no DT_NEEDED). The binary archive holds the one member
 # ./bin/busybox, a static ELF that reports the version of pkg.toml.
-# busybox runs its shell and some applets. busybox reports its version and
+# busybox runs its shell and some applets, and has the applet tc. busybox reports its version and
 # runs its shell in an empty container (scratch) with no network; with no
 # docker command, the check tells so and skips this step. Each file of the
 # static link with a copyleft licence has its source asset in
@@ -28,7 +28,9 @@ a=$dist/busybox-$release-linux-$arch.tar.gz
 members=$(tar -tzf "$a" | grep -v '/$')
 [ "$members" = "./bin/busybox" ] || die "$a holds $members, not ./bin/busybox"
 [ -f "$dist/busybox-$release-linux-$arch.config" ] || die "no asset busybox-$release-linux-$arch.config"
-grep -qx 'CONFIG_STATIC=y' "$dist/busybox-$release-linux-$arch.config" || die "the config has no CONFIG_STATIC=y"
+for o in CONFIG_STATIC=y CONFIG_TC=y CONFIG_FEATURE_TC_INGRESS=y; do
+    grep -qx "$o" "$dist/busybox-$release-linux-$arch.config" || die "the config has no $o"
+done
 mkdir "$work/root"
 tar -xzf "$a" -C "$work/root"
 bb=$work/root/bin/busybox
@@ -45,7 +47,9 @@ out=$(printf 'b\na\nb\n' | "$bb" sort -u | "$bb" tr '\n' ' ')
 out=$(printf 'abc' | "$bb" sha256sum | "$bb" cut -d ' ' -f 1)
 [ "$out" = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad ] || die "busybox sha256sum gives '$out'"
 "$bb" wget --help > /dev/null 2>&1 || die "busybox has no wget"
-echo "check: busybox runs sh, sort, tr, sha256sum and has wget"
+"$bb" --list | grep -qx tc || die "busybox has no applet tc"
+"$bb" tc --help 2>&1 | grep -q 'qdisc|class|filter' || die "busybox tc gives no usage"
+echo "check: busybox runs sh, sort, tr, sha256sum and has wget and tc"
 
 if command -v docker > /dev/null 2>&1; then
     tar -C "$work/root" -cf - . | docker import - "$image" > /dev/null

@@ -1,0 +1,71 @@
+Build tc of BusyBox with the headers of Linux 6.8 and later.
+
+Linux 6.8 (commit 33241dca4862, "net/sched: Remove CBQ") removed the CBQ
+definitions from <linux/pkt_sched.h>. tc.c of BusyBox 1.38.0 prints the
+CBQ options with them, and does not compile. This patch adds the
+definitions of Linux 6.7 that tc.c uses, when the header has none.
+
+Reproduce: in alpine:3.24.4 (linux-headers 6.x), run "make defconfig",
+set CONFIG_TC=y, and run "make networking/tc.o": the compiler stops at
+"TCA_CBQ_MAX undeclared". With this patch, tc.o compiles.
+
+--- a/networking/tc.c
++++ b/networking/tc.c
+@@ -61,6 +61,57 @@
+ #define TCA_PRIO_MAX    (__TCA_PRIO_MAX - 1)
+ #endif
+ 
++/* Linux 6.8 removed the CBQ scheduler and its definitions from
++ * <linux/pkt_sched.h>. These are the definitions of Linux 6.7
++ * (GPL-2.0 WITH Linux-syscall-note): tc prints the CBQ data of an
++ * older kernel. */
++#ifndef TCA_CBQ_MAX
++#define TC_CBQ_MAXPRIO		8
++struct tc_cbq_lssopt {
++	unsigned char	change;
++	unsigned char	flags;
++#define TCF_CBQ_LSS_BOUNDED	1
++#define TCF_CBQ_LSS_ISOLATED	2
++	unsigned char	ewma_log;
++	unsigned char	level;
++	__u32		maxidle;
++	__u32		minidle;
++	__u32		offtime;
++	__u32		avpkt;
++};
++struct tc_cbq_wrropt {
++	unsigned char	flags;
++	unsigned char	priority;
++	unsigned char	cpriority;
++	unsigned char	__reserved;
++	__u32		allot;
++	__u32		weight;
++};
++struct tc_cbq_ovl {
++	unsigned char	strategy;
++	unsigned char	priority2;
++	__u16		pad;
++	__u32		penalty;
++};
++struct tc_cbq_fopt {
++	__u32		split;
++	__u32		defmap;
++	__u32		defchange;
++};
++enum {
++	TCA_CBQ_UNSPEC,
++	TCA_CBQ_LSSOPT,
++	TCA_CBQ_WRROPT,
++	TCA_CBQ_FOPT,
++	TCA_CBQ_OVL_STRATEGY,
++	TCA_CBQ_RATE,
++	TCA_CBQ_RTAB,
++	TCA_CBQ_POLICE,
++	__TCA_CBQ_MAX,
++};
++#define TCA_CBQ_MAX	(__TCA_CBQ_MAX - 1)
++#endif
++
+ #define parse_rtattr_nested(tb, max, rta) \
+ 	(parse_rtattr((tb), (max), RTA_DATA(rta), RTA_PAYLOAD(rta)))
+ 

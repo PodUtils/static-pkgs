@@ -4,10 +4,13 @@
 # tarball by its SHA-256 and its signature by the release key of BusyBox.
 name = "busybox"
 version = "1.38.0"
-summary = "BusyBox, the shell and the core tools in one binary (defconfig), fully static with musl"
+summary = "BusyBox, the shell and the core tools in one binary (defconfig with tc), fully static with musl"
 licence = "GPL-2.0-only"
-licence-note = "BusyBox is GPL-2.0-only (LICENSE of the source); some files are also under other licences that are compatible with it. The source tarball and its signature are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x"]
+licence-note = "BusyBox is GPL-2.0-only (LICENSE of the source); some files are also under other licences that are compatible with it. The source tarball, its signature and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
+# tc compiles with the headers of Linux 6.8 and later (the patch tells how
+# to reproduce the fault).
+patches = ["patches/tc-cbq-linux-6.8.patch"]
 
 [source]
 repo = "https://git.busybox.net/busybox"
