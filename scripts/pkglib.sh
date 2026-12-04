@@ -76,8 +76,7 @@ unpack() {
     echo "$u_top"
 }
 
-# Check the tag of the git repository /work/git: the tag REF is the
-# commit COMMIT and, with a SIGNER, a tag object signed by the SIGNER.
+# Check the tag REF of /work/git: the commit COMMIT, signed by SIGNER (when given).
 tag_check() {
     t_ref=$1 t_commit=$2 t_signer=$3
     t_got=$(git -C /work/git rev-parse "refs/tags/$t_ref^{commit}")
@@ -92,8 +91,7 @@ tag_check() {
     verify /work/tag.asc /work/tag.txt "$t_signer"
 }
 
-# Fetch the tag REF of the git repository REPO into /work/git. A fetch
-# that hangs stops after 15 minutes, and retry runs it again.
+# Fetch the tag REF of REPO into /work/git (a hang stops after 15 minutes).
 git_fetch() {
     rm -rf /work/git
     git init -q /work/git
@@ -250,13 +248,15 @@ openssl_target() {
         *) die "no target of OpenSSL for $(uname -m)" ;;
     esac
 }
-# OpenSSL: static libraries, the providers (default, legacy) in libcrypto
-# (no-module), the configuration and CA files of /etc/ssl (OPENSSLDIR).
+# OpenSSL: static libraries, the providers in libcrypto (no-module), /etc/ssl
+# (OPENSSLDIR); i686: no-asm (cast-586.o has relocations in .text: static-pie).
 dep_openssl() {
     dep_source openssl
     cd "$dir" || die "no directory $dir"
+    o_asm=enable-asm
+    [ "$PKG_ARCH" != i686 ] || o_asm=no-asm
     ./Configure --prefix="$deps/openssl" --libdir=lib --openssldir=/etc/ssl no-shared no-tests \
-        no-docs no-module enable-ktls "$(openssl_target)" "$@"
+        no-docs no-module enable-ktls "$o_asm" "$(openssl_target)" "$@"
     make -j"$(nproc)"
     make install_sw
     dep_use openssl

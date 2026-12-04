@@ -66,9 +66,13 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 1. Read the release runs of 2026-12-04: wave 2a. Published: 7zip,
    dropbear, libarchive, wireguard-tools (`.1`). Running: curl, gettext,
    rsync (`.1`), and e2fsprogs-1.47.4.1, iproute2-7.3.0.1 and
-   openssl-4.1.1.1 with the fixes of e6a5cc3 and a5acbfe (a local build
-   of e2fsprogs for armv7 passes its check; the OpenSSL fixes for i686
-   and loongarch64 ran in CI only). For a
+   openssl-4.1.1.1 with the fixes of e6a5cc3 and a5acbfe. Local builds
+   pass their checks: e2fsprogs for armv7, OpenSSL for loongarch64, and
+   OpenSSL for i686 with `no-asm` (the last commit; `dep_openssl` too).
+   The first run of openssl-4.1.1.1 predates `no-asm` and fails on i686;
+   a second dispatch of openssl-4.1.1.1 waits behind it. curl-8.23.0.1
+   started before the `no-asm` of `dep_openssl`: when it fails on i686,
+   dispatch curl-8.23.0.1 again. For a
    failed run: read the log of the failed job; fix; dispatch the same
    `NAME-RELEASE` again when its tag does not exist.
 2. Mark the published packages in `catalog/tools.toml` (`release`), then

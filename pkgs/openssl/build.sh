@@ -23,9 +23,14 @@ dep_cmake brotli -DBROTLI_DISABLE_TESTS=ON -DBROTLI_BUILD_TOOLS=OFF
 # KTLS, the old algorithms (MD2, RC5, weak ciphers) for tests of old
 # peers, and the certificate compression of zlib, brotli and zstd. GNU ld
 # writes the map of the link to /work/maps/openssl.map.
-# enable-ec_nistp_64_gcc_128 needs __int128: 64-bit hosts only.
+# enable-ec_nistp_64_gcc_128 needs __int128: 64-bit hosts only. On i686
+# the assembly of OpenSSL (cast-586.o) has relocations in .text, which the
+# static-pie link of Alpine refuses: no-asm (the C code). Reproduce: build
+# OpenSSL 4.1.1 in the Alpine image of linux/386; ld stops with "read-only
+# segment has dynamic relocations".
 nistp=
 case $PKG_ARCH in i686 | armv7 | armv6) ;; *) nistp=enable-ec_nistp_64_gcc_128 ;; esac
+[ "$PKG_ARCH" != i686 ] || nistp=no-asm
 cd "$tree"
 # shellcheck disable=SC2086 # nistp is empty or one word.
 ./Configure --prefix=/usr --libdir=lib --openssldir=/etc/ssl no-shared no-tests no-docs \
