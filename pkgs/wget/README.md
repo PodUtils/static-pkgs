@@ -1,13 +1,13 @@
 # wget
 
-GNU Wget 1.25.0, fully static with musl, for a Linux host (amd64,
-arm64). It links OpenSSL 4.1.1, zlib 1.4, PCRE2 10.49, c-ares 1.34.9,
+GNU Wget 1.25.0, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64). It links OpenSSL 4.1.1, zlib 1.4, PCRE2 10.49, c-ares 1.34.9,
 libidn2 2.3.8 with libunistring 1.5, and libpsl 0.23.3, each built from
 its pinned source of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.25.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.25.0`, or
 `1.25.0.N` for a rebuild):
 
 | Asset | Member or contents |

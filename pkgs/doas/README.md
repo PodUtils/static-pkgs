@@ -8,7 +8,7 @@ set-user-ID bit (`chmod 4755`): the archive holds no set-user-ID bit.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`6.8.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`6.8.2`, or
 `6.8.2.N` for a rebuild):
 
 | Asset | Member or contents |

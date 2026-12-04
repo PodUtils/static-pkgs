@@ -1,14 +1,15 @@
 # unbound
 
 Unbound 1.26.2, the validating recursive DNS resolver, fully static with
-musl, for a Linux host (amd64, arm64): `unbound`, `unbound-anchor`,
+musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `unbound`, `unbound-anchor`,
 `unbound-checkconf`, `unbound-control` and `unbound-host`. It links
 OpenSSL 4.1.1, libevent 2.1.13, expat 2.11.0 and nghttp2 1.71.0, each
 built from its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.26.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.26.2`, or
 `1.26.2.N` for a rebuild):
 
 | Asset | Member or contents |

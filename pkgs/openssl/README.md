@@ -9,7 +9,7 @@ upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`4.1.1`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`4.1.1`, or
 `4.1.1.N` for a rebuild):
 
 | Asset | Member or contents |

@@ -1,6 +1,7 @@
 # sudo
 
-sudo 1.9.17p2 (the version 1.9.17.2 of `pkg.toml`), fully static with musl, for a Linux host (amd64, arm64):
+sudo 1.9.17p2 (the version 1.9.17.2 of `pkg.toml`), fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64):
 `sudo` (and the link `sudoedit`), `visudo`, `sudoreplay`, `cvtsudoers`,
 `sudo_logsrvd` and `sudo_sendlog`. The sudoers policy and the group
 plugin are in `sudo`. They link OpenSSL 4.1.1 and zlib 1.4, each built
@@ -10,7 +11,7 @@ bit.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.9.17.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.9.17.2`, or
 `1.9.17.2.N` for a rebuild):
 
 | Asset | Member or contents |

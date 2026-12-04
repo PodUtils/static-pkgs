@@ -1,14 +1,14 @@
 # dateutils
 
-dateutils 0.4.12, fully static with musl, for a Linux host (amd64,
-arm64): `dateadd`, `dateconv`, `datediff`, `dategrep`, `dateround`,
+dateutils 0.4.12, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `dateadd`, `dateconv`, `datediff`, `dategrep`, `dateround`,
 `dateseq`, `datesort`, `datetest`, `datezone`, `strptime`, and the short
 links `dadd`, `dconv`, `ddiff`, `dgrep`, `dround`, `dseq`, `dsort`,
 `dtest` and `dzone`.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`0.4.12`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`0.4.12`, or
 `0.4.12.N` for a rebuild):
 
 | Asset | Member or contents |

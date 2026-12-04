@@ -1,12 +1,12 @@
 # nftables
 
-nftables 1.1.7 (`nft`), fully static with musl, for a Linux host (amd64,
-arm64). It links libnftnl 1.3.2, libmnl 1.0.5, jansson 2.15.1, libedit
+nftables 1.1.7 (`nft`), fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64). It links libnftnl 1.3.2, libmnl 1.0.5, jansson 2.15.1, libedit
 and ncurses 6.6, each built from its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.1.7`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.1.7`, or
 `1.1.7.N` for a rebuild):
 
 | Asset | Member or contents |

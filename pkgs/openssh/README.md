@@ -1,7 +1,8 @@
 # openssh
 
 OpenSSH 10.6p2 (the client, the server and their helpers), fully static
-with musl, for a Linux host (amd64, arm64). It links OpenSSL 4.1.1,
+with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64). It links OpenSSL 4.1.1,
 zlib 1.4, libedit (the line editor of `sftp`) with ncurses 6.6, and
 libfido2 1.17.0 with libcbor 0.15.1 and libudev-zero 1.0.5 (the
 built-in FIDO security keys). Each library is built from its pinned
@@ -10,7 +11,7 @@ version form of `pkg.toml` has no letter.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`10.6.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`10.6.2`, or
 `10.6.2.N` for a rebuild):
 
 | Asset | Member or contents |

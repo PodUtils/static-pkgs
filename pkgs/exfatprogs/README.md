@@ -9,7 +9,7 @@ built from its pinned tarball.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.4.5`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.4.5`, or
 `1.4.5.N` for a rebuild):
 
 | Asset | Member or contents |

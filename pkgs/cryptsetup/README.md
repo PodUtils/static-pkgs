@@ -2,11 +2,12 @@
 
 cryptsetup 2.8.9, the tools of the disk encryption of Linux (dm-crypt,
 dm-verity, dm-integrity), fully static with musl, for a Linux host
-(amd64, arm64): `cryptsetup`, `veritysetup`, `integritysetup`.
+(amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `cryptsetup`, `veritysetup`, `integritysetup`.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`2.8.9`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`2.8.9`, or
 `2.8.9.N` for a rebuild):
 
 | Asset | Member or contents |

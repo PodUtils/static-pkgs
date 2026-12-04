@@ -7,7 +7,7 @@ version = "1.9.17.2"
 summary = "sudo 1.9.17p2 (sudo, sudoedit, visudo, sudoreplay, cvtsudoers, sudo_logsrvd, sudo_sendlog) with the sudoers policy built in, OpenSSL and zlib, fully static with musl"
 licence = "ISC"
 licence-note = "sudo is ISC; some files are BSD-2-Clause, BSD-3-Clause or Zlib (LICENSE.md of the source). OpenSSL is Apache-2.0, zlib is Zlib. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/sudo-1.9.17p2-openssl4-asn1.patch"]

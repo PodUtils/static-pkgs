@@ -7,7 +7,7 @@ holds the library libcap-ng.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.0`, or
 `1.0.N` for a rebuild):
 
 | Asset | Member or contents |

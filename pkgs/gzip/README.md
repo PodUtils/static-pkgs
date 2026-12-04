@@ -8,7 +8,7 @@ build defines `GNU_STANDARD=0`: then `gzip` decompresses when its name is
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.15`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.15`, or
 `1.15.N` for a rebuild):
 
 | Asset | Member or contents |

@@ -1,11 +1,12 @@
 # strace
 
 strace 7.3, the tracer of system calls and signals, fully static with
-musl, for a Linux host (amd64, arm64).
+musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64).
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`7.3`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`7.3`, or
 `7.3.N` for a rebuild):
 
 | Asset | Member or contents |

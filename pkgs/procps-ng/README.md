@@ -1,7 +1,7 @@
 # procps-ng
 
-procps-ng 4.0.7, fully static with musl, for a Linux host (amd64,
-arm64): `ps`, `top`, `free`, `kill`, `pgrep`, `pkill`, `pidof`,
+procps-ng 4.0.7, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `ps`, `top`, `free`, `kill`, `pgrep`, `pkill`, `pidof`,
 `pidwait`, `pmap`, `pwdx`, `slabtop`, `sysctl`, `tload`, `uptime`,
 `vmstat`, `w`, `watch` and `hugetop`. Each program holds the library
 libproc2; `pkill` and `pidwait` are links to `pgrep`. It links ncurses 6.6 (with the entries of the common terminals
@@ -9,7 +9,7 @@ built in), built from its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`4.0.7`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`4.0.7`, or
 `4.0.7.N` for a rebuild):
 
 | Asset | Member or contents |

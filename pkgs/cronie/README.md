@@ -7,7 +7,7 @@ loongarch64): `crond`, `crontab`, `cronnext` and
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.7.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.7.2`, or
 `1.7.2.N` for a rebuild):
 
 | Asset | Member or contents |

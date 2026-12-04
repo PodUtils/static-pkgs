@@ -7,7 +7,7 @@ version = "4.20.4"
 summary = "shadow 4.20.4 (useradd, usermod, passwd, su, login, newuidmap, chpasswd, ...) with ACLs, subordinate IDs and bcrypt, fully static with musl"
 licence = "BSD-3-Clause"
 licence-note = "shadow is BSD-3-Clause; some files are GPL-2.0-or-later (COPYING and the header of each file). libacl and libattr are LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
 patches = ["patches/shadow-4.20.4-version-1.patch", "patches/shadow-4.20.4-version-2.patch"]

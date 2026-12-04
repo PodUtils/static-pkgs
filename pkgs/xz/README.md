@@ -7,7 +7,7 @@ loongarch64):
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`5.8.4`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`5.8.4`, or
 `5.8.4.N` for a rebuild):
 
 | Asset | Member or contents |

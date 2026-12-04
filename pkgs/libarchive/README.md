@@ -9,7 +9,7 @@ its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`3.8.11`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`3.8.11`, or
 `3.8.11.N` for a rebuild):
 
 | Asset | Member or contents |

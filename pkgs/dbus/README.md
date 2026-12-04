@@ -1,7 +1,8 @@
 # dbus
 
 D-Bus 1.16.4, the message bus daemon and its tools, fully static with
-musl, for a Linux host (amd64, arm64): `dbus-daemon`, `dbus-send`,
+musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `dbus-daemon`, `dbus-send`,
 `dbus-monitor`, `dbus-launch`, `dbus-run-session`, `dbus-uuidgen`,
 `dbus-cleanup-sockets`, `dbus-test-tool` and
 `dbus-update-activation-environment`. It links expat 2.11.0, built from
@@ -9,7 +10,7 @@ its pinned tarball.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.16.4`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.16.4`, or
 `1.16.4.N` for a rebuild):
 
 | Asset | Member or contents |

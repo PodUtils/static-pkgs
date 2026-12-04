@@ -8,7 +8,7 @@ official source tarball with musl.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`26.06`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`26.06`, or
 `26.06.N` for a rebuild):
 
 | Asset | Member or contents |

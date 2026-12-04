@@ -239,6 +239,11 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
   the nine hosts; wave 2a (10 packages) runs. The fixes of the foreign
   hosts are in `docs/HANDOFF.md` ("Lessons"). 54 packages build for the
   nine hosts; the order of the next waves is in `docs/HANDOFF.md`.
+* 2026-12-04: wave 2b (openssh, util-linux, strace, sudo, shadow,
+  nftables, unbound, wget, dbus, cryptsetup) takes the nine hosts. The
+  build of openssl gives `-static-pie` to Configure: `-static` disables
+  PIC and threads, and i686 then links the assembly of CAST (not PIC)
+  into a static-pie. s390x is big-endian: no `ec_nistp_64_gcc_128`.
 
 ## Prove
 

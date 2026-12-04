@@ -1,11 +1,11 @@
 # diffutils
 
-GNU diffutils 3.12, fully static with musl, for a Linux host (amd64,
-arm64): `diff`, `cmp`, `diff3` and `sdiff`.
+GNU diffutils 3.12, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `diff`, `cmp`, `diff3` and `sdiff`.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`3.12`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`3.12`, or
 `3.12.N` for a rebuild):
 
 | Asset | Member or contents |

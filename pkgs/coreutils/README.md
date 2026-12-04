@@ -1,14 +1,14 @@
 # coreutils
 
-GNU coreutils 9.12, fully static with musl, for a Linux host (amd64,
-arm64): one binary `coreutils` and a link to it for each program (`ls`,
+GNU coreutils 9.12, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): one binary `coreutils` and a link to it for each program (`ls`,
 `cp`, `chroot`, `sha256sum`, ... 100 or more). It links acl 2.4.0, attr
 2.6.0, GMP 6.3.0 and OpenSSL 4.1.1, each built from its pinned tarball of
 upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`9.12`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`9.12`, or
 `9.12.N` for a rebuild):
 
 | Asset | Member or contents |

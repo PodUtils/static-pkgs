@@ -1,11 +1,11 @@
 # findutils
 
-GNU findutils 4.11.0, fully static with musl, for a Linux host (amd64,
-arm64): `find`, `xargs`, `locate`, `frcode` and the script `updatedb`.
+GNU findutils 4.11.0, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `find`, `xargs`, `locate`, `frcode` and the script `updatedb`.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`4.11.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`4.11.0`, or
 `4.11.0.N` for a rebuild):
 
 | Asset | Member or contents |

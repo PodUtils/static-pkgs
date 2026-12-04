@@ -1,14 +1,14 @@
 # inotify-tools
 
-inotify-tools 4.25.9.0, fully static with musl, for a Linux host (amd64,
-arm64): `inotifywait`, `inotifywatch` and the links `fsnotifywait` and
+inotify-tools 4.25.9.0, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `inotifywait`, `inotifywatch` and the links `fsnotifywait` and
 `fsnotifywatch` (the same programs with fanotify). Each program holds
 the library libinotifytools. 4.25.9.0 is the last release in C; the
 releases 4.26.x are a new port to Rust with a release each day.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`4.25.9.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`4.25.9.0`, or
 `4.25.9.0.N` for a rebuild):
 
 | Asset | Member or contents |

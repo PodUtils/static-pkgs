@@ -1,14 +1,14 @@
 # zstd
 
-Zstandard 1.6.0, fully static with musl, for a Linux host (amd64,
-arm64): `zstd` and the names `zstdmt`, `unzstd` and `zstdcat` (symbolic
+Zstandard 1.6.0, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `zstd` and the names `zstdmt`, `unzstd` and `zstdcat` (symbolic
 links to `zstd`). It links zlib 1.4, liblzma of xz 5.8.4 and the library
 of lz4 1.11.1, each built from its pinned tarball of upstream: `zstd`
 reads and writes the formats gzip, xz, lzma and lz4 too.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.6.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.6.0`, or
 `1.6.0.N` for a rebuild):
 
 | Asset | Member or contents |

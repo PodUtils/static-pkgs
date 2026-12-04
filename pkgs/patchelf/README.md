@@ -1,12 +1,12 @@
 # patchelf
 
-patchelf 0.19.3, fully static with musl, for a Linux host (amd64,
-arm64): it changes the interpreter, the rpath and the needed libraries of
+patchelf 0.19.3, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): it changes the interpreter, the rpath and the needed libraries of
 an ELF file.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`0.19.3`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`0.19.3`, or
 `0.19.3.N` for a rebuild):
 
 | Asset | Member or contents |

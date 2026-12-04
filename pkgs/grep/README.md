@@ -6,7 +6,7 @@ with PCRE2 10.49 (`grep -P`), built from its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`3.12`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`3.12`, or
 `3.12.N` for a rebuild):
 
 | Asset | Member or contents |

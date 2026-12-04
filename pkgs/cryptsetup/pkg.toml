@@ -7,7 +7,7 @@ version = "2.8.9"
 summary = "cryptsetup 2.8.9: cryptsetup (LUKS1, LUKS2, plain, TrueCrypt, BitLocker, FileVault2), veritysetup and integritysetup with OpenSSL, libdevmapper, libblkid and the kernel keyring, fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "cryptsetup is GPL-2.0-or-later with an exception for the link with OpenSSL; libcryptsetup is LGPL-2.1-or-later; the internal Argon2 is CC0-1.0 OR Apache-2.0 (COPYING, COPYING.LGPL and lib/crypto_backend/argon2 of the source). libdevmapper of LVM2 and libblkid of util-linux are LGPL-2.1-or-later (libuuid is BSD-3-Clause), json-c and popt are MIT, OpenSSL is Apache-2.0. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://gitlab.com/cryptsetup/cryptsetup.git"

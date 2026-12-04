@@ -1,13 +1,13 @@
 # dropbear
 
-Dropbear SSH 2026.94, fully static with musl, for a Linux host (amd64,
-arm64): the server `dropbear`, the client `dbclient`, `dropbearkey` and
+Dropbear SSH 2026.94, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): the server `dropbear`, the client `dbclient`, `dropbearkey` and
 `dropbearconvert`, each a program apart. It links zlib 1.4, built from
 its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`2026.94`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`2026.94`, or
 `2026.94.N` for a rebuild):
 
 | Asset | Member or contents |

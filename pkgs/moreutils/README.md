@@ -7,7 +7,7 @@ loongarch64): `errno`, `ifdata`, `ifne`, `isutf8`, `lckdo`,
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`0.70`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`0.70`, or
 `0.70.N` for a rebuild):
 
 | Asset | Member or contents |

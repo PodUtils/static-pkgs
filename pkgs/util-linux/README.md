@@ -1,7 +1,7 @@
 # util-linux
 
-util-linux 2.42.4, fully static with musl, for a Linux host (amd64,
-arm64): each program of util-linux that needs no PAM, systemd or
+util-linux 2.42.4, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): each program of util-linux that needs no PAM, systemd or
 SELinux, one static binary for each (80 or more: `mount`, `umount`,
 `lsblk`, `findmnt`, `blkid`, `fdisk`, `sfdisk`, `cfdisk`, `losetup`,
 `nsenter`, `unshare`, `setpriv`, `wipefs`, `script`, `hexdump`, `lscpu`,
@@ -11,7 +11,7 @@ each built from its pinned source of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`2.42.4`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`2.42.4`, or
 `2.42.4.N` for a rebuild):
 
 | Asset | Member or contents |

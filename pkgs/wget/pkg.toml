@@ -7,7 +7,7 @@ version = "1.25.0"
 summary = "GNU Wget 1.25.0 with OpenSSL 4, zlib, PCRE2, c-ares, libidn2 and libpsl, fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "GNU Wget is GPL-3.0-or-later with an exception to link OpenSSL (COPYING of the source). OpenSSL is Apache-2.0, zlib is Zlib, PCRE2 is BSD-3-Clause WITH PCRE2-exception, c-ares and libpsl are MIT, libidn2 and libunistring are LGPL-3.0-or-later OR GPL-2.0-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.savannah.gnu.org/git/wget.git"

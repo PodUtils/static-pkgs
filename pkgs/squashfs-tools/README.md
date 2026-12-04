@@ -1,13 +1,13 @@
 # squashfs-tools
 
-squashfs-tools 4.7.5, fully static with musl, for a Linux host (amd64,
-arm64): `mksquashfs`, `unsquashfs` and the links `sqfstar` and
+squashfs-tools 4.7.5, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `mksquashfs`, `unsquashfs` and the links `sqfstar` and
 `sqfscat`. They link zlib 1.4, liblzma of XZ Utils 5.8.4, LZO 2.10, LZ4
 1.11.1 and zstd 1.6.0, each built from its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`4.7.5`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`4.7.5`, or
 `4.7.5.N` for a rebuild):
 
 | Asset | Member or contents |
