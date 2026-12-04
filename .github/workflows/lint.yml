@@ -54,7 +54,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          # Each page of the API has at most 100 releases: read each page.
+          d=$RUNNER_TEMP/releases
+          mkdir -p "$d"
+          p=1
+          while :; do
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100&page=$p" > "$d/$p.json"
+            [ "$(jq length "$d/$p.json")" -eq 100 ] || break
+            p=$((p + 1))
+          done
+          jq -s add "$d"/*.json > "$RUNNER_TEMP/releases.json"
           python3 -I scripts/catalog.py check --releases "$RUNNER_TEMP/releases.json"
       - name: The workflows
         run: |

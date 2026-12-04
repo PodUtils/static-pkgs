@@ -48,7 +48,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | dos2unix | published | [dos2unix](pkgs/dos2unix/README.md) | [`dos2unix-7.5.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dos2unix-7.5.7.1) | source | owner |
 | dropbear | published | [dropbear](pkgs/dropbear/README.md) | [`dropbear-2026.94.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dropbear-2026.94.1) | source | podssh (survey T-015), owner |
 | dwarfs | published | [dwarfs](pkgs/dwarfs/README.md) | [`dwarfs-0.15.10`](https://github.com/PodUtils/static-pkgs/releases/tag/dwarfs-0.15.10) | mirror | owner |
-| e2fsprogs | published | [e2fsprogs](pkgs/e2fsprogs/README.md) | [`e2fsprogs-1.47.4`](https://github.com/PodUtils/static-pkgs/releases/tag/e2fsprogs-1.47.4) | source | survey T-015, owner |
+| e2fsprogs | published | [e2fsprogs](pkgs/e2fsprogs/README.md) | [`e2fsprogs-1.47.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/e2fsprogs-1.47.4.1) | source | survey T-015, owner |
 | earlyoom | published | [earlyoom](pkgs/earlyoom/README.md) | [`earlyoom-1.9.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/earlyoom-1.9.0.1) | source | survey T-015 |
 | erofs-utils | published | [erofs-utils](pkgs/erofs-utils/README.md) | [`erofs-utils-1.9.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/erofs-utils-1.9.4.1) | source | podcrates (COORD-163) |
 | execline | published | [execline](pkgs/execline/README.md) | [`execline-2.10.0.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/execline-2.10.0.0.1) | source | owner |
@@ -68,7 +68,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | incus | published | [incus](pkgs/incus/README.md) | [`incus-7.7.0`](https://github.com/PodUtils/static-pkgs/releases/tag/incus-7.7.0) | mirror | owner |
 | inotify-tools | published | [inotify-tools](pkgs/inotify-tools/README.md) | [`inotify-tools-4.25.9.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/inotify-tools-4.25.9.0.1) | source | owner |
 | iperf3 | published | [iperf3](pkgs/iperf3/README.md) | [`iperf3-3.22.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/iperf3-3.22.1.1) | source | owner |
-| iproute2 | published | [iproute2](pkgs/iproute2/README.md) | [`iproute2-7.3.0`](https://github.com/PodUtils/static-pkgs/releases/tag/iproute2-7.3.0) | source | podnet, podinit (survey T-015), owner |
+| iproute2 | published | [iproute2](pkgs/iproute2/README.md) | [`iproute2-7.3.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/iproute2-7.3.0.1) | source | podnet, podinit (survey T-015), owner |
 | iputils | published | [iputils](pkgs/iputils/README.md) | [`iputils-20250605.1`](https://github.com/PodUtils/static-pkgs/releases/tag/iputils-20250605.1) | source | owner |
 | jq | published | [jq](pkgs/jq/README.md) | [`jq-1.8.2.2`](https://github.com/PodUtils/static-pkgs/releases/tag/jq-1.8.2.2) | source | issue #1 |
 | kmod | published | [kmod](pkgs/kmod/README.md) | [`kmod-34.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/kmod-34.4.1) | source | owner |
@@ -96,7 +96,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | rclone | published | [rclone](pkgs/rclone/README.md) | [`rclone-1.76.0`](https://github.com/PodUtils/static-pkgs/releases/tag/rclone-1.76.0) | mirror | owner |
 | ripgrep | published | [ripgrep](pkgs/ripgrep/README.md) | [`ripgrep-16.0.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/ripgrep-16.0.0.1) | source | issue #1 |
 | rlwrap | published | [rlwrap](pkgs/rlwrap/README.md) | [`rlwrap-0.48.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rlwrap-0.48.1) | source | owner |
-| rsync | published | [rsync](pkgs/rsync/README.md) | [`rsync-3.5.2`](https://github.com/PodUtils/static-pkgs/releases/tag/rsync-3.5.2) | source | owner |
+| rsync | published | [rsync](pkgs/rsync/README.md) | [`rsync-3.5.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rsync-3.5.2.1) | source | owner |
 | sed | published | [sed](pkgs/sed/README.md) | [`sed-4.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sed-4.10.1) | source | owner |
 | shadow | published | [shadow](pkgs/shadow/README.md) | [`shadow-4.20.4`](https://github.com/PodUtils/static-pkgs/releases/tag/shadow-4.20.4) | source | owner |
 | shellcheck | published | [shellcheck](pkgs/shellcheck/README.md) | [`shellcheck-0.12.0`](https://github.com/PodUtils/static-pkgs/releases/tag/shellcheck-0.12.0) | mirror | all projects (survey T-015) |
