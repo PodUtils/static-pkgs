@@ -31,9 +31,7 @@ On: all options of `gzip`. Off: the shell scripts `zgrep`, `zdiff`,
 uses the functions of
 `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and
 its signature by `155D3FC500C834486D1EEA677FD9FCCB000BEEEE` (Jim
-Meyering; the key is in `gnu-keyring.gpg` of ftp.gnu.org), the tag
-`v1.15` of `git.savannah.gnu.org` at the commit of `pkg.toml`, and that
-each file of the commit has the same bytes in the tarball. It runs
+Meyering; the key is in `gnu-keyring.gpg` of ftp.gnu.org). It does not fetch git: git.savannah.gnu.org refuses the runners at times. It runs
 `configure` with `-static` and `make`, strips `gzip`, checks that it is
 static and that `gzip`, `gunzip` and `zcat` round-trip 1 MB. It writes
 `linked.txt` from the map of GNU ld.

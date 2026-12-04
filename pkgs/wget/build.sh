@@ -12,8 +12,6 @@ set -eu
 . /scripts/pkglib.sh
 
 start perl cmake samurai
-# The release of wget writes ChangeLog of the tarball from the log of git.
-TREE_DIFF_OK='ChangeLog'
 pkg_source
 export PKG_CONFIG="pkgconf --static"
 dep_zlib

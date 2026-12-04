@@ -16,8 +16,8 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`5.4.2`,
 | `gawk-RELEASE-linux-ARCH.linked.txt` | each input file of the static links, its owner, its licence and its source asset |
 | `gawk-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build |
 
-The source, one copy for all hosts: the tarball of upstream (or the git
-archive of the commit of the tag) and its signature, and the source of each `[[dep]]` of `pkg.toml` (gmp, mpfr, ncurses, readline).
+The source, one copy for all hosts: the tarball of upstream and its
+signature, and the source of each `[[dep]]` of `pkg.toml` (gmp, mpfr, ncurses, readline).
 
 ## Features
 
@@ -30,7 +30,7 @@ extensions (`@load` needs `dlopen`), the translations (NLS).
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `D1967C63788713177D861ED7DF597815937EC0D2` (Arnold Robbins; the key is in `gnu-keyring.gpg` of ftp.gnu.org), the tag `gawk-5.4.2` of `git.savannah.gnu.org` at the commit of `pkg.toml`, and that each file of the commit has the same bytes in the tarball. It builds each `[[dep]]` from its checked tarball, runs `configure --disable-extensions --with-readline --with-mpfr` with `-static`, and `make`. It strips `gawk`, checks that it is static, the version and a program. It writes `linked.txt` from the map of GNU ld.
+uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `D1967C63788713177D861ED7DF597815937EC0D2` (Arnold Robbins; the key is in `gnu-keyring.gpg` of ftp.gnu.org). It does not fetch git: git.savannah.gnu.org refuses the runners at times. It builds each `[[dep]]` from its checked tarball, runs `configure --disable-extensions --with-readline --with-mpfr` with `-static`, and `make`. It strips `gawk`, checks that it is static, the version and a program. It writes `linked.txt` from the map of GNU ld.
 
 `check.sh` runs after the build: the members of the archive, `check-static.sh` of podcrates, `--version` of both names, arrays, `gsub`, `printf`, `-M` when the build has MPFR, `gawk --version` in a `scratch` container, and `scripts/pkg.py linked`.
 

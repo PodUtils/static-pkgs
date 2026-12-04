@@ -34,9 +34,7 @@ translations (NLS), `rmt` (the remote tape server).
 uses the functions of
 `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and
 its signature by `325F650C4C2B6AD58807327A3602B07F55D0C732` (Sergey
-Poznyakoff; the key is in `gnu-keyring.gpg` of ftp.gnu.org), the tag
-`v1.35` of `git.savannah.gnu.org` at the commit of `pkg.toml`, and that
-each file of the commit has the same bytes in the tarball. It builds attr
+Poznyakoff; the key is in `gnu-keyring.gpg` of ftp.gnu.org). It does not fetch git: git.savannah.gnu.org refuses the runners at times. It builds attr
 and acl, runs `configure --with-posix-acls --with-xattrs` with `-static`
 (`FORCE_UNSAFE_CONFIGURE=1`: the build runs as root in its container;
 `sed` gives the static functions `acl_*_at` of `src/xattrs.c` the

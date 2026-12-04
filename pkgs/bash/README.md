@@ -36,9 +36,7 @@ the translations (NLS), the malloc of bash (bash uses the malloc of musl).
 uses the functions of
 `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and
 its signature by `7C0135FB088AAF6C66C650B9BB5869F064EA74AB` (Chet Ramey;
-the key is in `gnu-keyring.gpg` of ftp.gnu.org), the tag `bash-5.3` of
-`git.savannah.gnu.org` at the commit of `pkg.toml`, and that each file of
-the commit has the same bytes in the tarball, but `po/ka.gmo` (the release writes it again). It builds ncurses, checks
+the key is in `gnu-keyring.gpg` of ftp.gnu.org). It does not fetch git: git.savannah.gnu.org refuses the runners at times. It builds ncurses, checks
 the SHA-256 and the signature of each patch (a `[[dep]]` of `pkg.toml`),
 applies the patches in order, and checks `PATCHLEVEL` of
 `patchlevel.h`. It runs `configure --enable-static-link

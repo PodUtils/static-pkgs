@@ -13,8 +13,6 @@ set -eu
 . /scripts/pkglib.sh
 
 start bison patch
-# The tarball has a po/ka.gmo that msgfmt wrote again at the release.
-TREE_DIFF_OK='po/ka.gmo'
 pkg_source
 dep_ncurses
 

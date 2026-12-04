@@ -11,14 +11,11 @@ hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390
 upstream-version = "5.3 patch 20"
 
 [source]
-repo = "https://git.savannah.gnu.org/git/bash.git"
-ref = "bash-5.3"
-commit = "b8c60bc9ca365f8261fa97900b6fa939f6ebc303"
 tarball = "https://ftpmirror.gnu.org/gnu/bash/bash-5.3.tar.gz"
 tarball-sha256 = "0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba"
 signature = "https://ftpmirror.gnu.org/gnu/bash/bash-5.3.tar.gz.sig"
 signer = "7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
-note = "The signer is Chet Ramey, the maintainer of bash; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The version 5.3.20 of this package is bash 5.3 with the official patches bash53-001 to bash53-020 (each a [[dep]] below, with its signature); the build applies them in order."
+note = "The signer is Chet Ramey, the maintainer of bash; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The version 5.3.20 of this package is bash 5.3 with the official patches bash53-001 to bash53-020 (each a [[dep]] below, with its signature); the build applies them in order. The tag bash-5.3 is the commit b8c60bc9ca365f8261fa97900b6fa939f6ebc303. The signed tarball alone is the source: git.savannah.gnu.org refuses the runners at times (2026-12-04)."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"

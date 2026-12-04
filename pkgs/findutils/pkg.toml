@@ -10,14 +10,11 @@ licence-note = "GNU findutils is GPL-3.0-or-later (COPYING of the source); the f
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
-repo = "https://git.savannah.gnu.org/git/findutils.git"
-ref = "v4.11.0"
-commit = "66fc81d477f9e0e3dadeb80800c967d901f43ca7"
 tarball = "https://ftpmirror.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz"
 tarball-sha256 = "bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd"
 signature = "https://ftpmirror.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz.sig"
 signer = "0CF4E8D871593224842832B888DD9E08C5DDACB9"
-note = "The signer is James Youngman, the maintainer of findutils; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v4.11.0 is the tag object 15b6a82045cc12f8963b19dd2ae0fe5775702673."
+note = "The signer is James Youngman, the maintainer of findutils; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v4.11.0 is the commit 66fc81d477f9e0e3dadeb80800c967d901f43ca7 (the tag object 15b6a82045cc12f8963b19dd2ae0fe5775702673). The signed tarball alone is the source: git.savannah.gnu.org refuses the runners at times (2026-12-04)."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"

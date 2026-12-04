@@ -17,8 +17,8 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`9.3`, o
 | `nano-RELEASE-linux-ARCH.linked.txt` | each input file of the static links, its owner, its licence and its source asset |
 | `nano-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build |
 
-The source, one copy for all hosts: the tarball of upstream (or the git
-archive of the commit of the tag) and its signature, and the source of each `[[dep]]` of `pkg.toml` (ncurses).
+The source, one copy for all hosts: the tarball of upstream and its
+signature, and the source of each `[[dep]]` of `pkg.toml` (ncurses).
 
 ## Features
 
@@ -35,7 +35,7 @@ catalogs). The archive has no syntax files: use the files of
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `168E6F4297BFD7A79AFD4496514BBE2EB8E1961F` (Benno Schulenberg, the maintainer; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg), the tag `v9.3` of git.savannah.gnu.org/git/nano.git at the commit of `pkg.toml`, and that each file of the commit has the same bytes in the tarball. It builds ncurses, runs `configure` and `make` with `-static`, strips the program, checks that it is static, and checks the version. It writes `linked.txt` from the map of GNU ld.
+uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `168E6F4297BFD7A79AFD4496514BBE2EB8E1961F` (Benno Schulenberg, the maintainer; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg). It does not fetch git: git.savannah.gnu.org refuses the runners at times. It builds ncurses, runs `configure` and `make` with `-static`, strips the program, checks that it is static, and checks the version. It writes `linked.txt` from the map of GNU ld.
 
 `check.sh` runs after the build: the members of the archive, `check-static.sh` of podcrates, `nano --version` and its feature list, `nano --help`, `nano --version` in a `scratch` container, and `scripts/pkg.py linked`.
 

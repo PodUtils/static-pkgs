@@ -35,9 +35,7 @@ Off: `stdbuf` (it needs a shared library for `LD_PRELOAD`), SELinux
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
 uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the
 tarball and its signature by `6C37DC12121A5006BC1DB804DF6FD971306037D9`
-(Padraig Brady; the key is in `gnu-keyring.gpg` of ftp.gnu.org), the tag
-`v9.12` of `git.savannah.gnu.org` at the commit of `pkg.toml`, and that
-each file of the commit has the same bytes in the tarball. It builds
+(Padraig Brady; the key is in `gnu-keyring.gpg` of ftp.gnu.org). It does not fetch git: git.savannah.gnu.org refuses the runners at times. It builds
 attr, acl, GMP (`--enable-fat`, C17) and OpenSSL, runs `configure
 --enable-single-binary=symlinks` with `-static`
 (`FORCE_UNSAFE_CONFIGURE=1`: the build runs as root in its container),

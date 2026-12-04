@@ -9,14 +9,11 @@ licence-note = "GNU gzip is GPL-3.0-or-later (COPYING of the source); the files 
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
-repo = "https://git.savannah.gnu.org/git/gzip.git"
-ref = "v1.15"
-commit = "e6263160768c73f6117f3c1de78291a60f2cb796"
 tarball = "https://ftpmirror.gnu.org/gnu/gzip/gzip-1.15.tar.xz"
 tarball-sha256 = "9aa0cc780dec156b8282844833b342ab7cb08c25d2cd9a1869cdd0df31deff48"
 signature = "https://ftpmirror.gnu.org/gnu/gzip/gzip-1.15.tar.xz.sig"
 signer = "155D3FC500C834486D1EEA677FD9FCCB000BEEEE"
-note = "The signer is Jim Meyering, the maintainer of gzip; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v1.15 is the tag object c61dc9d5145a03a7b28ce7dd970c83762beabafa."
+note = "The signer is Jim Meyering, the maintainer of gzip; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v1.15 is the commit e6263160768c73f6117f3c1de78291a60f2cb796 (the tag object c61dc9d5145a03a7b28ce7dd970c83762beabafa). The signed tarball alone is the source: git.savannah.gnu.org refuses the runners at times (2026-12-04)."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"

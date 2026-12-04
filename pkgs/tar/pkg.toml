@@ -9,14 +9,11 @@ licence-note = "GNU tar is GPL-3.0-or-later (COPYING of the source); the files o
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
-repo = "https://git.savannah.gnu.org/git/tar.git"
-ref = "v1.35"
-commit = "e545d446dfe6564265cdf4186641ee76f4acc7fa"
 tarball = "https://ftpmirror.gnu.org/gnu/tar/tar-1.35.tar.xz"
 tarball-sha256 = "4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16"
 signature = "https://ftpmirror.gnu.org/gnu/tar/tar-1.35.tar.xz.sig"
 signer = "325F650C4C2B6AD58807327A3602B07F55D0C732"
-note = "The signer is Sergey Poznyakoff, the maintainer of GNU tar; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v1.35 is the tag object 83a2ec14c09099e7253f65e681574769b3d820ed."
+note = "The signer is Sergey Poznyakoff, the maintainer of GNU tar; the key is in https://ftp.gnu.org/gnu/gnu-keyring.gpg. The tag v1.35 is the commit e545d446dfe6564265cdf4186641ee76f4acc7fa (the tag object 83a2ec14c09099e7253f65e681574769b3d820ed). The signed tarball alone is the source: git.savannah.gnu.org refuses the runners at times (2026-12-04)."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
