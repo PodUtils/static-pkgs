@@ -1,0 +1,82 @@
+LibreSSL 4.4.1 has no arch directory for s390x. On s390x the cmake build
+gives no include directory for crypto_arch.h, and the compile of
+ssl/ssl_srvr.c stops: "crypto_arch.h: No such file or directory". This
+patch adds the arch s390x with no assembly: the C code of LibreSSL, as
+riscv64 (an empty crypto_arch.h and bn_arch.h).
+Reproduce: build netcat-4.4.1.1 for s390x (sh scripts/build.sh netcat
+4.4.1.1 s390x OUTDIR); release.yml run 47324221826 fails so.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index cb5d9fa..cd1c3f0 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -625,6 +625,8 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "riscv64")
+ 	set(HOST_RISCV64 true)
+ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "sparc64")
+ 	set(HOST_SPARC64 true)
++elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "s390x")
++	set(HOST_S390X true)
+ else()
+ 	set(ENABLE_ASM false)
+ endif()
+diff --git a/crypto/CMakeLists.txt b/crypto/CMakeLists.txt
+index c0120e5..d91f9eb 100644
+--- a/crypto/CMakeLists.txt
++++ b/crypto/CMakeLists.txt
+@@ -836,6 +836,9 @@ elseif(HOST_RISCV64)
+ elseif(HOST_SPARC64)
+ 	target_include_directories(crypto_obj PRIVATE arch/sparc64)
+ 	target_include_directories(crypto_obj PRIVATE bn/arch/sparc64)
++elseif(HOST_S390X)
++	target_include_directories(crypto_obj PRIVATE arch/s390x)
++	target_include_directories(crypto_obj PRIVATE bn/arch/s390x)
+ elseif(HOST_X86_64)
+ 	target_include_directories(crypto_obj PRIVATE arch/amd64)
+ 	target_include_directories(crypto_obj PRIVATE bn/arch/amd64)
+diff --git b/crypto/arch/s390x/crypto_arch.h b/crypto/arch/s390x/crypto_arch.h
+new file mode 100644
+index 0000000..b293454
+--- /dev/null
++++ b/crypto/arch/s390x/crypto_arch.h
+@@ -0,0 +1,10 @@
++/*	$OpenBSD$ */
++/*
++ * The arch header of s390x for static-pkgs: no assembly, the C code of
++ * LibreSSL (as riscv64).
++ */
++
++#ifndef HEADER_CRYPTO_ARCH_H
++#define HEADER_CRYPTO_ARCH_H
++
++#endif
+diff --git b/crypto/bn/arch/s390x/bn_arch.h b/crypto/bn/arch/s390x/bn_arch.h
+new file mode 100644
+index 0000000..2753ebc
+--- /dev/null
++++ b/crypto/bn/arch/s390x/bn_arch.h
+@@ -0,0 +1,12 @@
++/*	$OpenBSD$ */
++/*
++ * The bn arch header of s390x for static-pkgs: no assembly, the C code of
++ * LibreSSL.
++ */
++
++#include <openssl/bn.h>
++
++#ifndef HEADER_BN_ARCH_H
++#define HEADER_BN_ARCH_H
++
++#endif
+diff --git a/ssl/CMakeLists.txt b/ssl/CMakeLists.txt
+index 4ac67ff..b4bd74c 100644
+--- a/ssl/CMakeLists.txt
++++ b/ssl/CMakeLists.txt
+@@ -148,6 +148,8 @@ elseif(HOST_RISCV64)
+ 	target_include_directories(ssl_obj PRIVATE ../crypto/arch/riscv64)
+ elseif(HOST_SPARC64)
+ 	target_include_directories(ssl_obj PRIVATE ../crypto/arch/sparc64)
++elseif(HOST_S390X)
++	target_include_directories(ssl_obj PRIVATE ../crypto/arch/s390x)
+ elseif(HOST_X86_64)
+ 	target_include_directories(ssl_obj PRIVATE ../crypto/arch/amd64)
+ endif()

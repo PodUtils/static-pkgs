@@ -6,11 +6,11 @@ name = "netcat"
 version = "4.4.1"
 summary = "nc of LibreSSL 4.4.1 (OpenBSD netcat), with TLS by libtls of the same build, fully static with musl"
 licence = "BSD-3-Clause AND ISC AND OpenSSL"
-licence-note = "nc (apps/nc of LibreSSL) is BSD-3-Clause; libtls is ISC; libssl and libcrypto of LibreSSL are under the OpenSSL and SSLeay licences and ISC (COPYING of the source). The binary also links musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source tarball of upstream, its signature and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+licence-note = "nc (apps/nc of LibreSSL) is BSD-3-Clause; libtls is ISC; libssl and libcrypto of LibreSSL are under the OpenSSL and SSLeay licences and ISC (COPYING of the source). The binary also links musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The source tarball of upstream, its signature and the patches are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # Applied in order on the source tree (git apply); each is a source asset.
-patches = ["patches/netcat-4.4.1-version.patch"]
+patches = ["patches/netcat-4.4.1-version.patch", "patches/netcat-4.4.1-s390x.patch"]
 
 [source]
 repo = "https://github.com/libressl/portable.git"

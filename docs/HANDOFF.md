@@ -60,6 +60,8 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
   `HWCAP_S390_VXRS` on s390x; `aux_update` (`scripts/pkglib2.sh`) gives
   loongarch64 the `config.guess`/`config.sub` of automake and no
   `model` attribute of brotli; `openssl_target` knows each host.
+* A local build in this cloud session needs the CA of the proxy in the
+  container: `STATIC_PKGS_DOCKER_ARGS="-v /root/.ccr/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro -v /root/.ccr/ca-bundle.crt:/etc/ssl/cert.pem:ro"`.
 
 ## Next steps
 
@@ -69,9 +71,15 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 2. Published on 2026-12-04 and in `catalog/tools.toml`: wave 2b, the
    seven mirrors, git, busybox and erofs-utils `.2`, openssh, strace,
    fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot.
-3. Dispatched by #12 on 0c43350: wget-1.25.0.1, nftables-1.1.7.1,
-   gettext-1.0.1, slirp4netns, passt, openvpn, xclip, xdotool, xorriso,
-   netcat (each `.1`). Read their runs, then mark them in the catalog.
+3. The runs of #12 on `main` (0c43350) passed, but netcat failed on
+   s390x: LibreSSL 4.4.1 has no arch s390x
+   (`patches/netcat-4.4.1-s390x.patch` adds it). Each run on a tag of
+   0c43350 stopped with `no draft`: the list of releases showed the new
+   draft some seconds late. d02cfb4 takes the ID from the POST. A rerun
+   of the failed jobs finds the draft and finishes it. When they are
+   published, mark them in the catalog (the change is ready: wget,
+   nftables, gettext, slirp4netns, passt, openvpn, xclip, xdotool,
+   xorriso, each `.1`).
 4. util-linux-2.42.4.1 stays a draft: its run on the tag stopped at the
    API limit, and a rerun uses the old `scripts/publish.sh` of the tag.
    Release util-linux-2.42.4.2 alone (about 1100 assets).

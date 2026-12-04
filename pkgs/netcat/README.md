@@ -17,7 +17,8 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`4.4.1`,
 
 The source, one copy for all hosts: `libressl-4.4.1.tar.gz`, the release
 tarball of LibreSSL portable, its signature `libressl-4.4.1.tar.gz.asc`,
-and the patch `netcat-4.4.1-version.patch`.
+and the patches `netcat-4.4.1-version.patch` and
+`netcat-4.4.1-s390x.patch` (the arch s390x of LibreSSL, with no assembly).
 
 ## Features
 
@@ -50,7 +51,7 @@ nixpkgs): the cmake build of LibreSSL with `ENABLE_NC`.
    `pkg.toml`, and checks that each file of the commit is in the tarball
    with the same bytes (but `ChangeLog`, which has the date of the
    release). The tarball also holds the sources of OpenBSD.
-2. It applies the patch, and runs cmake for the target `nc` with
+2. It applies the patches, and runs cmake for the target `nc` with
    `-static`. GNU ld writes the map of the link.
 3. It strips the binary, checks that it is static and its version. It
    writes `linked.txt` from the map of GNU ld.
@@ -66,7 +67,7 @@ that `openssl` of the host makes; the client checks the certificate),
 nc (`apps/nc` of LibreSSL) is BSD-3-Clause. libtls is ISC. libssl and
 libcrypto of LibreSSL are under the OpenSSL and SSLeay licences and ISC
 (`COPYING` of the source). The release tarball, its signature and the
-patch are source assets. The binary also links musl (MIT) and the
+patches are source assets. The binary also links musl (MIT) and the
 runtime of GCC: the GCC Runtime Library Exception 3.1 allows its static
 link with no condition on the source (`[[exception]]` of `pkg.toml`).
 
