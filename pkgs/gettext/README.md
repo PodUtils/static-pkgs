@@ -19,8 +19,8 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.0`, o
 | `gettext-RELEASE-linux-ARCH.linked.txt` | each input file of the static links, its owner, its licence and its source asset |
 | `gettext-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build |
 
-The source, one copy for all hosts: the tarball of upstream (or the git
-archive of the commit of the tag) and its signature.
+The source, one copy for all hosts: the tarball of upstream and its
+signature.
 
 ## Features
 
@@ -40,7 +40,7 @@ gettext).
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `E0FFBD975397F77A32AB76ECB6301D9E1BBEAC08` (Bruno Haible, the maintainer; the key of pkgs/curl), the tag `v1.0` of git.savannah.gnu.org/git/gettext.git at the commit of `pkg.toml`, and that each file of the commit has the same bytes in the tarball. It runs `configure` and `make` with `-all-static`, strips each program, checks that it is static and the version. It writes `linked.txt` from the maps of GNU ld.
+uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `E0FFBD975397F77A32AB76ECB6301D9E1BBEAC08` (Bruno Haible, the maintainer; the key of pkgs/curl). It does not fetch git: git.savannah.gnu.org refuses the runners at times. It runs `configure` and `make` with `-all-static`, strips each program, checks that it is static and the version. It writes `linked.txt` from the maps of GNU ld.
 
 `check.sh` runs after the build: the members of the archive, `check-static.sh` of podcrates, `--version` of each program, a catalog from C source to `.mo` file (`xgettext`, `msginit`, `msgmerge`, `msgfmt`, `msgunfmt`), `msgcat`, `msggrep`, `msgattrib`, `msgconv`, `envsubst`, `gettext`, `msgfmt --version` in a `scratch` container, and `scripts/pkg.py linked`.
 

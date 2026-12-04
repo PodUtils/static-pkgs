@@ -59,3 +59,28 @@ aux_update() {
         say "${a_f#/work/}: the file of automake (loongarch64)"
     done < /work/aux.txt
 }
+
+# The target of Configure of OpenSSL for the machine of the host.
+openssl_target() {
+    case $(uname -m) in
+        x86_64 | aarch64 | ppc64le) echo "linux-$(uname -m)" ;;
+        i?86) echo linux-x86 ;;
+        armv*) echo linux-armv4 ;;
+        riscv64 | s390x | loongarch64) echo "linux64-$(uname -m)" ;;
+        *) die "no target of OpenSSL for $(uname -m)" ;;
+    esac
+}
+# OpenSSL: static libraries, the providers in libcrypto (no-module), /etc/ssl
+# (OPENSSLDIR); i686: no-asm (cast-586.o has relocations in .text: static-pie).
+dep_openssl() {
+    dep_source openssl
+    cd "$dir" || die "no directory $dir"
+    o_asm=enable-asm
+    [ "$PKG_ARCH" != i686 ] || o_asm=no-asm
+    ./Configure --prefix="$deps/openssl" --libdir=lib --openssldir=/etc/ssl no-shared no-tests \
+        no-docs no-module enable-ktls "$o_asm" "$(openssl_target)" "$@"
+    make -j"$(nproc)"
+    make install_sw
+    dep_use openssl
+    cd / || die "no directory /"
+}
