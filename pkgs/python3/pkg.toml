@@ -9,7 +9,7 @@ version = "3.15.2"
 summary = "CPython 3.15.2 with its standard library and the extension modules in the binary (ssl and hashlib with OpenSSL, sqlite3, zlib, bz2, lzma, zstd, ctypes with libffi, readline, curses, decimal, uuid, pyexpat), fully static with musl"
 licence = "Python-2.0"
 licence-note = "CPython is PSF-2.0 (Python-2.0, LICENSE of the source); its bundled libmpdec is BSD-2-Clause, expat MIT, HACL* MIT. OpenSSL is Apache-2.0, SQLite is in the public domain, zlib is Zlib, bzip2 is bzip2-1.0.6, xz is 0BSD, zstd is BSD-3-Clause, libffi is MIT, ncurses is X11-distribute-modifications-variant, libuuid of util-linux is BSD-3-Clause, GNU readline is GPL-3.0-or-later (the module readline). The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/python/cpython.git"

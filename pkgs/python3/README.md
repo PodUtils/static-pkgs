@@ -1,12 +1,12 @@
 # python3
 
 CPython 3.15.2, the Python interpreter, fully static with musl, for a
-Linux host (amd64, arm64): `python3` with each extension module of the
+Linux host (each of `hosts` in `pkg.toml`): `python3` with each extension module of the
 standard library in the binary, and the standard library in the archive.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`3.15.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`3.15.2`, or
 `3.15.2.N` for a rebuild):
 
 | Asset | Member or contents |
