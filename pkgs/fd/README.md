@@ -1,11 +1,11 @@
 # fd
 
 fd 10.5.2, the tool that finds files, fully static with musl
-(static-pie) for a Linux host (amd64, arm64).
+(static-pie) for a Linux host (each of `hosts` in `pkg.toml`).
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`10.5.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`10.5.2`, or
 `10.5.2.N` for a rebuild):
 
 | Asset | Member or contents |
