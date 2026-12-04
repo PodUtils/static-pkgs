@@ -292,9 +292,10 @@ jobs:
           set -eu
           git -c user.name=Azathothas -c user.email=ajamx101@gmail.com tag -a "$TAG" -m "$TAG" "$GITHUB_SHA"
           git push origin "refs/tags/$TAG"
-          # A tag that GITHUB_TOKEN pushes starts no workflow: start it.
-          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f "package=$PACKAGE" \
-            -f "release=$RELEASE" -f dry_run=false -f "assets_run=$GITHUB_RUN_ID"
+          # A tag that GITHUB_TOKEN pushes starts no workflow: start it (again
+          # after the API limit, scripts/publish.sh retry).
+          sh scripts/publish.sh retry gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" \
+            -f "package=$PACKAGE" -f "release=$RELEASE" -f dry_run=false -f "assets_run=$GITHUB_RUN_ID"
           echo "the tag $TAG at $GITHUB_SHA; the run on the tag publishes the assets of run $GITHUB_RUN_ID"
 
   publish:
@@ -360,13 +361,9 @@ jobs:
       - name: The release
         run: |
           set -eu
-          cd "$RUNNER_TEMP/in/assets"
-          # A draft first: the release shows only when each file is in it.
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "$TAG" --notes-file "$RUNNER_TEMP/in/assets.notes.md" -- *
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[] | "\(.name) \(.size) \(.digest)"'
+          # The draft, each file, then the release; a draft of a failed run takes
+          # the files again (scripts/publish.sh).
+          sh scripts/publish.sh release "$TAG" "$RUNNER_TEMP/in/assets" "$RUNNER_TEMP/in/assets.notes.md"
 
   push:
     if: github.ref_type == 'tag'

@@ -113,8 +113,11 @@ dispatch:
 for each hour, and each asset of a release is one call. Do not dispatch
 more releases at once than their assets allow (2026-12-03: about 40
 releases of nine hosts gave "API rate limit exceeded for installation").
-When `publish` fails after `gh release create` made the draft, a rerun
-fails on the draft: release the package as the next `NAME-VERSION.N`.
+`scripts/publish.sh` (`T-019`) tries each call again after the limit, for
+up to 70 minutes, and a rerun of `publish` finishes the draft of a failed
+run. A release from before `T-019` with a draft (`xz-5.8.4.1`,
+`findutils-4.11.0.1`) has its package released as the next
+`NAME-VERSION.N`.
 
 The job `tag` pushes the tag with `github.token`, which has no
 permission `workflows`. GitHub refuses the tag when `.github/workflows/`

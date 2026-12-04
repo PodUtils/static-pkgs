@@ -384,6 +384,14 @@ With about 40 releases at once, `github.token` reached its limit of the API of G
 2. The job `publish`: when the draft of the tag exists, upload the missing files (`gh release upload --clobber`), then publish the draft; never a second release.
 3. Change `release.yml` only when no run with `dry_run: false` waits (`docs/maintenance.md`).
 
+## Decision
+
+* 2026-12-04: `scripts/publish.sh`: `retry` (2, 4, 8, ... minutes, at
+  most 70 in all) for `gh workflow run` of the job `tag`; `release`
+  makes the draft, uploads each file (`--clobber`), then publishes; a
+  draft of a failed run takes the files again; a published release does
+  not change (exit 1). A test with a stub `gh` passes the three cases.
+
 ## Prove
 
 ```sh
