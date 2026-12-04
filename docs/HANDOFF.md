@@ -88,7 +88,6 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 | Issue | Kind | Subject | Entries |
 | --- | --- | --- | --- |
-| #1 | report | Generalize build/release pipeline beyond qemu and add attested static musl devbox tool recipes | `T-001` to `T-004` |
 | #8 | coord | COORD-007: static-pkgs takes podcrates v0.88.0 (to podcrates) | `T-002` |
 
 ## First steps for a new session

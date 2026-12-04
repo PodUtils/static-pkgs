@@ -15,7 +15,7 @@
   `ghcr.io/podutils/static-pkgs:TAG`: `jq-1.8.2`, `busybox-1.38.0`,
   `socat-1.8.1.3`, `bubblewrap-0.13.1`, `tmux-3.8`, `age-1.4.0`,
   `ripgrep-16.0.0`, `fd-10.5.2`, `git-2.56.1`.
-- GitHub issue `#1` mapped to `T-001` to `T-004`: each is done. Each
+- GitHub issue `#1` (closed) mapped to `T-001` to `T-004`: each is done. Each
   release from `coreutils-9.12.1` has `release-index.json`.
 - `PodUtils/podcrates` pins: the watchers at `v0.86.0`
   (`22d1a7557c982b8eb5bef5b8c0e030f5ac54f6ef`); `release.yml`, `lint.yml`
