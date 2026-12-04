@@ -1,11 +1,11 @@
 # ripgrep
 
 ripgrep 16.0.0 (`rg`), the recursive search tool, fully static with musl
-(static-pie) for a Linux host (amd64, arm64).
+(static-pie) for a Linux host (each of `hosts` in `pkg.toml`).
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`16.0.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`16.0.0`, or
 `16.0.0.N` for a rebuild):
 
 | Asset | Member or contents |
