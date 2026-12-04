@@ -18,7 +18,7 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-State (2026-12-04, 01:40 UTC):
+State (2026-12-04, 06:30 UTC):
 
 * 112 of the 115 tools of `catalog/tools.toml` are published (169
   releases). Each release from `coreutils-9.12.1` has
@@ -26,12 +26,12 @@ State (2026-12-04, 01:40 UTC):
 * `T-014`, the nine hosts (amd64, arm64, i686, armv7, armv6, riscv64,
   ppc64le, s390x, loongarch64): 54 packages build for the nine hosts.
   Wave 1 (43 small C tools, for example `coreutils-9.12.2`) is
-  published. Wave 2a (10 packages) runs; the order is in "Next steps".
+  published. Wave 2a is published; waves 2b and 2c and the mirrors are in
+  "Next steps".
   44 packages have two hosts or fewer (the list: `python3 -I - <<EOF`
   over `pkgs/*/pkg.toml`, `hosts`).
-* `T-019` (done in code, d80dc8e): `scripts/publish.sh` retries the
-  calls of the API and finishes the draft of a failed publish. The
-  releases of wave 2a are its first runs in CI: check that each passed.
+* `T-019` is done: `scripts/publish.sh` retries the calls of the API and
+  finishes the draft of a failed publish (wave 2a passed).
 * qemu-pcache and qemu-pcid are test builds; they and cloud-hypervisor
   move to podos (`T-018`, PodUtils/podos#5). firecracker belongs to podos.
 * The rulings of 2026-12-03 (`docs/decisions.md`): sources with no tag
@@ -63,28 +63,41 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 ## Next steps
 
-1. Read the release runs of 2026-12-04: wave 2a. Published (`.1`):
-   7zip, dropbear, libarchive, wireguard-tools, e2fsprogs, iproute2,
-   rsync. Dispatched again on 6402ada (`no-asm` on i686 for OpenSSL and
-   `dep_openssl`): openssl-4.1.1.1 (it waits behind the first run, which
-   fails on i686), curl-8.23.0.1 (the first run failed on loongarch64:
-   brotli, fixed in e6a5cc3), gettext-1.0.1 (the first run failed:
-   Savannah git did not connect; an Alpine mirror gave HTTP 500). For a
-   failed run: read the log of the failed job; fix; dispatch the same
-   `NAME-RELEASE` again when its tag does not exist.
-2. Mark the published packages in `catalog/tools.toml` (`release`), then
-   `python3 -I scripts/catalog.py render` and `check --releases`.
-3. Wave 2b and later, at most about 10 packages each (set `hosts` to the
-   nine, the README line, the next `NAME-VERSION.N`): openssh, util-linux,
-   strace, sudo, shadow, nftables, unbound, wget, dbus, cryptsetup; then
-   fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot,
-   slirp4netns, passt, openvpn, xclip, xdotool, xorriso, netcat; last the
+1. Dispatch: this session has no dispatch rights. It asks the operator
+   by a `[gh action] requested` issue (`docs/maintenance.md`): #9 and #10
+   ran (closed). Do not push to `main` while a request is open.
+2. Read the release runs of 2026-12-04 and mark each published release
+   in `catalog/tools.toml` (`release`), then `python3 -I
+   scripts/catalog.py render` and `check --releases`:
+   * Built on the nine hosts, published by the runs on the tag:
+     util-linux-2.42.4.1, sudo-1.9.17.2.1, shadow-4.20.4.1,
+     curl-8.23.0.1, openssl-4.1.1.1 (`-static-pie`: threads and PIC).
+   * Mirrors (c5ca8e5): actionlint, coredns, cosign, rclone, tailscale,
+     tailcat, websocat (each `.1`).
+   * Wave 2b part 2 and `T-017` on 6d01999: unbound-1.26.2.1,
+     wget-1.25.0.1, dbus-1.16.4.1, cryptsetup-2.8.9.1, git-2.56.1.2
+     (HTTP/2, http-push), busybox-1.38.0.2 (`tc`), erofs-utils-1.9.4.2.
+   * Failed, fixed on `main`, to dispatch again: gettext-1.0.1,
+     openssh-10.6.2.1, strace-7.3.1, nftables-1.1.7.1.
+3. Wave 2c (2b467e3, nine hosts; proot five hosts): fuse, fuse3,
+   fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot, slirp4netns,
+   passt, openvpn, xclip, xdotool, xorriso, netcat (each `.1`). Then the
    heavy ones (binutils, gdb, vim, python3, virtiofsd, skopeo, swtpm).
-4. The mirrors: widen `hosts` to each Linux asset of upstream
-   (actionlint, cargo-deny, coredns, cosign, incus, rclone, tailscale,
-   tailcat, websocat).
-5. Then `T-013` (download cache) and `T-017` (git with nghttp2 and expat,
-   busybox `tc`).
+4. Then `T-013` (download cache). cargo-deny and incus stay on amd64 and
+   arm64: upstream publishes no other Linux asset.
+
+Lessons of 2026-12-04:
+
+* qemu-user has no ptrace, no seccomp and no netlink of netfilter. A test
+  in a build or a check that needs one skips on that exact error only
+  (strace, proot, openssh, nftables).
+* `-static` in the arguments of Configure of OpenSSL disables PIC and
+  threads; give `-static-pie`.
+* GCC of ppc64le stops at `-fzero-call-used-regs=used` (openssh).
+* `aux_update` also changes the commit tree before the compare with the
+  tarball (gettext on loongarch64).
+* git.savannah.gnu.org and git.netfilter.org refuse runners at times. A
+  signed tarball alone is a valid source (gettext).
 
 ## Open GitHub issues
 
