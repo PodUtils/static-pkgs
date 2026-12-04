@@ -1,12 +1,12 @@
 # age
 
 age 1.4.0 (`age` and `age-keygen`), the file encryption tool, fully
-static for a Linux host (amd64, arm64). The Go toolchain builds it with
+static for a Linux host (each of `hosts` in `pkg.toml`). The Go toolchain builds it with
 `CGO_ENABLED=0`: the linker of Go writes a static ELF with no libc.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.4.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.4.0`, or
 `1.4.0.N` for a rebuild):
 
 | Asset | Member or contents |
