@@ -28,8 +28,16 @@ stage_check
 b=/work/stage/bin
 line=$($b/strace -V | head -n1)
 [ "$line" = "strace -- version $PKG_VERSION" ] || die "strace -V gives '$line'"
-$b/strace -f -e trace=%file -o /work/trace.txt cat /etc/os-release > /dev/null
-grep -q '"/etc/os-release"' /work/trace.txt || die "strace does not trace the open of a file"
+# qemu-user has no ptrace (PTRACE_SETOPTIONS: Function not implemented):
+# then the build skips the trace test; check.sh runs it where ptrace works.
+if $b/strace -f -e trace=%file -o /work/trace.txt cat /etc/os-release > /dev/null 2> /work/strace.err; then
+    grep -q '"/etc/os-release"' /work/trace.txt || die "strace does not trace the open of a file"
+elif grep -q 'PTRACE_SETOPTIONS: Function not implemented' /work/strace.err; then
+    say "no ptrace (qemu-user): skip the trace test"
+else
+    cat /work/strace.err >&2
+    die "strace fails"
+fi
 pack strace /work/stage
 linked
 finish
