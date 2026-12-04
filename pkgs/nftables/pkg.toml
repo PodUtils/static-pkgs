@@ -10,14 +10,11 @@ licence-note = "nftables is GPL-2.0-only (COPYING of the source); libnftables is
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
-repo = "https://git.netfilter.org/nftables"
-ref = "v1.1.7"
-commit = "8c2f60661c9e8e85869f82db25961b45a8d07554"
 tarball = "https://www.netfilter.org/projects/nftables/files/nftables-1.1.7.tar.xz"
 tarball-sha256 = "a6fbf060d8d4fff001517a2b94f356bb4366bfbf0ba366366f9d27cc38caa58f"
 signature = "https://www.netfilter.org/projects/nftables/files/nftables-1.1.7.tar.xz.sig"
 signer = "8C5F7146A1757A65E2422A94D70D1A666ACF2B21"
-note = "The signer is the Netfilter Core Team key of the current releases; the key comes from keyserver.ubuntu.com, and https://www.netfilter.org/projects/nftables/downloads.html links it (coreteam-gpg-key-0xD70D1A666ACF2B21.txt, the same fingerprint) for nftables 1.1.7. The tag v1.1.7 is the tag object 4af22fb3bef5f1672878fd7ee373947c36d33dbd."
+note = "The signer is the Netfilter Core Team key of the current releases; the key comes from keyserver.ubuntu.com, and https://www.netfilter.org/projects/nftables/downloads.html links it (coreteam-gpg-key-0xD70D1A666ACF2B21.txt, the same fingerprint) for nftables 1.1.7. The tag v1.1.7 is the commit 8c2f60661c9e8e85869f82db25961b45a8d07554 (the tag object 4af22fb3bef5f1672878fd7ee373947c36d33dbd). The signed tarball alone is the source: git.netfilter.org refuses the runners at times (2026-12-04)."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"

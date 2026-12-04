@@ -15,8 +15,8 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.1.7`,
 | `nftables-RELEASE-linux-ARCH.linked.txt` | each input file of the static links, its owner, its licence and its source asset |
 | `nftables-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build |
 
-The source, one copy for all hosts: the tarball of upstream (or the git
-archive of the commit of the tag) and its signature, and the source of each `[[dep]]` of `pkg.toml` (libmnl, libnftnl, jansson, ncurses, libedit).
+The source, one copy for all hosts: the tarball of upstream and its
+signature, and the source of each `[[dep]]` of `pkg.toml` (libmnl, libnftnl, jansson, ncurses, libedit).
 
 ## Features
 
@@ -28,7 +28,7 @@ manual pages, xtables (the translation of iptables rules).
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `8C5F7146A1757A65E2422A94D70D1A666ACF2B21` (the Netfilter Core Team key of the current releases; the key comes from keyserver.ubuntu.com), the tag `v1.1.7` at the commit of `pkg.toml`, and that each file of the commit has the same bytes in the tarball. It builds each `[[dep]]` from its checked tarball, runs `configure --with-json --with-cli=editline --with-mini-gmp --disable-shared` and `make` with `-all-static`, strips `nft`, checks that it is static, the version, JSON, libedit and `nft -c` on a ruleset. It writes `linked.txt` from the map of GNU ld.
+uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball and its signature by `8C5F7146A1757A65E2422A94D70D1A666ACF2B21` (the Netfilter Core Team key of the current releases; the key comes from keyserver.ubuntu.com). It does not fetch git: git.netfilter.org refuses the runners at times. It builds each `[[dep]]` from its checked tarball, runs `configure --with-json --with-cli=editline --with-mini-gmp --disable-shared` and `make` with `-all-static`, strips `nft`, checks that it is static, the version, JSON, libedit and `nft -c` on a ruleset. It writes `linked.txt` from the map of GNU ld.
 
 `check.sh` runs after the build: the member of the archive, `check-static.sh` of podcrates, `--version`, `-V` (JSON, libedit), `nft -c` on a ruleset (skipped when the host gives no netlink), `nft --version` in a `scratch` container, and `scripts/pkg.py linked`.
 
