@@ -43,6 +43,13 @@ pkg_source_tarball() {
 # of loongarch64; configure stops at "cannot guess build type".
 aux_update() {
     [ "$(uname -m)" = loongarch64 ] || return 0
+    # brotli (c/common/platform.h): model("small") is not a model of GCC on
+    # loongarch64 (normal, extreme); the hint is empty there. Reproduce:
+    # build brotli 1.2.1 in the Alpine minirootfs of loongarch64.
+    if [ -f "$1/c/common/platform.h" ] && grep -q '__attribute__((model(M)))' "$1/c/common/platform.h"; then
+        sed -i 's|#define BROTLI_MODEL(M) __attribute__((model(M)))|#define BROTLI_MODEL(M) /* M */|' "$1/c/common/platform.h"
+        say "brotli: no model attribute (loongarch64)"
+    fi
     find "$1" \( -name config.guess -o -name config.sub \) -type f > /work/aux.txt
     [ -s /work/aux.txt ] || return 0
     ls -d /usr/share/automake-* > /dev/null 2>&1 || retry apk add automake > /dev/null

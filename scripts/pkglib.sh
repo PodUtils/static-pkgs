@@ -246,7 +246,7 @@ openssl_target() {
         x86_64 | aarch64 | ppc64le) echo "linux-$(uname -m)" ;;
         i?86) echo linux-x86 ;;
         armv*) echo linux-armv4 ;;
-        riscv64 | s390x) echo "linux64-$(uname -m)" ;;
+        riscv64 | s390x | loongarch64) echo "linux64-$(uname -m)" ;;
         *) die "no target of OpenSSL for $(uname -m)" ;;
     esac
 }

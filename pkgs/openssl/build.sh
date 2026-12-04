@@ -23,13 +23,17 @@ dep_cmake brotli -DBROTLI_DISABLE_TESTS=ON -DBROTLI_BUILD_TOOLS=OFF
 # KTLS, the old algorithms (MD2, RC5, weak ciphers) for tests of old
 # peers, and the certificate compression of zlib, brotli and zstd. GNU ld
 # writes the map of the link to /work/maps/openssl.map.
+# enable-ec_nistp_64_gcc_128 needs __int128: 64-bit hosts only.
+nistp=
+case $PKG_ARCH in i686 | armv7 | armv6) ;; *) nistp=enable-ec_nistp_64_gcc_128 ;; esac
 cd "$tree"
+# shellcheck disable=SC2086 # nistp is empty or one word.
 ./Configure --prefix=/usr --libdir=lib --openssldir=/etc/ssl no-shared no-tests no-docs \
-    no-module enable-ktls enable-ec_nistp_64_gcc_128 enable-md2 enable-rc5 \
+    no-module enable-ktls $nistp enable-md2 enable-rc5 \
     enable-weak-ssl-ciphers zlib --with-zlib-include="$deps/zlib/include" \
     --with-zlib-lib="$deps/zlib/lib" enable-brotli --with-brotli-include="$deps/brotli/include" \
     --with-brotli-lib="$deps/brotli/lib" enable-zstd --with-zstd-include="$deps/zstd/include" \
-    --with-zstd-lib="$deps/zstd/lib" -static -Wl,-Map=/work/maps/ "linux-$(uname -m)"
+    --with-zstd-lib="$deps/zstd/lib" -static -Wl,-Map=/work/maps/ "$(openssl_target)"
 make -j"$(nproc)"
 make DESTDIR=/work/dst install_sw
 cd /
