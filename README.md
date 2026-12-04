@@ -61,7 +61,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | fuse3 | published | [fuse3](pkgs/fuse3/README.md) | [`fuse3-3.18.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse3-3.18.3.1) | source | owner |
 | gawk | published | [gawk](pkgs/gawk/README.md) | [`gawk-5.4.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gawk-5.4.2.1) | source | owner |
 | gdb | published | [gdb](pkgs/gdb/README.md) | [`gdb-18.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gdb-18.1) | source | owner |
-| gettext | published | [gettext](pkgs/gettext/README.md) | [`gettext-1.0`](https://github.com/PodUtils/static-pkgs/releases/tag/gettext-1.0) | source | owner |
+| gettext | published | [gettext](pkgs/gettext/README.md) | [`gettext-1.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gettext-1.0.1) | source | owner |
 | git | published | [git](pkgs/git/README.md) | [`git-2.56.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.2) | source | issue #1 |
 | grep | published | [grep](pkgs/grep/README.md) | [`grep-3.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/grep-3.12.1) | source | owner |
 | gzip | published | [gzip](pkgs/gzip/README.md) | [`gzip-1.15.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gzip-1.15.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
@@ -80,12 +80,12 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | nano | published | [nano](pkgs/nano/README.md) | [`nano-9.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nano-9.3.1) | source | owner |
 | net-tools | published | [net-tools](pkgs/net-tools/README.md) | [`net-tools-2.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/net-tools-2.10.1) | source | owner |
 | netcat | published | [netcat](pkgs/netcat/README.md) | [`netcat-4.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/netcat-4.4.1) | source | owner |
-| nftables | published | [nftables](pkgs/nftables/README.md) | [`nftables-1.1.7`](https://github.com/PodUtils/static-pkgs/releases/tag/nftables-1.1.7) | source | podnet, podinit (survey T-015) |
+| nftables | published | [nftables](pkgs/nftables/README.md) | [`nftables-1.1.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nftables-1.1.7.1) | source | podnet, podinit (survey T-015) |
 | node | published | [node](pkgs/node/README.md) | [`node-26.14.0`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0) | source | podvm (COORD-277) |
 | openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2.1) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
 | openssl | published | [openssl](pkgs/openssl/README.md) | [`openssl-4.1.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssl-4.1.1.1) | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
-| openvpn | published | [openvpn](pkgs/openvpn/README.md) | [`openvpn-2.7.10`](https://github.com/PodUtils/static-pkgs/releases/tag/openvpn-2.7.10) | source | owner |
-| passt | published | [passt](pkgs/passt/README.md) | [`passt-2026.10.02`](https://github.com/PodUtils/static-pkgs/releases/tag/passt-2026.10.02) | source | survey T-015 |
+| openvpn | published | [openvpn](pkgs/openvpn/README.md) | [`openvpn-2.7.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openvpn-2.7.10.1) | source | owner |
+| passt | published | [passt](pkgs/passt/README.md) | [`passt-2026.10.02.1`](https://github.com/PodUtils/static-pkgs/releases/tag/passt-2026.10.02.1) | source | survey T-015 |
 | patchelf | published | [patchelf](pkgs/patchelf/README.md) | [`patchelf-0.19.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/patchelf-0.19.3.1) | source | owner |
 | pkgconf | published | [pkgconf](pkgs/pkgconf/README.md) | [`pkgconf-3.0.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/pkgconf-3.0.11.1) | source | owner |
 | procps | published | [procps-ng](pkgs/procps-ng/README.md) | [`procps-ng-4.0.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/procps-ng-4.0.7.1) | source | owner |
@@ -101,7 +101,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | shadow | published | [shadow](pkgs/shadow/README.md) | [`shadow-4.20.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/shadow-4.20.4.1) | source | owner |
 | shellcheck | published | [shellcheck](pkgs/shellcheck/README.md) | [`shellcheck-0.12.0`](https://github.com/PodUtils/static-pkgs/releases/tag/shellcheck-0.12.0) | mirror | all projects (survey T-015) |
 | skopeo | published | [skopeo](pkgs/skopeo/README.md) | [`skopeo-1.25.2`](https://github.com/PodUtils/static-pkgs/releases/tag/skopeo-1.25.2) | source | podrunner, podos (survey T-015) |
-| slirp4netns | published | [slirp4netns](pkgs/slirp4netns/README.md) | [`slirp4netns-1.3.7`](https://github.com/PodUtils/static-pkgs/releases/tag/slirp4netns-1.3.7) | source | owner |
+| slirp4netns | published | [slirp4netns](pkgs/slirp4netns/README.md) | [`slirp4netns-1.3.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/slirp4netns-1.3.7.1) | source | owner |
 | socat | published | [socat](pkgs/socat/README.md) | [`socat-1.8.1.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/socat-1.8.1.3.1) | source | issue #1 |
 | sqlite | published | [sqlite](pkgs/sqlite/README.md) | [`sqlite-3.54.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sqlite-3.54.1.1) | source | owner |
 | squashfs-tools | published | [squashfs-tools](pkgs/squashfs-tools/README.md) | [`squashfs-tools-4.7.5.1`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfs-tools-4.7.5.1) | source | survey T-015, owner |
@@ -121,12 +121,12 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | virtiofsd | published | [virtiofsd](pkgs/virtiofsd/README.md) | [`virtiofsd-1.15.0`](https://github.com/PodUtils/static-pkgs/releases/tag/virtiofsd-1.15.0) | source | survey T-015 |
 | vnstat | published | [vnstat](pkgs/vnstat/README.md) | [`vnstat-2.14.1`](https://github.com/PodUtils/static-pkgs/releases/tag/vnstat-2.14.1) | source | owner |
 | websocat | published | [websocat](pkgs/websocat/README.md) | [`websocat-1.14.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/websocat-1.14.2.1) | mirror | survey T-015 |
-| wget | published | [wget](pkgs/wget/README.md) | [`wget-1.25.0`](https://github.com/PodUtils/static-pkgs/releases/tag/wget-1.25.0) | source | owner |
+| wget | published | [wget](pkgs/wget/README.md) | [`wget-1.25.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/wget-1.25.0.1) | source | owner |
 | which | published | [which](pkgs/which/README.md) | [`which-2.26.1`](https://github.com/PodUtils/static-pkgs/releases/tag/which-2.26.1) | source | owner |
 | wireguard-tools | published | [wireguard-tools](pkgs/wireguard-tools/README.md) | [`wireguard-tools-1.0.20260223.1`](https://github.com/PodUtils/static-pkgs/releases/tag/wireguard-tools-1.0.20260223.1) | source | podnet, podinit (survey T-015), owner |
-| xclip | published | [xclip](pkgs/xclip/README.md) | [`xclip-0.13`](https://github.com/PodUtils/static-pkgs/releases/tag/xclip-0.13) | source | owner |
-| xdotool | published | [xdotool](pkgs/xdotool/README.md) | [`xdotool-4.20260303.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xdotool-4.20260303.1) | source | owner |
-| xorriso | published | [xorriso](pkgs/xorriso/README.md) | [`xorriso-1.5.8`](https://github.com/PodUtils/static-pkgs/releases/tag/xorriso-1.5.8) | source | survey T-015 |
+| xclip | published | [xclip](pkgs/xclip/README.md) | [`xclip-0.13.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xclip-0.13.1) | source | owner |
+| xdotool | published | [xdotool](pkgs/xdotool/README.md) | [`xdotool-4.20260303.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xdotool-4.20260303.1.1) | source | owner |
+| xorriso | published | [xorriso](pkgs/xorriso/README.md) | [`xorriso-1.5.8.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xorriso-1.5.8.1) | source | survey T-015 |
 | xz | published | [xz](pkgs/xz/README.md) | [`xz-5.8.4.2`](https://github.com/PodUtils/static-pkgs/releases/tag/xz-5.8.4.2) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | zig | published | [zig](pkgs/zig/README.md) | [`zig-0.17.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zig-0.17.1) | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | zip | published | [gzip](pkgs/gzip/README.md) | [`gzip-1.15.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gzip-1.15.1) | source | owner |
