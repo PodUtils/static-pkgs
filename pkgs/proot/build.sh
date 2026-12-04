@@ -69,12 +69,18 @@ stage_check
 b=/work/stage/bin
 $b/proot -V | grep -q "[[:space:]]$PKG_VERSION\$" || die "proot -V does not give $PKG_VERSION"
 $b/care -V | grep -q '[[:space:]]2\.[0-9.]*$' || die "care -V gives no version"
-mkdir -p /work/t
-echo hello > /work/t/f
-[ "$($b/proot -b /work/t:/mnt cat /mnt/f)" = hello ] || die "proot -b does not bind a directory"
-[ "$($b/proot -0 id -u)" = 0 ] || die "proot -0 does not give the uid 0"
-(cd /work && $b/care -o /work/c.tar.gz cat /work/t/f > /dev/null 2>&1) || die "care fails"
-tar -tzf /work/c.tar.gz | grep -q 're-execute.sh' || die "the archive of care has no re-execute.sh"
+# qemu-user has no ptrace: there the build skips the tests of a run
+# (check.sh does the same).
+if $b/proot true 2> /dev/null; then
+    mkdir -p /work/t
+    echo hello > /work/t/f
+    [ "$($b/proot -b /work/t:/mnt cat /mnt/f)" = hello ] || die "proot -b does not bind a directory"
+    [ "$($b/proot -0 id -u)" = 0 ] || die "proot -0 does not give the uid 0"
+    (cd /work && $b/care -o /work/c.tar.gz cat /work/t/f > /dev/null 2>&1) || die "care fails"
+    tar -tzf /work/c.tar.gz | grep -q 're-execute.sh' || die "the archive of care has no re-execute.sh"
+else
+    say "proot cannot trace on this host (ptrace): skip the tests of a run"
+fi
 pack proot /work/stage
 linked dep:talloc dep:libarchive
 finish
