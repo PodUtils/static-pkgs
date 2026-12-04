@@ -66,7 +66,13 @@ dep_source() {
     verify "/out/source/$dsig" "/out/source/$4" "$(dep_get "$1" signer)"
     tar -xzf "/out/source/$4" -C "$src"
     [ -d "$src/${4%.tar.gz}" ] || die "$4 has no ${4%.tar.gz}/"
+    aux_update "$src/${4%.tar.gz}"
 }
+
+# aux_update of scripts/pkglib2.sh (it uses say and retry of this file):
+# on loongarch64, the config.guess and config.sub of automake.
+# shellcheck source=/dev/null # scripts/pkglib2.sh, at /scripts in the container.
+. /scripts/pkglib2.sh
 
 # The common options of the two builds of ncurses: static, with the
 # terminfo library apart (libtinfow), and no C++, Ada or manual pages.
@@ -117,6 +123,9 @@ got=$(git -C /work/git rev-parse "refs/tags/$PKG_SOURCE_REF^{commit}")
 [ "$got" = "$PKG_SOURCE_COMMIT" ] || die "$PKG_SOURCE_REF is the commit $got, not the pin $PKG_SOURCE_COMMIT"
 mkdir -p /work/tree
 git -C /work/git archive "$PKG_SOURCE_COMMIT" | tar -x -C /work/tree
+# aux_update changes the tarball (loongarch64): change the commit the same way.
+aux_update "$tree"
+aux_update /work/tree > /dev/null
 rc=0
 diff -rq --no-dereference /work/tree "$tree" > /work/tree.diff || rc=$?
 [ "$rc" -le 1 ] || die "diff of the commit and the tarball failed with exit $rc"
