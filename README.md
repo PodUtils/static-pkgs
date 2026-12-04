@@ -79,7 +79,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | mtools | published | [mtools](pkgs/mtools/README.md) | [`mtools-4.0.50.1`](https://github.com/PodUtils/static-pkgs/releases/tag/mtools-4.0.50.1) | source | survey T-015 |
 | nano | published | [nano](pkgs/nano/README.md) | [`nano-9.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nano-9.3.1) | source | owner |
 | net-tools | published | [net-tools](pkgs/net-tools/README.md) | [`net-tools-2.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/net-tools-2.10.1) | source | owner |
-| netcat | published | [netcat](pkgs/netcat/README.md) | [`netcat-4.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/netcat-4.4.1) | source | owner |
+| netcat | published | [netcat](pkgs/netcat/README.md) | [`netcat-4.4.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/netcat-4.4.1.1) | source | owner |
 | nftables | published | [nftables](pkgs/nftables/README.md) | [`nftables-1.1.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nftables-1.1.7.1) | source | podnet, podinit (survey T-015) |
 | node | published | [node](pkgs/node/README.md) | [`node-26.14.0`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0) | source | podvm (COORD-277) |
 | openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2.1) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
