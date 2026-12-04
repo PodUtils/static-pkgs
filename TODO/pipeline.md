@@ -396,6 +396,12 @@ With about 40 releases at once, `github.token` reached its limit of the API of G
   (7zip, dropbear, libarchive, wireguard-tools, e2fsprogs, iproute2 and
   rsync, each `.1`) publish through `scripts/publish.sh`.
 
+* 2026-12-04: the publish of util-linux-2.42.4.1 (about 1100 assets,
+  nine hosts) reached the API limit; the job stopped at its limit of 30
+  minutes while `retry` waited. The job `publish` has 360 minutes, the
+  job `tag` 80 (the 70 minutes of `retry`). A rerun of the failed jobs
+  finishes the draft.
+
 ## Prove
 
 ```sh

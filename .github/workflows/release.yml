@@ -274,7 +274,8 @@ jobs:
     if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
     needs: [plan, assemble, image]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # scripts/publish.sh retry waits for the API limit for up to 70 minutes.
+    timeout-minutes: 80
     permissions:
       # The push of the tag.
       contents: write
@@ -302,7 +303,9 @@ jobs:
     if: github.ref_type == 'tag'
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The API limit of github.token is about 1000 calls in each hour, one
+    # call for each asset: util-linux for nine hosts has about 1100 assets.
+    timeout-minutes: 360
     permissions:
       # The release.
       contents: write

@@ -11,7 +11,8 @@
 # TAG is never changed: exit 1.
 # retry: run the command again after a failure (the API limit of
 # github.token: HTTP 403), with a wait of 2, 4, 8, ... minutes, for at most
-# 70 minutes in all.
+# 70 minutes in all. A release with more assets than the limit of one
+# hour takes more than one hour: the job publish has 360 minutes.
 # GH_TOKEN and GITHUB_REPOSITORY come from the workflow.
 set -eu
 die() { echo "publish: $*" >&2; exit 1; }
