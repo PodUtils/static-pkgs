@@ -84,13 +84,17 @@ case ${1:-} in
         [ "$#" -eq 4 ] || die "usage: publish.sh release TAG DIR NOTES"
         tag=$2 dir=$3 notes=$4
         rel=$(release_of "$tag")
+        top=$(pwd)
         cd "$dir"
         case ${rel#* } in
             "")
                 # A draft first: the release shows only when each file is in it.
-                retry gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-                    --title "$tag" --notes-file "$notes"
-                rel=$(release_of "$tag")
+                # The POST gives the ID: the list of releases can show a new
+                # draft some seconds later (run 47336010667).
+                git -C "$top" rev-parse -q --verify "refs/tags/$tag" > /dev/null || die "no tag $tag"
+                rel="$(retry gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+                    -f tag_name="$tag" -f name="$tag" -F draft=true -F body=@"$notes" \
+                    --jq .id) true"
                 ;;
             true) echo "publish: the draft of $tag exists: it keeps each asset with the same SHA-256" ;;
             *) die "the release $tag is published: it does not change" ;;
