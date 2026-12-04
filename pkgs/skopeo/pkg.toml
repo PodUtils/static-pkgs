@@ -6,7 +6,7 @@ version = "1.25.2"
 summary = "skopeo 1.25.2, the tool of container images and registries, fully static (Go, CGO_ENABLED=0, the OpenPGP of Go)"
 licence = "Apache-2.0"
 licence-note = "skopeo is Apache-2.0 (LICENSE of the source). The git archive of the commit holds vendor/ with the source of each Go module of the link (Apache-2.0, BSD, MIT, MPL-2.0 and ISC; vendor/*/LICENSE). The Go standard library is BSD-3-Clause. The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/containers/skopeo.git"

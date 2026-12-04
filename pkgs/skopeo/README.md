@@ -1,12 +1,12 @@
 # skopeo
 
 skopeo 1.25.2, the tool of container images and registries, fully static
-(Go with `CGO_ENABLED=0`), for a Linux host (amd64, arm64). Upstream
+(Go with `CGO_ENABLED=0`), for a Linux host (each of `hosts` in `pkg.toml`). Upstream
 publishes no Linux binary.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.25.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.25.2`, or
 `1.25.2.N` for a rebuild):
 
 | Asset | Member or contents |
