@@ -372,7 +372,7 @@ A podos release with QEMU and Cloud Hypervisor (podos `T-021` to `T-023`).
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -391,6 +391,10 @@ With about 40 releases at once, `github.token` reached its limit of the API of G
   makes the draft, uploads each file (`--clobber`), then publishes; a
   draft of a failed run takes the files again; a published release does
   not change (exit 1). A test with a stub `gh` passes the three cases.
+
+* 2026-12-04: the first runs in CI pass. The seven releases of wave 2a
+  (7zip, dropbear, libarchive, wireguard-tools, e2fsprogs, iproute2 and
+  rsync, each `.1`) publish through `scripts/publish.sh`.
 
 ## Prove
 

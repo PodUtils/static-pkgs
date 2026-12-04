@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 19 entries: 1 open, 3 partial, 1 blocked, 14 done.
+`TODO/INDEX.md` holds 19 entries: 1 open, 2 partial, 1 blocked, 15 done.
 
 ## State
 
@@ -54,7 +54,7 @@
 17. `T-014` (partial): The nine hosts (qemu-user; loongarch64 from the
     Alpine minirootfs). 54 packages done; the next waves:
     `docs/HANDOFF.md`, "Next steps".
-18. `T-019` (partial): A release survives the API limit of github.token.
+18. `T-019` (done): A release survives the API limit of github.token.
 19. `T-018` (blocked): qemu and cloud-hypervisor move to podos.
 
 ## Questions for the owner

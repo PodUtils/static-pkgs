@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**19 entries: 1 open, 3 partial, 1 blocked, 14 done.**
+**19 entries: 1 open, 2 partial, 1 blocked, 15 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 1 | 3 | 0 | 4 | 8 |
+| P2 | 1 | 2 | 0 | 5 | 8 |
 | P3 | 0 | 0 | 1 | 0 | 1 |
-| **All** | 1 | 3 | 1 | 14 | 19 |
+| **All** | 1 | 2 | 1 | 15 | 19 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -57,4 +57,4 @@ entries.
 | [T-016](tools.md) | P2 | L | M3 | feature | done | Add the tools of the list of the owner |
 | [T-017](tools.md) | P2 | M | M3 | feature | open | Rebuild the published tools with all their features |
 | [T-018](pipeline.md) | P3 | S | M3 | chore | blocked | Stop the releases of qemu and cloud-hypervisor when podos holds them (PodUtils/podos#5) |
-| [T-019](pipeline.md) | P2 | S | M3 | bug | partial | A release survives the API limit of github.token |
+| [T-019](pipeline.md) | P2 | S | M3 | bug | done | A release survives the API limit of github.token |
