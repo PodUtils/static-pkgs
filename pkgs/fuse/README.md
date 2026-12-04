@@ -1,13 +1,14 @@
 # fuse
 
 The helpers of libfuse 2.9.9 (FUSE 2), fully static with musl, for a
-Linux host (amd64, arm64): `fusermount`, `mount.fuse` and
+Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): `fusermount`, `mount.fuse` and
 `ulockmgr_server`. 2.9.9 is the last release of libfuse 2. The helpers
 of libfuse 3 are in the package `fuse3`.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`2.9.9`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`2.9.9`, or
 `2.9.9.N` for a rebuild):
 
 | Asset | Member or contents |

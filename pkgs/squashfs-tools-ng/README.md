@@ -1,14 +1,15 @@
 # squashfs-tools-ng
 
 squashfs-tools-ng 1.3.2, the tools of libsquashfs for the SquashFS file
-system, fully static with musl, for a Linux host (amd64, arm64):
+system, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64):
 `gensquashfs`, `rdsquashfs`, `sqfs2tar`, `tar2sqfs` and `sqfsdiff`. It
 links zlib, xz (liblzma), lz4, zstd, bzip2 and lzo, each built from its
 pinned tarball.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.3.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.3.2`, or
 `1.3.2.N` for a rebuild):
 
 | Asset | Member or contents |

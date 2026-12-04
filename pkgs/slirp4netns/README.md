@@ -2,12 +2,13 @@
 
 slirp4netns 1.3.7, the user-mode network of a network namespace for a
 user that is not root (rootless containers), fully static with musl, for
-a Linux host (amd64, arm64). It links libslirp 4.9.7, glib 2.88.4 and
+a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64). It links libslirp 4.9.7, glib 2.88.4 and
 libseccomp 2.6.2, each built from its pinned source.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.3.7`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.3.7`, or
 `1.3.7.N` for a rebuild):
 
 | Asset | Member or contents |

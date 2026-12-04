@@ -1,13 +1,14 @@
 # openvpn
 
-OpenVPN 2.7.10, fully static with musl, for a Linux host (amd64, arm64):
+OpenVPN 2.7.10, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64):
 `openvpn`. It links OpenSSL 4.1.1, LZO 2.10, LZ4 1.11.1, libnl 3.12.0
 (libnl-genl) and libcap-ng 1.0, each built from its pinned source of
 upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`2.7.10`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`2.7.10`, or
 `2.7.10.N` for a rebuild):
 
 | Asset | Member or contents |

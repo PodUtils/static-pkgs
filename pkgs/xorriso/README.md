@@ -2,13 +2,14 @@
 
 GNU xorriso 1.5.8.pl02, the tool that makes, reads and changes ISO 9660
 images (Rock Ridge, Joliet, El Torito, zisofs, jigdo) and writes optical
-media, fully static with musl, for a Linux host (amd64, arm64):
+media, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64):
 `xorriso`, and its personalities `xorrisofs` (mkisofs), `osirrox` and
 `xorrecord` (cdrecord).
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.5.8`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.5.8`, or
 `1.5.8.N` for a rebuild):
 
 | Asset | Member or contents |

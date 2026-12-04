@@ -7,7 +7,7 @@ version = "2026.10.02"
 summary = "passt and pasta 2026_10_02.cba3570 (user-mode networking for virtual machines and namespaces), fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "passt is GPL-2.0-or-later AND BSD-3-Clause (LICENSES/ and the header of each file). The git archive of the pinned commit is the source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://passt.top/passt"

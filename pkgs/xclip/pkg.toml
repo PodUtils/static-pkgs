@@ -7,7 +7,7 @@ version = "0.13"
 summary = "xclip 0.13 with a static X11 stack (libX11, libxcb, libXmu, libXt), fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "xclip is GPL-2.0-or-later (COPYING of the source). The libraries of X.Org (libX11, libxcb, libXau, libXdmcp, libXext, libXmu, libXt, libSM, libICE) are MIT or X11. The source of xclip and of each [[dep]] is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/astrand/xclip.git"

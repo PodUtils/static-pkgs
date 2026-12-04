@@ -1,7 +1,7 @@
 # proot
 
 PRoot 5.5.0 and CARE 2.3.0, fully static with musl, for a Linux host
-(amd64, arm64). `proot` gives chroot, mount --bind and binfmt_misc
+(amd64, arm64, i686, armv7, armv6). `proot` gives chroot, mount --bind and binfmt_misc
 (qemu) to a user that is not root, with ptrace. `care` runs a command
 under proot and records each file that it uses in an archive, to run it
 again on another host. They link talloc 2.5.0 and (care) libarchive
@@ -9,7 +9,7 @@ again on another host. They link talloc 2.5.0 and (care) libarchive
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`5.5.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`5.5.0`, or
 `5.5.0.N` for a rebuild):
 
 | Asset | Member or contents |

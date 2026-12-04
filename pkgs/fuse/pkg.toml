@@ -7,7 +7,7 @@ version = "2.9.9"
 summary = "fusermount, mount.fuse and ulockmgr_server of libfuse 2.9.9, fully static with musl"
 licence = "GPL-2.0-only"
 licence-note = "The programs of util/ are GPL-2.0-only; the library libfuse (lib/) is LGPL-2.1-only (COPYING and COPYING.LIB of the source). The source tarball, its signature and the patch are assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 patches = ["patches/version-options.patch"]
 
 [source]

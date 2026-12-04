@@ -3,11 +3,12 @@
 passt and pasta `2026_10_02.cba3570` (the package version is
 `2026.10.02`), user-mode networking for virtual machines (passt) and
 network namespaces (pasta), fully static with musl, for a
-Linux host (amd64, arm64).
+Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64).
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`2026.10.02`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`2026.10.02`, or
 `2026.10.02.N` for a rebuild):
 
 | Asset | Member or contents |

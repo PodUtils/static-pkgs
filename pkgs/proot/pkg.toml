@@ -8,7 +8,7 @@ version = "5.5.0"
 summary = "proot 5.5.0 and care 2.3.0 with talloc 2.5.0 and libarchive 3.8.11 (zlib, xz, lzo), fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "PRoot and CARE are GPL-2.0-or-later (COPYING of the source); lib/uthash (the dep uthash, headers) is BSD-1-Clause. talloc is LGPL-3.0-or-later, libarchive is BSD-2-Clause, zlib is Zlib, liblzma is 0BSD, lzo is GPL-2.0-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6"]
 
 [source]
 repo = "https://github.com/proot-me/proot.git"

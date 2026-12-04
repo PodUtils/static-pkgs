@@ -1,13 +1,14 @@
 # xclip
 
 xclip 0.13, the X selections (the clipboard) from the command line, fully
-static with musl, for a Linux host (amd64, arm64). It links a static X11
+static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64). It links a static X11
 stack: libX11, libxcb, libXext and libICE of Alpine, and libXau,
 libXdmcp, libSM, libXt and libXmu built from their pinned tarballs.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`0.13`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`0.13`, or
 `0.13.N` for a rebuild):
 
 | Asset | Member or contents |

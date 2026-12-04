@@ -8,7 +8,7 @@ version = "4.20260303.1"
 summary = "xdotool 4.20260303.1 with a static X11 stack (libX11, libxcb, libXtst, libXinerama, libxkbcommon), fully static with musl"
 licence = "BSD-3-Clause"
 licence-note = "xdotool is BSD-3-Clause (COPYRIGHT of the source). The libraries of X.Org (libX11, libxcb, libXau, libXdmcp, libXext, libXi, libXfixes, libXtst, libXinerama) are MIT or X11; libxkbcommon is MIT. The source of xdotool and of each [[dep]] is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/jordansissel/xdotool.git"

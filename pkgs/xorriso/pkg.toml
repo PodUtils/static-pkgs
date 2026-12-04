@@ -7,7 +7,7 @@ version = "1.5.8"
 summary = "GNU xorriso 1.5.8.pl02 (xorriso, xorrisofs, osirrox, xorrecord) with zlib, bzip2 (jigdo), ACL, xattr and GNU readline, fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "GNU xorriso is GPL-3.0-or-later; it holds libburn, libisofs and libisoburn (GPL-2.0-or-later) and libjte (GPL-2.0-or-later), COPYING and COPYRIGHT of the source. GNU readline is GPL-3.0-or-later, ncurses is X11-distribute-modifications-variant, zlib is Zlib, bzip2 is bzip2-1.0.6, attr and acl are LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 tarball = "https://ftpmirror.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz"

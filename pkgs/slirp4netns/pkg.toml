@@ -8,7 +8,7 @@ version = "1.3.7"
 summary = "slirp4netns 1.3.7 with libslirp 4.9.7, glib 2.88.4 and libseccomp 2.6.2, fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "slirp4netns is GPL-2.0-or-later (COPYING of the source); vendor/parson is MIT. libslirp is BSD-3-Clause, glib is LGPL-2.1-or-later, libseccomp is LGPL-2.1-only. libcap (BSD-3-Clause OR GPL-2.0-only) gives a header only. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/rootless-containers/slirp4netns.git"

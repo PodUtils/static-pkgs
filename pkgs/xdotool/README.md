@@ -2,14 +2,15 @@
 
 xdotool 4.20260303.1, fake input of the keyboard and the mouse and the
 control of the windows of X11 from the command line, fully static with
-musl, for a Linux host (amd64, arm64). It links a static X11 stack:
+musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64). It links a static X11 stack:
 libX11, libxcb, libXext, libXi, libXtst and libxkbcommon of Alpine, and
 libXau, libXdmcp, libXfixes and libXinerama built from their pinned
 tarballs.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE
 (`4.20260303.1`, or `4.20260303.1.N` for a rebuild):
 
 | Asset | Member or contents |

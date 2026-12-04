@@ -1,14 +1,15 @@
 # fuse-exfat
 
 exfat 1.4.0 (the Free exFAT implementation), fully static with musl, for
-a Linux host (amd64, arm64): the file system in user space
+a Linux host (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64): the file system in user space
 `mount.exfat-fuse` (FUSE 2, with libfuse 2.9.9) and the tools of
 exfat-utils: `mkexfatfs`, `exfatfsck`, `dumpexfat`, `exfatlabel`,
 `exfatattrib`.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.4.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.4.0`, or
 `1.4.0.N` for a rebuild):
 
 | Asset | Member or contents |
