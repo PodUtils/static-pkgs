@@ -7,6 +7,7 @@
 # The archive holds ./bin/gawk, a static ELF, and the link awk. gawk
 # reports the version of pkg.toml, runs a program with arrays, regular
 # expressions and printf, and big numbers with -M when it has MPFR. gawk
+# links GNU readline (linked.txt, INPUTRC in the binary). gawk
 # reports its version in a scratch container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,5 +27,10 @@ if "$b/gawk" --version | grep -q 'MPFR'; then
     echo "check: gawk -M computes 2^100"
 fi
 echo "check: gawk runs arrays, gsub and printf"
+# GNU readline (the line editing of the debugger): libreadline.a is in the
+# link, and gawk reads INPUTRC.
+grep -q '/libreadline\.a	dep:readline	' "$dist/gawk-$release-linux-$arch.linked.txt" || die "gawk does not link GNU readline"
+grep -aq INPUTRC "$b/gawk" || die "gawk has no GNU readline (INPUTRC)"
+echo "check: gawk links GNU readline"
 ck_scratch "GNU Awk $version" /bin/gawk --version
 ck_end
