@@ -1,6 +1,7 @@
 # curl
 
-curl 8.23.0, fully static with musl, for a Linux host (amd64, arm64),
+curl 8.23.0, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64),
 with each optional library that builds static: OpenSSL 4.1.1, nghttp2
 (HTTP/2), ngtcp2 and nghttp3 (HTTP/3 by the QUIC API of OpenSSL), c-ares
 (asynchronous DNS), libssh2 (SCP, SFTP), zstd, brotli, zlib, libidn2 with

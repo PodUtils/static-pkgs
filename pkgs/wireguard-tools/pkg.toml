@@ -6,7 +6,7 @@ version = "1.0.20260223"
 summary = "wireguard-tools 1.0.20260223: wg (static with musl) and the bash script wg-quick"
 licence = "GPL-2.0-only"
 licence-note = "wireguard-tools is GPL-2.0-only (COPYING of the source); some files are MIT. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.zx2c4.com/wireguard-tools"

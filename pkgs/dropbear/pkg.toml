@@ -7,7 +7,7 @@ version = "2026.94"
 summary = "Dropbear SSH 2026.94 (dropbear, dbclient, dropbearkey, dropbearconvert) with zlib, fully static with musl"
 licence = "MIT"
 licence-note = "Dropbear is MIT (LICENSE of the source); its bundled libtomcrypt and libtommath are public domain (Unlicense), and some files are BSD-style (LICENSE gives each). zlib is Zlib. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/mkj/dropbear.git"

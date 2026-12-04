@@ -1,6 +1,7 @@
 # wireguard-tools
 
-wireguard-tools 1.0.20260223 for a Linux host (amd64, arm64): `wg`,
+wireguard-tools 1.0.20260223 for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `wg`,
 fully static with musl, and `wg-quick`, the bash script of upstream for
 Linux.
 

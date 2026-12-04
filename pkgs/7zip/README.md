@@ -1,7 +1,8 @@
 # 7zip
 
 7zz of 7-Zip 26.06, the console program of 7-Zip with each format and
-codec, fully static with musl, for a Linux host (amd64, arm64). The
+codec, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64). The
 static `7zzs` of upstream links glibc; this recipe builds 7zz from the
 official source tarball with musl.
 

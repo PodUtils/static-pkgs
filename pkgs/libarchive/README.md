@@ -1,7 +1,8 @@
 # libarchive
 
 The programs of libarchive 3.8.11, fully static with musl, for a Linux
-host (amd64, arm64): `bsdtar`, `bsdcpio`, `bsdcat` and `bsdunzip`. They
+host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `bsdtar`, `bsdcpio`, `bsdcat` and `bsdunzip`. They
 link zlib 1.4, bzip2 1.0.8, liblzma of xz 5.8.4, zstd 1.6.0, lz4 1.11.1,
 OpenSSL 4.1.1, expat 2.11.0, attr 2.6.0 and acl 2.4.0, each built from
 its pinned tarball of upstream.

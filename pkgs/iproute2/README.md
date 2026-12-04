@@ -1,6 +1,7 @@
 # iproute2
 
-iproute2 7.3.0, fully static with musl, for a Linux host (amd64, arm64):
+iproute2 7.3.0, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64):
 `ip`, `ss`, `tc`, `bridge`, `devlink`, `dcb`, `dpll`, `genl`, `ifstat`,
 `lnstat`, `netshaper`, `nstat`, `rdma`, `rtacct`, `rtmon`, `tipc` and
 `vdpa`. It links libmnl 1.0.5 and libcap 2.78, each built from its

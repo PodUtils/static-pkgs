@@ -7,7 +7,7 @@ version = "3.5.2"
 summary = "rsync 3.5.2 with OpenSSL 4 (MD4, MD5), xxhash, zstd, lz4, zlib, ACLs and extended attributes, fully static with musl"
 licence = "GPL-3.0-or-later"
 licence-note = "rsync is GPL-3.0-or-later (COPYING of the source), with the built-in popt (MIT) and zlib. OpenSSL is Apache-2.0, xxhash (library) is BSD-2-Clause, zstd is BSD-3-Clause OR GPL-2.0-only, lz4 is BSD-2-Clause, acl and attr are LGPL-2.1-or-later. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/RsyncProject/rsync.git"

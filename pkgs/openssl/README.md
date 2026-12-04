@@ -1,7 +1,8 @@
 # openssl
 
 The `openssl` command of OpenSSL 4.1.1, fully static with musl, for a
-Linux host (amd64, arm64). The providers default, legacy and base are in
+Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64). The providers default, legacy and base are in
 the binary (`no-module`). It links zlib 1.4, brotli 1.2.1 and zstd 1.6.0
 (the compression of certificates), each built from its pinned source of
 upstream.

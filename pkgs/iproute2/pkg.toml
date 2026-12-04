@@ -7,7 +7,7 @@ version = "7.3.0"
 summary = "iproute2 7.3.0 (ip, ss, tc, bridge, devlink, rdma, dcb, vdpa and the other tools) with libmnl and libcap, fully static with musl"
 licence = "GPL-2.0-or-later"
 licence-note = "iproute2 is GPL-2.0-or-later (COPYING of the source). libmnl is LGPL-2.1-or-later; libcap is BSD-3-Clause OR GPL-2.0-only. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.kernel.org/pub/scm/network/iproute2/iproute2.git"

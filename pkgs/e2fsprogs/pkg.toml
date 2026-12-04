@@ -7,7 +7,7 @@ version = "1.47.4"
 summary = "e2fsprogs 1.47.4 (mke2fs, e2fsck, tune2fs, resize2fs, debugfs, dumpe2fs, chattr, lsattr and the others) with its own libblkid and libuuid, fully static with musl"
 licence = "GPL-2.0-only"
 licence-note = "e2fsprogs is GPL-2.0-only; lib/ext2fs and lib/e2p are LGPL-2.0-only, lib/uuid is BSD-3-Clause, lib/ss and lib/et are MIT-style (NOTICE of the source). The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://git.kernel.org/pub/scm/fs/ext2/e2fsprogs.git"

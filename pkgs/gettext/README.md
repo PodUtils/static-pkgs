@@ -1,7 +1,8 @@
 # gettext
 
 The programs of GNU gettext 1.0, fully static with musl, for a Linux host
-(amd64, arm64): `msgattrib`, `msgcat`, `msgcmp`, `msgcomm`, `msgconv`,
+(amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `msgattrib`, `msgcat`, `msgcmp`, `msgcomm`, `msgconv`,
 `msgen`, `msgexec`, `msgfilter`, `msgfmt`, `msggrep`, `msginit`,
 `msgmerge`, `msgpre`, `msgunfmt`, `msguniq`, `recode-sr-latin`,
 `xgettext` (gettext-tools) and `gettext`, `ngettext`, `printf_gettext`,

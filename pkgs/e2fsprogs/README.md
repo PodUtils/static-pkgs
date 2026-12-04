@@ -1,7 +1,8 @@
 # e2fsprogs
 
 e2fsprogs 1.47.4, the tools of the ext2, ext3 and ext4 file systems,
-fully static with musl, for a Linux host (amd64, arm64): `mke2fs`,
+fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `mke2fs`,
 `e2fsck`, `tune2fs`, `resize2fs`, `debugfs`, `dumpe2fs`, `e2image`,
 `e2undo`, `e2freefrag`, `e4defrag`, `e4crypt`, `filefrag`, `chattr`,
 `lsattr`, `badblocks`, `logsave`, `mklost+found`, and the second names

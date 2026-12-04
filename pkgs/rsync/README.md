@@ -1,6 +1,7 @@
 # rsync
 
-rsync 3.5.2, fully static with musl, for a Linux host (amd64, arm64). It
+rsync 3.5.2, fully static with musl, for a Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64). It
 links OpenSSL 4.1.1, xxhash 0.8.4, zstd 1.6.0, lz4 1.11.1, attr 2.6.0
 and acl 2.4.0, each built from its pinned source of upstream, and uses
 its built-in popt and zlib.
