@@ -1,14 +1,14 @@
 # swtpm
 
 swtpm 0.10.2, the software TPM emulator, fully static with musl, for a
-Linux host (amd64, arm64): `swtpm`, `swtpm_setup`, `swtpm_ioctl` and
+Linux host (each of `hosts` in `pkg.toml`): `swtpm`, `swtpm_setup`, `swtpm_ioctl` and
 `swtpm_bios`. They link libtpms 0.10.3 (TPM 1.2 and TPM 2.0), OpenSSL
 4.1.1, glib 2.90.2 (with libffi 3.8.2, PCRE2 and zlib), json-glib 1.10.8
 and libtasn1 4.21.0, each built from its pinned tarball of upstream.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`0.10.2`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`0.10.2`, or
 `0.10.2.N` for a rebuild):
 
 | Asset | Member or contents |
