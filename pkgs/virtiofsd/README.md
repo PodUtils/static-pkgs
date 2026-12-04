@@ -2,11 +2,16 @@
 
 virtiofsd 1.15.0, the vhost-user virtio-fs device backend that shares a
 directory of the host with a virtual machine (QEMU, cloud-hypervisor),
-fully static with musl, for a Linux host (amd64, arm64).
+fully static with musl, for a Linux host (each of `hosts` in `pkg.toml`).
+
+Hosts: the 64-bit hosts only (amd64, arm64, riscv64, ppc64le, s390x,
+loongarch64). The crate `vm-memory` 0.18.0 (rust-vmm) of the link stops
+the build of a 32-bit target (`compile_error!` in `src/lib.rs`): no
+i686, armv7 or armv6.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`1.15.0`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`1.15.0`, or
 `1.15.0.N` for a rebuild):
 
 | Asset | Member or contents |
