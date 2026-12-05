@@ -180,7 +180,29 @@ The owner (2026-12-03, "Build cache") asks that packages share a build cache and
   with one cache: the second takes the tarball from the cache, and the
   archives are the same bytes. A bad file in the cache gives a new
   download.
-* Next: static libraries built once for several packages.
+* 2026-12-05: the cache of the dep prefixes. With `/cache`, `dep_hit`
+  (`scripts/pkglib2.sh`) in each shared `dep_*` function (`dep_ac`,
+  `dep_cmake`, `dep_zlib`, `dep_openssl`, `dep_ncurses`, ...) unpacks
+  `/work/deps/NAME` from `/cache/deps/KEY-SHA256.tar`, and `dep_store`
+  keeps a new prefix there. The function still fetches, checks and
+  unpacks the source, and still calls `dep_use`. The key: the function
+  and its arguments, the SHA-256 of `pkglib.sh` and `pkglib2.sh`, the
+  machine, the release of Alpine, the exported variables but those of the
+  package, the versions of the tools and `-dev` packages of Alpine, and
+  the content of each earlier prefix. `scripts/prelude.sh` keeps
+  `/cache/deps` at 1 GiB or less. kmod 34.4 (zlib, xz, zstd, OpenSSL) on
+  amd64: 117 s with no cache, 133 s with a new cache, 56 s with ccache
+  only, 28 s with each prefix from the cache. less 710 (ncurses, PCRE2):
+  142 s and 85 s. The archives and `linked.txt` are the same bytes in
+  each build. A bad file in the cache gives a new build. The key holds
+  `SOURCE_DATE_EPOCH` (the date of the package): `libcrypto.a` of OpenSSL
+  holds it ("built on"). Thus one package reuses its own prefixes, but
+  two packages seldom share a prefix (dropbear and kmod: the same zlib,
+  two keys; also `PKG_CONFIG` and the tools of Alpine differ).
+* Next: an owner ruling. A fixed `SOURCE_DATE_EPOCH` for each dep (the
+  date of its source) lets packages share a prefix, but it changes the
+  bytes of a build with no cache. Then measure the build of each package
+  with the cache in `release.yml`.
 
 ## Prove
 

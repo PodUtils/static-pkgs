@@ -40,4 +40,6 @@ write. The inputs go to the shell through env, never into the script text.
 
 The build job restores the shared build cache of its host (`actions/cache`,
 the key `build-cache-ARCH-`), mounts it at `/cache` (`STATIC_PKGS_CACHE`,
-`scripts/prelude.sh`), and saves it after the build.
+`scripts/prelude.sh`), and saves it after the build. The cache holds the
+objects of ccache, the downloads (`/cache/src`), and the prefixes of the
+`[[dep]]` libraries (`/cache/deps`, `dep_hit` of `scripts/pkglib2.sh`).

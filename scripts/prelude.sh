@@ -7,9 +7,11 @@
 # With /cache (STATIC_PKGS_CACHE of scripts/build.sh): ccache wraps the C
 # and C++ compilers (/usr/lib/ccache/bin first in PATH, CCACHE_DIR
 # /cache/ccache, at most 2 GiB), Go keeps its build cache in /cache/go,
-# cargo its registry in /cache/cargo, and get_sum of scripts/pkglib2.sh
-# keeps the downloads in /cache/src. A compile with the same input
-# gives the same output, with the cache or with no cache.
+# cargo its registry in /cache/cargo, get_sum of scripts/pkglib2.sh
+# keeps the downloads in /cache/src, and dep_hit and dep_store of
+# scripts/pkglib2.sh keep the prefixes of the [[dep]] libraries in
+# /cache/deps. A compile with the same input gives the same output, with
+# the cache or with no cache.
 set -eu
 [ "$#" -eq 1 ] || { echo "usage: prelude.sh SCRIPT" >&2; exit 2; }
 # i686 on an x86_64 kernel: uname -m gives x86_64, and a configure (of
@@ -36,17 +38,19 @@ if [ -d /cache ] && [ -w /cache ]; then
     rc=0
     /bin/sh "$1" || rc=$?
     ccache --show-stats | sed 's/^/prelude: ccache: /'
-    # The download cache (get_sum of scripts/pkglib2.sh): at most 1 GiB,
+    # The download cache (get_sum of scripts/pkglib2.sh) and the cache of
+    # the dep prefixes (dep_hit of scripts/pkglib2.sh): each at most 1 GiB,
     # the files used last stay.
-    if [ -d /cache/src ]; then
+    for d in src deps; do
+        [ -d "/cache/$d" ] || continue
         k=0
         # shellcheck disable=SC2012 # The names are SHA-256 values.
-        ls -t /cache/src | while read -r f; do
-            k=$((k + $(wc -c < "/cache/src/$f")))
-            [ "$k" -le 1073741824 ] || rm -f "/cache/src/$f"
+        ls -t "/cache/$d" | while read -r f; do
+            k=$((k + $(wc -c < "/cache/$d/$f")))
+            [ "$k" -le 1073741824 ] || rm -f "/cache/$d/$f"
         done
-        echo "prelude: download cache: $(find /cache/src -type f | wc -l) files"
-    fi
+        echo "prelude: cache $d: $(find "/cache/$d" -type f | wc -l) files"
+    done
     [ -z "${PKG_OUT_OWNER:-}" ] || chown -R "$PKG_OUT_OWNER" /cache
     exit "$rc"
 fi

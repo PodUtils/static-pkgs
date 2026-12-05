@@ -75,12 +75,15 @@ openssl_target() {
 dep_openssl() {
     dep_source openssl
     cd "$dir" || die "no directory $dir"
-    o_asm=enable-asm
-    [ "$PKG_ARCH" != i686 ] || o_asm=no-asm
-    ./Configure --prefix="$deps/openssl" --libdir=lib --openssldir=/etc/ssl no-shared no-tests \
-        no-docs no-module enable-ktls "$o_asm" "$(openssl_target)" "$@"
-    make -j"$(nproc)"
-    make install_sw
+    if ! dep_hit openssl dep_openssl "$@"; then
+        o_asm=enable-asm
+        [ "$PKG_ARCH" != i686 ] || o_asm=no-asm
+        ./Configure --prefix="$deps/openssl" --libdir=lib --openssldir=/etc/ssl no-shared no-tests \
+            no-docs no-module enable-ktls "$o_asm" "$(openssl_target)" "$@"
+        make -j"$(nproc)"
+        make install_sw
+        dep_store openssl
+    fi
     dep_use openssl
     cd / || die "no directory /"
 }
@@ -124,4 +127,128 @@ get_sum() {
     echo "$1  $2" | sha256sum -c - > /dev/null 2>&1 || return 0
     mkdir -p /cache/src
     cp "$2" "$s_c.new" && mv "$s_c.new" "$s_c"
+}
+
+# The cache of the prefixes of the [[dep]] libraries (T-013): with
+# /cache (scripts/prelude.sh), a prefix /work/deps/NAME that a build made
+# is in /cache/deps/KEY-SHA256.tar, and the next build with the same KEY
+# unpacks it and does not build the library again. The function of the
+# dep still fetches, checks and unpacks the source (the source asset and
+# $dir stay as with no cache) and still calls dep_use. Each absolute path
+# in the prefix (.pc, .la) is /work/deps/NAME in each build, thus a prefix
+# from the cache is correct in each build.
+#
+# dep_key NAME FUNCTION ARGS...: the SHA-256 of each input that can change
+# the prefix: the function and its arguments, the two files of the
+# functions, the machine, the release of Alpine, the exported variables
+# (CC, CFLAGS, PKG_CONFIG, PKG_CONFIG_PATH, SOURCE_DATE_EPOCH, ...; also
+# DEP_NAME_* with the SHA-256 or commit of the source), the versions of
+# the tools and the -dev packages of Alpine, and the content of each
+# earlier prefix in /work/deps. The values of the package (PKG_NAME,
+# PKG_SOURCE_*, the DEP_* of other deps) do not change the prefix: they
+# are not in the key. A variable that is not in that list is in the key:
+# an unknown input gives a miss, not a wrong prefix.
+dep_key() {
+    {
+        echo "static-pkgs dep cache 1"
+        printf '<%s>\n' "$@"
+        sha256sum /scripts/pkglib.sh /scripts/pkglib2.sh
+        uname -m
+        cat /etc/alpine-release
+        DEP_KEY_PREFIX=DEP_$(echo "$1" | tr 'a-z-' 'A-Z_')_ awk 'BEGIN {
+            d = ENVIRON["DEP_KEY_PREFIX"]
+            for (k in ENVIRON) {
+                if (k == "DEP_KEY_PREFIX" || (k ~ /^DEP_/ && index(k, d) != 1)) continue
+                if (k ~ /^(PKG_(NAME|VERSION|RELEASE|TARGETS|PATCHES|OUT_OWNER|SOURCE_.*)|HOSTNAME|HOME|PWD|OLDPWD|SHLVL|_)$/) continue
+                v = ENVIRON[k]
+                gsub(/\\/, "\\\\", v)
+                gsub(/\n/, "\\n", v)
+                print k "=" v
+            }
+        }' | sort
+        apk info -v 2> /dev/null | sort |
+            grep -E '^(gcc|g\+\+|binutils|make|pkgconf|cmake|samurai|ninja|meson|autoconf|automake|libtool|m4|perl|python3|bash|bison|flex|byacc|texinfo|gettext|coreutils|sed|grep|gawk|findutils|diffutils|[a-z0-9._+-]+-(dev|static))-[0-9]' || true
+        cd "$deps" || exit 1
+        find . | sort
+        find . -type f -exec sha256sum {} + | sort -k 2
+        find . -type l | sort | while read -r k_l; do echo "$k_l -> $(readlink "$k_l")"; done
+    } | sha256sum | cut -c1-64
+}
+
+# dep_hit NAME FUNCTION ARGS...: with /cache, unpack the prefix of the
+# key to /work/deps/NAME and give 0. Else give 1; dep_store NAME then
+# keeps the prefix that the build makes. A file of the cache with another
+# SHA-256 than its name, or with a name out of NAME/, is not used.
+# With no /cache, or a second build of NAME in one build: no cache.
+dep_hit() {
+    h_key=
+    [ -d /cache ] && [ -w /cache ] || return 1
+    [ ! -e "$deps/$1" ] || return 1
+    h_key=$(dep_key "$@")
+    [ "${#h_key}" = 64 ] || die "dep $1: no key of the dep cache"
+    for h_f in /cache/deps/"$h_key"-*.tar; do
+        [ -f "$h_f" ] || continue
+        h_sum=${h_f##*-}
+        h_sum=${h_sum%.tar}
+        if echo "$h_sum  $h_f" | sha256sum -c - > /dev/null 2>&1 &&
+            ! tar -tf "$h_f" | grep -qv "^$1\(/.*\)\{0,1\}\$" &&
+            tar -C "$deps" --numeric-owner -xpf "$h_f" && [ -d "$deps/$1" ]; then
+            touch "$h_f"
+            say "dep $1: the prefix from the dep cache ($h_key)"
+            h_key=
+            return 0
+        fi
+        say "dep $1: $(basename "$h_f") of the dep cache is bad; it is removed"
+        rm -rf "${deps:?}/$1"
+        rm -f "$h_f"
+    done
+    say "dep $1: not in the dep cache ($h_key); build it"
+    return 1
+}
+dep_store() {
+    [ -n "${h_key:-}" ] || return 0
+    [ -d "$deps/$1" ] || die "dep $1: no prefix $deps/$1"
+    mkdir -p /cache/deps
+    tar -C "$deps" --sort=name --numeric-owner -cf "/cache/deps/$h_key.new" "$1"
+    h_sum=$(sha256sum < "/cache/deps/$h_key.new" | cut -c1-64)
+    mv "/cache/deps/$h_key.new" "/cache/deps/$h_key-$h_sum.tar"
+    say "dep $1: the prefix is in the dep cache ($h_key)"
+    h_key=
+}
+
+# ncurses: wide characters, the terminfo library apart (libtinfow), the
+# usual terminfo directories of Linux, no programs. The entries of the
+# common terminals are in the library (fallbacks): a host with no
+# terminfo database works. The first build makes tic and infocmp of the
+# same source for the fallbacks. The names libncurses.a, libtinfo.a and
+# libcurses.a link to the wide libraries.
+NC_FALLBACKS=xterm-256color,xterm,screen-256color,screen,tmux-256color,tmux,linux,vt100,vt220,ansi,dumb,alacritty,kitty,foot,wezterm,st-256color,ghostty
+dep_ncurses() {
+    dep_source ncurses
+    if ! dep_hit ncurses dep_ncurses "$@"; then
+        set -- --without-cxx --without-cxx-binding --without-ada --without-manpages --without-tests \
+            --without-debug --with-termlib --enable-widec --disable-db-install \
+            --with-default-terminfo-dir=/usr/share/terminfo \
+            --with-terminfo-dirs=/etc/terminfo:/lib/terminfo:/usr/share/terminfo:/usr/lib/terminfo
+        mkdir -p /work/build-nctools /work/build-ncurses
+        cd /work/build-nctools || die "no directory /work/build-nctools"
+        "$dir/configure" --prefix=/work/nctools --without-shared "$@"
+        make -j"$(nproc)"
+        cd /work/build-ncurses || die "no directory /work/build-ncurses"
+        "$dir/configure" --prefix="$deps/ncurses" --without-shared --with-normal --without-progs \
+            --enable-pc-files --with-pkg-config-libdir="$deps/ncurses/lib/pkgconfig" "$@" \
+            --with-fallbacks="$NC_FALLBACKS" --with-tic-path=/work/build-nctools/progs/tic \
+            --with-infocmp-path=/work/build-nctools/progs/infocmp
+        make -j"$(nproc)"
+        make install
+        ln -sf libncursesw.a "$deps/ncurses/lib/libncurses.a"
+        ln -sf libncursesw.a "$deps/ncurses/lib/libcurses.a"
+        ln -sf libtinfow.a "$deps/ncurses/lib/libtinfo.a"
+        ln -sf ncursesw.pc "$deps/ncurses/lib/pkgconfig/ncurses.pc"
+        ln -sf tinfow.pc "$deps/ncurses/lib/pkgconfig/tinfo.pc"
+        dep_store ncurses
+    fi
+    dep_use ncurses
+    CPPFLAGS="$CPPFLAGS -I$deps/ncurses/include/ncursesw"
+    cd / || die "no directory /"
 }

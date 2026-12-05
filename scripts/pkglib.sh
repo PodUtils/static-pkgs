@@ -205,9 +205,12 @@ dep_ac() {
     shift
     dep_source "$a_name"
     cd "$dir" || die "no directory $dir"
-    ./configure --prefix="$deps/$a_name" --libdir="$deps/$a_name/lib" --disable-shared --enable-static "$@"
-    make -j"$(nproc)"
-    make install
+    if ! dep_hit "$a_name" dep_ac "$@"; then
+        ./configure --prefix="$deps/$a_name" --libdir="$deps/$a_name/lib" --disable-shared --enable-static "$@"
+        make -j"$(nproc)"
+        make install
+        dep_store "$a_name"
+    fi
     dep_use "$a_name"
     cd / || die "no directory /"
 }
@@ -217,55 +220,74 @@ dep_cmake() {
     c_name=$1
     shift
     dep_source "$c_name"
-    cmake -S "$dir" -B "/work/build-$c_name" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_INSTALL_PREFIX="$deps/$c_name" -DCMAKE_INSTALL_LIBDIR=lib \
-        -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-        -DCMAKE_PREFIX_PATH="$(echo "${PKG_CONFIG_PATH:-}" | sed 's|/lib/pkgconfig||g; s|:|;|g')" "$@"
-    cmake --build "/work/build-$c_name" -j"$(nproc)"
-    cmake --install "/work/build-$c_name"
+    if ! dep_hit "$c_name" dep_cmake "$@"; then
+        cmake -S "$dir" -B "/work/build-$c_name" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$deps/$c_name" -DCMAKE_INSTALL_LIBDIR=lib \
+            -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_PREFIX_PATH="$(echo "${PKG_CONFIG_PATH:-}" | sed 's|/lib/pkgconfig||g; s|:|;|g')" "$@"
+        cmake --build "/work/build-$c_name" -j"$(nproc)"
+        cmake --install "/work/build-$c_name"
+        dep_store "$c_name"
+    fi
     dep_use "$c_name"
 }
 
 # The libraries that several packages share: each one the same way (the
-# cache reuses it). zlib 1.4 on s390x names HWCAP_S390_VX; musl names it
+# cache reuses it). dep_hit and dep_store of scripts/pkglib2.sh: the
+# cache of the prefixes. zlib 1.4 on s390x names HWCAP_S390_VX; musl names it
 # HWCAP_S390_VXRS (reproduce: crc32_vx.c in the Alpine image of s390x).
 dep_zlib() {
     dep_source zlib
     cd "$dir" || die "no directory $dir"
-    z_cf="-O2 -fPIC"
-    [ "$PKG_ARCH" != s390x ] || z_cf="$z_cf -DHWCAP_S390_VX=HWCAP_S390_VXRS"
-    CFLAGS=$z_cf ./configure --static --prefix="$deps/zlib"
-    make -j"$(nproc)"
-    make install
+    if ! dep_hit zlib dep_zlib "$@"; then
+        z_cf="-O2 -fPIC"
+        [ "$PKG_ARCH" != s390x ] || z_cf="$z_cf -DHWCAP_S390_VX=HWCAP_S390_VXRS"
+        CFLAGS=$z_cf ./configure --static --prefix="$deps/zlib"
+        make -j"$(nproc)"
+        make install
+        dep_store zlib
+    fi
     dep_use zlib
     cd / || die "no directory /"
 }
 dep_zstd() {
     dep_source zstd
-    make -C "$dir/lib" -j"$(nproc)" install-static install-includes install-pc \
-        PREFIX="$deps/zstd" LIBDIR="$deps/zstd/lib" CFLAGS="-O2 -fPIC"
+    if ! dep_hit zstd dep_zstd "$@"; then
+        make -C "$dir/lib" -j"$(nproc)" install-static install-includes install-pc \
+            PREFIX="$deps/zstd" LIBDIR="$deps/zstd/lib" CFLAGS="-O2 -fPIC"
+        dep_store zstd
+    fi
     dep_use zstd
 }
 dep_lz4() {
     dep_source lz4
-    make -C "$dir/lib" -j"$(nproc)" install PREFIX="$deps/lz4" BUILD_SHARED=no CFLAGS="-O2 -fPIC"
+    if ! dep_hit lz4 dep_lz4 "$@"; then
+        make -C "$dir/lib" -j"$(nproc)" install PREFIX="$deps/lz4" BUILD_SHARED=no CFLAGS="-O2 -fPIC"
+        dep_store lz4
+    fi
     dep_use lz4
 }
 dep_xz() { dep_ac xz --disable-xz --disable-xzdec --disable-lzmadec --disable-lzmainfo \
     --disable-scripts --disable-doc --disable-nls CFLAGS="-O2 -fPIC"; }
 dep_bzip2() {
     dep_source bzip2
-    make -C "$dir" -j"$(nproc)" libbz2.a CFLAGS="-O2 -fPIC -D_FILE_OFFSET_BITS=64"
-    mkdir -p "$deps/bzip2/lib" "$deps/bzip2/include"
-    cp "$dir/libbz2.a" "$deps/bzip2/lib/"
-    cp "$dir/bzlib.h" "$deps/bzip2/include/"
+    if ! dep_hit bzip2 dep_bzip2 "$@"; then
+        make -C "$dir" -j"$(nproc)" libbz2.a CFLAGS="-O2 -fPIC -D_FILE_OFFSET_BITS=64"
+        mkdir -p "$deps/bzip2/lib" "$deps/bzip2/include"
+        cp "$dir/libbz2.a" "$deps/bzip2/lib/"
+        cp "$dir/bzlib.h" "$deps/bzip2/include/"
+        dep_store bzip2
+    fi
     dep_use bzip2
 }
 # libcap: the static library libcap.a, its headers and libcap.pc.
 dep_libcap() {
     dep_source libcap
-    make -C "$dir/libcap" -j"$(nproc)" SHARED=no PAM_CAP=no GOLANG=no RAISE_SETFCAP=no \
-        prefix="$deps/libcap" lib=lib COPTS="-O2 -fPIC" install
+    if ! dep_hit libcap dep_libcap "$@"; then
+        make -C "$dir/libcap" -j"$(nproc)" SHARED=no PAM_CAP=no GOLANG=no RAISE_SETFCAP=no \
+            prefix="$deps/libcap" lib=lib COPTS="-O2 -fPIC" install
+        dep_store libcap
+    fi
     dep_use libcap
 }
 # expat: the static library, its headers and expat.pc.
@@ -286,15 +308,18 @@ dep_gmp() {
 dep_libcap_ng() {
     dep_source libcap-ng
     cd "$dir" || die "no directory $dir"
-    touch NEWS README AUTHORS ChangeLog
-    autoreconf -fi
-    ./configure --prefix="$deps/libcap-ng" --libdir="$deps/libcap-ng/lib" --disable-shared \
-        --enable-static --without-python3 CFLAGS="-O2 -fPIC"
-    make -C src -j"$(nproc)"
-    make -C src install
-    p_pc=$(find . -name libcap-ng.pc | head -n1)
-    [ -n "$p_pc" ] || die "libcap-ng has no libcap-ng.pc"
-    install -D -m 0644 "$p_pc" "$deps/libcap-ng/lib/pkgconfig/libcap-ng.pc"
+    if ! dep_hit libcap-ng dep_libcap_ng "$@"; then
+        touch NEWS README AUTHORS ChangeLog
+        autoreconf -fi
+        ./configure --prefix="$deps/libcap-ng" --libdir="$deps/libcap-ng/lib" --disable-shared \
+            --enable-static --without-python3 CFLAGS="-O2 -fPIC"
+        make -C src -j"$(nproc)"
+        make -C src install
+        p_pc=$(find . -name libcap-ng.pc | head -n1)
+        [ -n "$p_pc" ] || die "libcap-ng has no libcap-ng.pc"
+        install -D -m 0644 "$p_pc" "$deps/libcap-ng/lib/pkgconfig/libcap-ng.pc"
+        dep_store libcap-ng
+    fi
     dep_use libcap-ng
     cd / || die "no directory /"
 }
@@ -304,40 +329,6 @@ dep_attr() { dep_ac attr --disable-nls CFLAGS="-O2 -fPIC"; }
 dep_acl() { dep_ac acl --disable-nls CFLAGS="-O2 -fPIC"; }
 # libmnl: the static library, its headers and libmnl.pc.
 dep_libmnl() { dep_ac libmnl CFLAGS="-O2 -fPIC"; }
-
-# ncurses: wide characters, the terminfo library apart (libtinfow), the
-# usual terminfo directories of Linux, no programs. The entries of the
-# common terminals are in the library (fallbacks): a host with no
-# terminfo database works. The first build makes tic and infocmp of the
-# same source for the fallbacks. The names libncurses.a, libtinfo.a and
-# libcurses.a link to the wide libraries.
-NC_FALLBACKS=xterm-256color,xterm,screen-256color,screen,tmux-256color,tmux,linux,vt100,vt220,ansi,dumb,alacritty,kitty,foot,wezterm,st-256color,ghostty
-dep_ncurses() {
-    dep_source ncurses
-    set -- --without-cxx --without-cxx-binding --without-ada --without-manpages --without-tests \
-        --without-debug --with-termlib --enable-widec --disable-db-install \
-        --with-default-terminfo-dir=/usr/share/terminfo \
-        --with-terminfo-dirs=/etc/terminfo:/lib/terminfo:/usr/share/terminfo:/usr/lib/terminfo
-    mkdir -p /work/build-nctools /work/build-ncurses
-    cd /work/build-nctools || die "no directory /work/build-nctools"
-    "$dir/configure" --prefix=/work/nctools --without-shared "$@"
-    make -j"$(nproc)"
-    cd /work/build-ncurses || die "no directory /work/build-ncurses"
-    "$dir/configure" --prefix="$deps/ncurses" --without-shared --with-normal --without-progs \
-        --enable-pc-files --with-pkg-config-libdir="$deps/ncurses/lib/pkgconfig" "$@" \
-        --with-fallbacks="$NC_FALLBACKS" --with-tic-path=/work/build-nctools/progs/tic \
-        --with-infocmp-path=/work/build-nctools/progs/infocmp
-    make -j"$(nproc)"
-    make install
-    ln -sf libncursesw.a "$deps/ncurses/lib/libncurses.a"
-    ln -sf libncursesw.a "$deps/ncurses/lib/libcurses.a"
-    ln -sf libtinfow.a "$deps/ncurses/lib/libtinfo.a"
-    ln -sf ncursesw.pc "$deps/ncurses/lib/pkgconfig/ncurses.pc"
-    ln -sf tinfow.pc "$deps/ncurses/lib/pkgconfig/tinfo.pc"
-    dep_use ncurses
-    CPPFLAGS="$CPPFLAGS -I$deps/ncurses/include/ncursesw"
-    cd / || die "no directory /"
-}
 
 # Write the archive /out/dist/PART-RELEASE-linux-ARCH.tar.gz of the
 # directory STAGE.
