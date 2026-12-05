@@ -18,7 +18,7 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-State (2026-12-05, 09:30 UTC):
+State (2026-12-05, end of the session):
 
 * 113 of the 116 tools of `catalog/tools.toml` are published. Each
   release from `coreutils-9.12.1` has `release-index.json` (`T-002`,
@@ -66,8 +66,12 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 1. Dispatch: this session has no dispatch rights. It asks the operator
    by a `[gh action] requested` issue (`docs/maintenance.md`): #9 to #15
-   ran (closed), #16 to #18 too. Do not push to `main` while a request
-   is open.
+   ran (closed), #16 to #18 too. #19 (four dry runs of kmod and less
+   for the dep cache) can still be open at the start of the next
+   session: read its comments. When the operator wrote "Block ended",
+   thank the operator (with the footer), close it, and read the run of
+   the second dry run of less (the lines `the prefix from the dep
+   cache`). Do not push to `main` while a request is open.
 2. Published on 2026-12-04 and in `catalog/tools.toml`: wave 2b, the
    seven mirrors, git, busybox and erofs-utils `.2`, openssh, strace,
    fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot.
@@ -84,10 +88,18 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    nine hosts for vim, binutils (`2.47.2`), skopeo, swtpm, python3,
    virtiofsd (six hosts) and gdb. The draft binutils-2.47.1 stays (the
    `+` of `c++filt`, below).
-6. Next: `T-013`, measure the dep cache in the next runs (the download
-   cache and the cache of the dep prefixes are done; `TODO/tools.md`). Then node for the other hosts (`T-014`): a
-   build of V8 under qemu-user can go past the 6 hours of a job; measure
-   one host with a dry run first, else a cross build.
+6. `T-013`: the download cache and the cache of the dep prefixes are
+   done. The dry runs of #19 measure it: the second dry run of kmod takes
+   its four deps from the cache on each of the nine hosts, and its build
+   jobs take 0 to 2 minutes (the first run: 1 to 12 minutes). When the
+   second dry run of less passes too, set `T-013` to done
+   (`TODO/tools.md`, `TODO/INDEX.md`, `TODO/PROGRESS.md`).
+7. Next: node for the other hosts (`T-014`). Only podvm asks for node
+   (COORD-277), on amd64 and arm64. A build of V8 under qemu-user can go
+   past the 300 minutes of the build job: measure one host with a dry
+   run first, else a cross build, or ask the owner if it is necessary.
+8. Then `T-018` (blocked on podos) and the issues of podcrates
+   (#8, COORD-007).
 
 Lessons of 2026-12-04:
 

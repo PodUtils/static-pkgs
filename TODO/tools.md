@@ -199,6 +199,10 @@ The owner (2026-12-03, "Build cache") asks that packages share a build cache and
   holds it ("built on"). Thus one package reuses its own prefixes, but
   two packages seldom share a prefix (dropbear and kmod: the same zlib,
   two keys; also `PKG_CONFIG` and the tools of Alpine differ).
+* 2026-12-05: dry runs of #19 on the nine hosts. kmod, the second run
+  (47505736706): each of its four deps comes from the cache on each
+  host, and each build job takes 0 to 2 minutes; the first run
+  (47502917655) took 1 to 12 minutes (12 under qemu-user).
 * Next: measure the hits of the dep cache in the next runs of
   `release.yml` (the lines `dep NAME: the prefix from the dep cache`).
   If packages must share prefixes, give each dep a fixed
