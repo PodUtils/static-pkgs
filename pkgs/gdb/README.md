@@ -1,14 +1,14 @@
 # gdb
 
 The GNU debugger gdb 18.1 and gdbserver, fully static with musl, for a
-Linux host (amd64, arm64). gdb knows each architecture of binutils-gdb
+Linux host (each of `hosts` in `pkg.toml`). gdb knows each architecture of binutils-gdb
 (`--enable-targets=all`) and has the TUI. It links GMP 6.3.0, MPFR
 4.2.2, ncurses 6.6, expat 2.11.0, zlib 1.4, xz 5.8.4, zstd 1.6.0 and
 xxhash 0.8.4, each built from its pinned source.
 
 ## Assets
 
-For each host ARCH (`amd64`, `arm64`) and release RELEASE (`18.1`, or
+For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`18.1`, or
 `18.1.N` for a rebuild):
 
 | Asset | Member or contents |
@@ -18,7 +18,13 @@ For each host ARCH (`amd64`, `arm64`) and release RELEASE (`18.1`, or
 | `gdb-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build |
 
 The source, one copy for all hosts: `gdb-18.1.tar.xz` of upstream and its
-signature, and the source of each `[[dep]]` of `pkg.toml`.
+signature, the patch `gdb-18.1-s390x-gdb_fpregset_t.patch`, and the
+source of each `[[dep]]` of `pkg.toml`.
+
+The patch `patches/gdb-18.1-s390x-gdb_fpregset_t.patch` (by Andreas Arnez,
+from Alpine aports) gives `s390-linux-nat.c` the types of `gregset.h`: with
+musl, the link of gdb on s390x stops with an undefined reference to
+`fill_fpregset` (the patch tells how to reproduce the fault).
 
 ## Use
 

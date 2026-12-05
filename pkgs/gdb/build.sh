@@ -20,6 +20,7 @@ start g++ texinfo bison flex
 # shellcheck disable=SC2034 # pkg_source of pkglib.sh reads it.
 TREE_DIFF_OK='configure\.ac|djunpack\.bat'
 pkg_source
+apply_patches
 export PKG_CONFIG="pkgconf --static"
 dep_zlib
 dep_xz
