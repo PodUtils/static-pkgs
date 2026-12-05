@@ -23,7 +23,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | actionlint | published | [actionlint](pkgs/actionlint/README.md) | [`actionlint-1.7.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/actionlint-1.7.12.1) | mirror | all projects (survey T-015) |
 | age | published | [age](pkgs/age/README.md) | [`age-1.4.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/age-1.4.0.2) | source | issue #1 |
 | bash | published | [bash](pkgs/bash/README.md) | [`bash-5.3.20.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bash-5.3.20.1) | source | owner |
-| binutils | published | [binutils](pkgs/binutils/README.md) | [`binutils-2.47`](https://github.com/PodUtils/static-pkgs/releases/tag/binutils-2.47) | source | owner |
+| binutils | published | [binutils](pkgs/binutils/README.md) | [`binutils-2.47.2`](https://github.com/PodUtils/static-pkgs/releases/tag/binutils-2.47.2) | source | owner |
 | bsdtar | published | [libarchive](pkgs/libarchive/README.md) | [`libarchive-3.8.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/libarchive-3.8.11.1) | source | owner |
 | busybox | published | [busybox](pkgs/busybox/README.md) | [`busybox-1.38.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/busybox-1.38.0.2) | source | issue #1 |
 | bwrap | published | [bubblewrap](pkgs/bubblewrap/README.md) | [`bubblewrap-0.13.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/bubblewrap-0.13.1.2) | source | issue #1, owner |

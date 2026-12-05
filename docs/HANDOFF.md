@@ -25,7 +25,7 @@ State (2026-12-05, 09:30 UTC):
   done). `T-016` and `T-017` are done.
 * `T-014`, the nine hosts (amd64, arm64, i686, armv7, armv6, riscv64,
   ppc64le, s390x, loongarch64): 93 of the 113 packages build for the
-  nine hosts; each release is published, but binutils (step 5). The others: 14 mirrors
+  nine hosts, and their releases are published. The others: 14 mirrors
   (the hosts of upstream), proot (the hosts of upstream), virtiofsd (the
   six 64-bit hosts), qemu-pcache and qemu-pcid (test builds), qemu
   (`T-018`) and node (open: amd64 and arm64 only).
@@ -81,10 +81,9 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    findutils-4.11.0.1 stay: a later release replaces each.
 5. Published on 2026-12-05 (#16 to #18): wave 3, the host loongarch64
    for dwarfs, age, fd, ripgrep, bubblewrap, tmux and socat, and the
-   nine hosts for vim, skopeo, swtpm, python3, virtiofsd (six hosts)
-   and gdb. binutils-2.47.2 runs on its tag (run 47500269765); when it
-   is published, set it in `catalog/tools.toml`. The draft
-   binutils-2.47.1 stays (the `+` of `c++filt`, below).
+   nine hosts for vim, binutils (`2.47.2`), skopeo, swtpm, python3,
+   virtiofsd (six hosts) and gdb. The draft binutils-2.47.1 stays (the
+   `+` of `c++filt`, below).
 6. Next: `T-013`, static libraries built once for several packages (the
    download cache is done). Then node for the other hosts (`T-014`): a
    build of V8 under qemu-user can go past the 6 hours of a job; measure
