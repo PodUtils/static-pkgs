@@ -7,7 +7,8 @@
 # With /cache (STATIC_PKGS_CACHE of scripts/build.sh): ccache wraps the C
 # and C++ compilers (/usr/lib/ccache/bin first in PATH, CCACHE_DIR
 # /cache/ccache, at most 2 GiB), Go keeps its build cache in /cache/go,
-# and cargo its registry in /cache/cargo. A compile with the same input
+# cargo its registry in /cache/cargo, and get_sum of scripts/pkglib2.sh
+# keeps the downloads in /cache/src. A compile with the same input
 # gives the same output, with the cache or with no cache.
 set -eu
 [ "$#" -eq 1 ] || { echo "usage: prelude.sh SCRIPT" >&2; exit 2; }
@@ -35,6 +36,17 @@ if [ -d /cache ] && [ -w /cache ]; then
     rc=0
     /bin/sh "$1" || rc=$?
     ccache --show-stats | sed 's/^/prelude: ccache: /'
+    # The download cache (get_sum of scripts/pkglib2.sh): at most 1 GiB,
+    # the files used last stay.
+    if [ -d /cache/src ]; then
+        k=0
+        # shellcheck disable=SC2012 # The names are SHA-256 values.
+        ls -t /cache/src | while read -r f; do
+            k=$((k + $(wc -c < "/cache/src/$f")))
+            [ "$k" -le 1073741824 ] || rm -f "/cache/src/$f"
+        done
+        echo "prelude: download cache: $(find /cache/src -type f | wc -l) files"
+    fi
     [ -z "${PKG_OUT_OWNER:-}" ] || chown -R "$PKG_OUT_OWNER" /cache
     exit "$rc"
 fi

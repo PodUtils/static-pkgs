@@ -106,3 +106,22 @@ get() {
     done
     die "failed 3 rounds: $3"
 }
+
+# get_sum SHA256 OUT URL: as get, but with /cache (scripts/prelude.sh) a
+# file of /cache/src/SHA256 is the download (T-013). The caller checks the
+# SHA-256 of OUT; a bad file of the cache gives a new download.
+get_sum() {
+    s_c=
+    if [ -d /cache ] && [ -w /cache ]; then s_c=/cache/src/$1; fi
+    if [ -n "$s_c" ] && [ -f "$s_c" ] && echo "$1  $s_c" | sha256sum -c - > /dev/null 2>&1; then
+        cp "$s_c" "$2"
+        touch "$s_c"
+        say "$(basename "$2"): from the download cache"
+        return 0
+    fi
+    get 900 "$2" "$3"
+    [ -n "$s_c" ] || return 0
+    echo "$1  $2" | sha256sum -c - > /dev/null 2>&1 || return 0
+    mkdir -p /cache/src
+    cp "$2" "$s_c.new" && mv "$s_c.new" "$s_c"
+}

@@ -172,8 +172,15 @@ The owner (2026-12-03, "Build cache") asks that packages share a build cache and
   package) and saves its own. A local build of jq 1.8.2 twice with one
   cache: 39 s and 21 s, 132 of 134 compiles from the cache, the same
   bytes of the archive.
-* Next: one download cache of the sources by SHA-256, and static
-  libraries built once for several packages.
+* 2026-12-05: the download cache. `download` (`scripts/pkglib.sh`)
+  calls `get_sum` (`scripts/pkglib2.sh`): with `/cache`, a file
+  `/cache/src/SHA256` with that SHA-256 is the download, and a new
+  download goes into it. `scripts/prelude.sh` keeps `/cache/src` at
+  1 GiB or less, the files used last first. A local build of byacc twice
+  with one cache: the second takes the tarball from the cache, and the
+  archives are the same bytes. A bad file in the cache gives a new
+  download.
+* Next: static libraries built once for several packages.
 
 ## Prove
 

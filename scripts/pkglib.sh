@@ -60,8 +60,8 @@ verify() {
     say "$(basename "$v_data"): the signature of $v_signer (of the uncompressed tar) passes"
 }
 
-download() { # Download URL to OUT and check its SHA-256.
-    get 900 "$3" "$1"
+download() { # Download URL to OUT and check its SHA-256 (get_sum of pkglib2.sh).
+    get_sum "$2" "$3" "$1"
     echo "$2  $3" | sha256sum -c - > /dev/null || die "$1 has another SHA-256 than $2"
     say "$(basename "$3"): SHA-256 $2 passes"
 }
