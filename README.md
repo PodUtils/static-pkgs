@@ -91,7 +91,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | procps | published | [procps-ng](pkgs/procps-ng/README.md) | [`procps-ng-4.0.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/procps-ng-4.0.7.1) | source | owner |
 | proot | published | [proot](pkgs/proot/README.md) | [`proot-5.5.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/proot-5.5.0.1) | source | owner |
 | psmisc | published | [psmisc](pkgs/psmisc/README.md) | [`psmisc-23.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/psmisc-23.7.1) | source | owner |
-| python3 | published | [python3](pkgs/python3/README.md) | [`python3-3.15.2`](https://github.com/PodUtils/static-pkgs/releases/tag/python3-3.15.2) | source | survey T-015 |
+| python3 | published | [python3](pkgs/python3/README.md) | [`python3-3.15.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/python3-3.15.2.1) | source | survey T-015 |
 | qemu | published | [qemu](pkgs/qemu/README.md) | [`qemu-11.1.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/qemu-11.1.3.1) | source | podvm (COORD-277) |
 | rclone | published | [rclone](pkgs/rclone/README.md) | [`rclone-1.76.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rclone-1.76.0.1) | mirror | owner |
 | ripgrep | published | [ripgrep](pkgs/ripgrep/README.md) | [`ripgrep-16.0.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/ripgrep-16.0.0.2) | source | issue #1 |
@@ -109,7 +109,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | sshpass | published | [sshpass](pkgs/sshpass/README.md) | [`sshpass-1.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sshpass-1.10.1) | source | owner |
 | strace | published | [strace](pkgs/strace/README.md) | [`strace-7.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/strace-7.3.1) | source | owner |
 | sudo | published | [sudo](pkgs/sudo/README.md) | [`sudo-1.9.17.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sudo-1.9.17.2.1) | source | owner |
-| swtpm | published | [swtpm](pkgs/swtpm/README.md) | [`swtpm-0.10.2`](https://github.com/PodUtils/static-pkgs/releases/tag/swtpm-0.10.2) | source | podcrates, podssh (survey T-015) |
+| swtpm | published | [swtpm](pkgs/swtpm/README.md) | [`swtpm-0.10.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/swtpm-0.10.2.1) | source | podcrates, podssh (survey T-015) |
 | tailcat | published | [tailcat](pkgs/tailcat/README.md) | [`tailcat-0.8.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailcat-0.8.0.1) | mirror | owner |
 | tailscale | published | [tailscale](pkgs/tailscale/README.md) | [`tailscale-1.106.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-1.106.3.1) | mirror | owner |
 | tar | published | [tar](pkgs/tar/README.md) | [`tar-1.35.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tar-1.35.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
@@ -119,7 +119,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | util-linux | published | [util-linux](pkgs/util-linux/README.md) | [`util-linux-2.42.4.3`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-2.42.4.3) | source | owner |
 | util-linux-m-z | published | [util-linux-m-z](pkgs/util-linux-m-z/README.md) | [`util-linux-m-z-2.42.4`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-m-z-2.42.4) | source | owner |
 | vim | published | [vim](pkgs/vim/README.md) | [`vim-9.2.1456.1`](https://github.com/PodUtils/static-pkgs/releases/tag/vim-9.2.1456.1) | source | owner |
-| virtiofsd | published | [virtiofsd](pkgs/virtiofsd/README.md) | [`virtiofsd-1.15.0`](https://github.com/PodUtils/static-pkgs/releases/tag/virtiofsd-1.15.0) | source | survey T-015 |
+| virtiofsd | published | [virtiofsd](pkgs/virtiofsd/README.md) | [`virtiofsd-1.15.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/virtiofsd-1.15.0.1) | source | survey T-015 |
 | vnstat | published | [vnstat](pkgs/vnstat/README.md) | [`vnstat-2.14.1`](https://github.com/PodUtils/static-pkgs/releases/tag/vnstat-2.14.1) | source | owner |
 | websocat | published | [websocat](pkgs/websocat/README.md) | [`websocat-1.14.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/websocat-1.14.2.1) | mirror | survey T-015 |
 | wget | published | [wget](pkgs/wget/README.md) | [`wget-1.25.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/wget-1.25.0.1) | source | owner |
