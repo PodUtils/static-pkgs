@@ -244,6 +244,16 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
   build of openssl gives `-static-pie` to Configure: `-static` disables
   PIC and threads, and i686 then links the assembly of CAST (not PIC)
   into a static-pie. s390x is big-endian: no `ec_nistp_64_gcc_128`.
+* 2026-12-05: wave 3 is published (#16 to #18): loongarch64 for dwarfs,
+  age, fd, ripgrep, bubblewrap, tmux and socat, and the nine hosts for
+  vim, binutils, skopeo, swtpm, python3 and gdb. virtiofsd has the six
+  64-bit hosts: vm-memory 0.18.0 stops a 32-bit build. 93 of the 113
+  packages build for the nine hosts. Of the others, 14 are mirrors (the
+  hosts of the assets of upstream), proot has the hosts of upstream
+  (amd64, arm64, i686, armv7, armv6), qemu-pcache and qemu-pcid are test
+  builds, and qemu moves to podos (`T-018`). Open: node for the seven
+  other hosts. Not measured: a build of V8 under qemu-user; it can go
+  past the 6 hours of a job of GitHub, and then node needs a cross build.
 
 ## Prove
 
@@ -342,7 +352,7 @@ builds; firecracker belongs to podos (COORD-004 of podos).
 **Milestone:** M3
 **Priority:** P2
 **Effort:** M
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -374,3 +384,10 @@ The owner (2026-12-03, "Features and targets") asks for builds with as many feat
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-05. Each recipe has the features that a pinned source makes
+possible. The releases of the state of 2026-12-04 are published:
+`git-2.56.1.2`, `busybox-1.38.0.2` and `erofs-utils-1.9.4.2`
+(`catalog/tools.toml`).

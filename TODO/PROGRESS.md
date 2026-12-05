@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 19 entries: 1 open, 2 partial, 1 blocked, 15 done.
+`TODO/INDEX.md` holds 19 entries: 0 open, 2 partial, 1 blocked, 16 done.
 
 ## State
 
@@ -50,10 +50,10 @@
 13. `T-016` (done): The tools of the list of the owner (112 of 115 published).
 14. `T-012` (done): Mirror an official static release.
 15. `T-013` (partial): A shared build cache.
-16. `T-017`: Rebuild the published tools with all their features.
+16. `T-017` (done): Rebuild the published tools with all their features.
 17. `T-014` (partial): The nine hosts (qemu-user; loongarch64 from the
-    Alpine minirootfs). 54 packages done; the next waves:
-    `docs/HANDOFF.md`, "Next steps".
+    Alpine minirootfs). 93 of 113 packages done; open: node for the
+    other hosts (`docs/HANDOFF.md`, "Next steps").
 18. `T-019` (done): A release survives the API limit of github.token.
 19. `T-018` (blocked): qemu and cloud-hypervisor move to podos.
 
