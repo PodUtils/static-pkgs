@@ -84,8 +84,8 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    nine hosts for vim, binutils (`2.47.2`), skopeo, swtpm, python3,
    virtiofsd (six hosts) and gdb. The draft binutils-2.47.1 stays (the
    `+` of `c++filt`, below).
-6. Next: `T-013`, static libraries built once for several packages (the
-   download cache is done). Then node for the other hosts (`T-014`): a
+6. Next: `T-013`, measure the dep cache in the next runs (the download
+   cache and the cache of the dep prefixes are done; `TODO/tools.md`). Then node for the other hosts (`T-014`): a
    build of V8 under qemu-user can go past the 6 hours of a job; measure
    one host with a dry run first, else a cross build.
 

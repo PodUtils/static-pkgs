@@ -199,10 +199,12 @@ The owner (2026-12-03, "Build cache") asks that packages share a build cache and
   holds it ("built on"). Thus one package reuses its own prefixes, but
   two packages seldom share a prefix (dropbear and kmod: the same zlib,
   two keys; also `PKG_CONFIG` and the tools of Alpine differ).
-* Next: an owner ruling. A fixed `SOURCE_DATE_EPOCH` for each dep (the
-  date of its source) lets packages share a prefix, but it changes the
-  bytes of a build with no cache. Then measure the build of each package
-  with the cache in `release.yml`.
+* Next: measure the hits of the dep cache in the next runs of
+  `release.yml` (the lines `dep NAME: the prefix from the dep cache`).
+  If packages must share prefixes, give each dep a fixed
+  `SOURCE_DATE_EPOCH` (the date of its source) and a fixed `PKG_CONFIG`.
+  That changes the bytes of the next builds; no release needs the bytes
+  of an earlier release (`AGENTS.md`, section 2).
 
 ## Prove
 
