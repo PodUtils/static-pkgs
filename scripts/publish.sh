@@ -107,7 +107,7 @@ case ${1:-} in
         kept=0 sent=0
         # One file for each call: a failed call loses one file, not the rest.
         for f in *; do
-            case $f in *[!A-Za-z0-9._+-]*) die "a name of an asset with a bad character: $f" ;; esac
+            case $f in *[!A-Za-z0-9._-]*) die "a name of an asset with a bad character: $f" ;; esac
             sum=$(sha256sum -- "$f" | cut -d' ' -f1)
             old=$(awk -v n="$f" '$1 == n' "$have")
             if [ "$(echo "$old" | cut -d' ' -f2)" = "sha256:$sum" ]; then

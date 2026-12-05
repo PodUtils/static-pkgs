@@ -84,10 +84,12 @@ for h in $hosts; do
             case $t in "$bare/x"/*) ;; *) die "./bin/$(basename "$f") of $(basename "$a") leaves the archive" ;; esac
             [ -f "$t" ] || continue
             [ ! -L "$f" ] || continue
-            # A name with a character other than A-Z a-z 0-9 . _ + - (the [
-            # of coreutils) gets no bare asset: gh release create reads each
-            # name as a glob pattern. The program stays in the archive.
-            case $(basename "$f") in *[!A-Za-z0-9._+-]*) continue ;; esac
+            # A name with a character other than A-Z a-z 0-9 . _ - (the [
+            # of coreutils, the c++filt of binutils) gets no bare asset: gh
+            # release create reads each name as a glob pattern, and GitHub
+            # changes + to . (binutils-2.47.1, run 47461926223). The program
+            # stays in the archive.
+            case $(basename "$f") in *[!A-Za-z0-9._-]*) continue ;; esac
             bare_ok "$(basename "$f")" || continue
             b=$(basename "$f")-$m-Linux-$set_name
             [ ! -e "$out/$b" ] || die "two archives give the bare asset $b"
@@ -129,6 +131,9 @@ cat "$out/SHA256SUMS"
 # gives HTTP 422 (util-linux-2.42.4.2, run 47351804534). The job publish
 # also adds SHA256SUMS.sigstore.json.
 set -- "$out"/*
+for f; do
+    case $(basename "$f") in *[!A-Za-z0-9._-]*) die "$(basename "$f"): GitHub changes a character of this name" ;; esac
+done
 [ "$(($# + 1))" -le 1000 ] || die "$(($# + 1)) assets: a release of GitHub holds at most 1000"
 
 summary=$(pkg get "$pkgdir" summary)
@@ -168,7 +173,7 @@ EOF
     echo
     echo "The files \`*.linked.txt\` give each input file of the static link, its owner, its licence and its source asset."
     echo
-    echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool. A tool that is a symbolic link to a multi-call binary (\`ls\` to \`coreutils\`) has no bare asset: make the link to the bare binary, with the name of the tool."
+    echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool. A tool that is a symbolic link to a multi-call binary (\`ls\` to \`coreutils\`) has no bare asset: make the link to the bare binary, with the name of the tool. A program with a character other than \`A-Z a-z 0-9 . _ -\` in its name (\`c++filt\`) has no bare asset: it is in the archive only."
     if [ -n "$bare_note" ]; then
         echo
         echo "Only the programs that match \`$(echo "$bare_pats" | tr '\n' ' ' | sed 's/ $//')\` have a bare asset in this release. $bare_note"

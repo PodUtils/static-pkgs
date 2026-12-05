@@ -5,6 +5,8 @@ in `pkg.toml`): `addr2line`, `ar`, `as`, `c++filt`, `elfedit`, `gprof`, `ld`
 (and the link `ld.bfd`), `nm`, `objcopy`, `objdump`, `ranlib`,
 `readelf`, `size`, `strings` and `strip`. They link zlib 1.4, zstd 1.6.0
 and jansson 2.15.1, each built from its pinned tarball of upstream.
+`c++filt` has no bare asset (GitHub changes `+` in the name of an asset
+to `.`): it is in the archive only.
 
 ## Assets
 
