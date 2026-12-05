@@ -2,7 +2,7 @@
 
 ## Current state
 
-`static-pkgs` builds each package of `pkgs/` (112 packages) in a
+`static-pkgs` builds each package of `pkgs/` (113 packages) in a
 digest-pinned Alpine container and publishes it from `release.yml`. A run
 on `main` with `dry_run: false` builds, checks the image, pushes the tag
 and starts the run on the tag; that run signs `SHA256SUMS`
@@ -18,18 +18,17 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-State (2026-12-04, 06:30 UTC):
+State (2026-12-05, 09:30 UTC):
 
-* 112 of the 115 tools of `catalog/tools.toml` are published (169
-  releases). Each release from `coreutils-9.12.1` has
-  `release-index.json` (`T-002`, done). `T-016` is done.
+* 113 of the 116 tools of `catalog/tools.toml` are published. Each
+  release from `coreutils-9.12.1` has `release-index.json` (`T-002`,
+  done). `T-016` and `T-017` are done.
 * `T-014`, the nine hosts (amd64, arm64, i686, armv7, armv6, riscv64,
-  ppc64le, s390x, loongarch64): 54 packages build for the nine hosts.
-  Wave 1 (43 small C tools, for example `coreutils-9.12.2`) is
-  published. Wave 2a is published; waves 2b and 2c and the mirrors are in
-  "Next steps".
-  44 packages have two hosts or fewer (the list: `python3 -I - <<EOF`
-  over `pkgs/*/pkg.toml`, `hosts`).
+  ppc64le, s390x, loongarch64): 93 of the 113 packages build for the
+  nine hosts; each release is published, but binutils (step 5). The others: 14 mirrors
+  (the hosts of upstream), proot (the hosts of upstream), virtiofsd (the
+  six 64-bit hosts), qemu-pcache and qemu-pcid (test builds), qemu
+  (`T-018`) and node (open: amd64 and arm64 only).
 * `T-019` is done: `scripts/publish.sh` retries the calls of the API and
   finishes the draft of a failed publish (wave 2a passed).
 * qemu-pcache and qemu-pcid are test builds; they and cloud-hypervisor
@@ -67,7 +66,8 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 1. Dispatch: this session has no dispatch rights. It asks the operator
    by a `[gh action] requested` issue (`docs/maintenance.md`): #9 to #15
-   ran (closed). Do not push to `main` while a request is open.
+   ran (closed), #16 to #18 too. Do not push to `main` while a request
+   is open.
 2. Published on 2026-12-04 and in `catalog/tools.toml`: wave 2b, the
    seven mirrors, git, busybox and erofs-utils `.2`, openssh, strace,
    fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot.
@@ -79,11 +79,16 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    (`docs/decisions.md`, "Bare assets over 1000").
 4. The drafts util-linux-2.42.4.1, util-linux-2.42.4.2, xz-5.8.4.1 and
    findutils-4.11.0.1 stay: a later release replaces each.
-5. Then the heavy ones for nine hosts (binutils, gdb, vim, python3,
-   virtiofsd, skopeo, swtpm) and loongarch64 for age, bubblewrap,
-   dwarfs, fd, ripgrep, socat, tmux. Then `T-013` (download cache).
-   cargo-deny and incus stay on amd64 and arm64: upstream publishes no
-   other Linux asset.
+5. Published on 2026-12-05 (#16 to #18): wave 3, the host loongarch64
+   for dwarfs, age, fd, ripgrep, bubblewrap, tmux and socat, and the
+   nine hosts for vim, skopeo, swtpm, python3, virtiofsd (six hosts)
+   and gdb. binutils-2.47.2 runs on its tag (run 47500269765); when it
+   is published, set it in `catalog/tools.toml`. The draft
+   binutils-2.47.1 stays (the `+` of `c++filt`, below).
+6. Next: `T-013`, static libraries built once for several packages (the
+   download cache is done). Then node for the other hosts (`T-014`): a
+   build of V8 under qemu-user can go past the 6 hours of a job; measure
+   one host with a dry run first, else a cross build.
 
 Lessons of 2026-12-04:
 
@@ -105,6 +110,20 @@ Lessons of 2026-12-04:
   hosts has about 1100. `scripts/publish.sh` keeps each asset of a draft
   with the SHA-256 of its file. A rerun of a run on a tag uses the
   scripts of the tag.
+
+Lessons of 2026-12-05:
+
+* GitHub changes `+` in the name of an asset to `.`: `c++filt` of
+  binutils-2.47.1 failed the compare with `SHA256SUMS`. A name with a
+  character other than `A-Z a-z 0-9 . _ -` gets no bare asset, and
+  `assemble.sh` stops on such a name of any asset.
+* A push from this cloud session starts no workflow: `lint.yml` and
+  `issue-sync.yml` did not run after 2026-12-04, 02:27 UTC. Run each
+  check of `AGENTS.md` section 7 locally, with shellcheck 0.9.0 (the
+  version of CI). The issues of GitHub follow `TODO/` at the next run of
+  `issue-sync.yml` (its schedule or a dispatch).
+* `get_sum` (`scripts/pkglib2.sh`) keeps each download of `download` in
+  `/cache/src/SHA256` (`T-013`).
 
 ## Open GitHub issues
 
@@ -151,7 +170,8 @@ Lessons of 2026-12-04:
   Some of its polls get `HTTP 403`; the next polls pass. To query one run
   at once, use `gh api`.
 * `pod-todo` is not installed in the cloud session; `pod-todo check` did
-  not run. `issue-sync.yml` passes on each push.
+  not run. A push from this cloud session starts no `issue-sync.yml`
+  (above).
 
 Remember to keep `lint.yml` green on every push (including
 `shellcheck -s sh` and `check-workflows.py`, which checks that every
