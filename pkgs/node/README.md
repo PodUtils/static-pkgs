@@ -71,6 +71,9 @@ Fixes of the source in `build.sh` (each with its reproducer):
 * s390x: `DirectMmap` of abseil puts the arguments of `mmap` in memory
   for `syscall(SYS_mmap)`, and `syscall()` of musl does that again: the
   kernel gives `EINVAL`. It calls `mmap()` of musl.
+* s390x: `configure` takes `icu_endianness` from the byte order of
+  python (of amd64), and node got the ICU data of little-endian (Intl
+  stops). `config.gypi` gets `icu_endianness` `b`: icupkg swaps the data.
 * loongarch64: `deps/openssl` has no assembly for loongarch64:
   `--openssl-no-asm` (`cross.sh`).
 

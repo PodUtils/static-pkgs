@@ -190,6 +190,15 @@ if [ "$PKG_ARCH" = armv6 ]; then
         die "config.gypi has no arm_version 6"
     }
 fi
+# s390x: configure takes icu_endianness from the byte order of python (of
+# amd64: "l"), and icupkg then gives node the ICU data of little-endian:
+# Intl stops with "FATAL ERROR: DateTimePatternGeneratorCache::
+# CreateGenerator Allocation failed" (dry run 48119089452). "b": icupkg
+# swaps the data to big-endian (tools/icu/icu-generic.gyp).
+if [ "$PKG_ARCH" = s390x ]; then
+    sed -i 's/"icu_endianness": "l"/"icu_endianness": "b"/' config.gypi
+    grep -q '"icu_endianness": "b"' config.gypi || die "config.gypi has no icu_endianness b"
+fi
 # s390x: the makefiles of gyp (out/) must not define the simulator.
 if [ "$PKG_ARCH" = s390x ]; then
     grep -rqs V8_TARGET_ARCH_S390X out || die "the makefiles of out/ do not define V8_TARGET_ARCH_S390X"
