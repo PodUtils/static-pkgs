@@ -35,7 +35,23 @@ rc=0
 "$b/mispipe" 'exit 3' cat || rc=$?
 [ "$rc" = 3 ] || die "mispipe gives the exit $rc, not 3"
 "$b/errno" ENOENT | grep -q '^ENOENT 2 ' || die "errno fails"
-[ "$("$b/parallel" echo -- a b | sort | tr '\n' ' ')" = "a b " ] || die "parallel fails"
+# T-023: parallel lost the output of done jobs in about 1 of 6 runs.
+# Repeat the test, also with output on stderr after a delay.
+i=0
+while [ "$i" -lt 60 ]; do
+    "$b/parallel" echo -- a b > "$work/p" || die "parallel fails"
+    [ "$(sort "$work/p" | tr -d '\n')" = ab ] || die "parallel loses output in run $i"
+    i=$((i + 1))
+done
+i=0
+while [ "$i" -lt 30 ]; do
+    # shellcheck disable=SC2016 # the shell of the job expands $0.
+    "$b/parallel" sh -c 'sleep 0.01; echo "$0"; echo "e$0" >&2' -- a b c > "$work/p" 2> "$work/q" ||
+        die "parallel fails with delayed output"
+    [ "$(sort "$work/p" | tr -d '\n')" = abc ] || die "parallel loses delayed stdout in run $i"
+    [ "$(sort "$work/q" | tr -d '\n')" = eaebec ] || die "parallel loses delayed stderr in run $i"
+    i=$((i + 1))
+done
 "$b/lckdo" "$work/lock" true || die "lckdo fails"
 [ "$(printf 'a\nb\n' | "$b/pee" 'wc -l' cat | tr -d ' ' | sort | tr '\n' ' ')" = "2 a b " ] || die "pee fails"
 "$b/ifdata" -e lo || die "ifdata finds no interface lo"

@@ -3,7 +3,7 @@
 # Build the static C tools of moreutils in the pinned Alpine container
 # (scripts/build.sh starts it). scripts/pkglib.sh has the common functions.
 #
-# Out: /out/source: the git archive of the commit and the patch. /out/dist:
+# Out: /out/source: the git archive of the commit and the patches. /out/dist:
 #   moreutils-RELEASE-linux-ARCH.tar.gz  ./bin/TOOL for each C tool
 #   moreutils-RELEASE-linux-ARCH.linked.txt  each input file of the links
 #   moreutils-RELEASE-linux-ARCH.components.txt  each package of Alpine

@@ -17,14 +17,23 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE (`0.70`, 
 | `moreutils-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build |
 
 The source, one copy for all hosts: `moreutils-0.70.tar.xz` (the git
-archive of the commit of the signed tag `0.70`) and the patch
-`moreutils-0.70-version.patch`.
+archive of the commit of the signed tag `0.70`) and the patches
+`moreutils-0.70-version.patch` and `moreutils-0.70-parallel-drain.patch`.
 
 ## Features
 
 On: each C tool of moreutils. `--version` as the one argument of each
 tool (a patch of this recipe: `patches/moreutils-0.70-version.patch`):
 the tool prints `NAME (moreutils) 0.70` and exits 0.
+
+`parallel` writes all the output of each job (a patch of this recipe:
+`patches/moreutils-0.70-parallel-drain.patch`, T-023, GitHub #23). In
+upstream 0.70, the parent kills the processes that forward the output
+of the jobs before they read all the data in the pipes: `parallel echo
+-- a b` lost output in 31 and 55 of 200 runs on amd64. With the patch,
+the parent closes the pipes and waits for the forward processes. The
+header of the patch has the reproducer. Run it again on each upgrade of
+upstream.
 
 Off: the Perl tools `chronic`, `combine`, `ts`, `vidir`, `vipe` and
 `zrun`. They are scripts for `perl`, not programs: a static binary of
@@ -44,7 +53,7 @@ uses the functions of `scripts/pkglib.sh` and `scripts/pkglib2.sh`.
    tag is the commit of `pkg.toml`, and the signature of the tag object
    by the key of Joey Hess, the author (`keys/`). The source asset is the
    git archive of the commit. Upstream publishes no release tarball.
-2. It applies the patch, and runs `make` for each object, then `make` for
+2. It applies the patches, and runs `make` for each object, then `make` for
    each tool with `-static`. GNU ld writes the map of each link.
 3. It strips the tools, checks that they are static, the version of each
    tool, and `pee`. It writes `linked.txt` from the maps of GNU ld.
@@ -52,7 +61,9 @@ uses the functions of `scripts/pkglib.sh` and `scripts/pkglib2.sh`.
 `check.sh` runs after the build: the members of the archive,
 `check-static.sh` of podcrates, `--version` of each tool, a small task
 for each tool (`sponge`, `ifne`, `isutf8`, `mispipe`, `errno`,
-`parallel`, `lckdo`, `pee`, `ifdata -e lo`), `sponge --version` in a
+`parallel`, `lckdo`, `pee`, `ifdata -e lo`), 60 runs of `parallel echo
+-- a b` and 30 runs of `parallel` with delayed output on stdout and
+stderr (T-023), `sponge --version` in a
 `scratch` container, and `scripts/pkg.py linked`.
 
 ## Licence
@@ -60,7 +71,7 @@ for each tool (`sponge`, `ifne`, `isutf8`, `mispipe`, `errno`,
 moreutils is GPL-2.0-or-later (`COPYING` and `debian/copyright` of the
 source). `sponge.c` and `parallel.c` are GPL-2.0-only, `mispipe.c` is
 GPL-2.0-or-later OR MIT, `is_utf8/` (`isutf8`) is BSD-2-Clause, and
-`lckdo.c` is public domain. The git archive and the patch are source
+`lckdo.c` is public domain. The git archive and the patches are source
 assets. The binaries also link musl (MIT) and the runtime of GCC: the GCC
 Runtime Library Exception 3.1 allows its static link with no condition
 on the source (`[[exception]]` of `pkg.toml`).

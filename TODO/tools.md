@@ -510,7 +510,27 @@ one time.
    the file, the parent closes the write ends after the workers stop, and
    waits for the forward processes; no kill first.
 3. The check repeats the test (for example 50 runs).
-4. Release `moreutils-0.70.1.N`.
+4. Release `moreutils-0.70.2` (`NAME-VERSION.N`).
+
+## Decision
+
+* 2026-12-08: the cause of the issue is correct (`parallel.c` of the
+  commit of `0.70`, lines 192 and 416 to 423). A partial write also
+  writes the start of the buffer again. The patch
+  `pkgs/moreutils/patches/moreutils-0.70-parallel-drain.patch` stops the
+  forward loops at the end of the file, tries again on `EINTR`, writes
+  the remainder of a partial write, and closes the write ends in the
+  parent before it waits for the forward processes (no `SIGKILL`). The
+  pipe child of stderr closes its copy of the write end of stdout.
+  `check.sh` runs `parallel echo -- a b` 60 times and a delayed job
+  with stdout and stderr 30 times. Measured on amd64 (4 CPUs):
+  `moreutils-0.70.1` lost output in 31 and 55 of 200 runs; the local
+  build `moreutils-0.70.2` lost output in 0 of 200 runs, three times.
+  The loop of `check.sh` stops the old binary at run 6 to 9 of 60. The
+  same loops on the old s390x binary under qemu-user take 4 s and lose
+  output in 11 of 60 and 1 of 30 runs. The release is
+  `moreutils-0.70.2` (`NAME-VERSION.N`, VERSION `0.70`); `pkg.toml`
+  has no release field. `check.sh` of the local build passes (3 s).
 
 ## Prove
 

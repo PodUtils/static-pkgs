@@ -1,0 +1,128 @@
+parallel of moreutils 0.70 loses the output of jobs that are done, and
+exits 0. The parent starts two pipe children: they forward the output
+of the jobs from a pipe to stdout and stderr. When the jobs stop, the
+parent sends SIGKILL to the pipe children at once, while data can still
+be in the pipes. The loop of pipe_child continues on "read() >= 0", so
+it does not stop at the end of the file. A partial write also writes
+the start of the buffer again, not the remainder.
+
+This patch makes these changes:
+* pipe_child stops with exit 0 at the end of the file. It tries a read
+  or a write again on EINTR. It writes the remainder after a partial
+  write.
+* The parent closes the write ends of the pipes and waits for each pipe
+  child. Each pipe child reads all the data, then stops. No SIGKILL.
+* The pipe child of stderr closes its copy of the write end of the pipe
+  of stdout.
+The other behaviour of upstream does not change.
+
+Reproduce (amd64, GitHub #23 of static-pkgs): before the patch, 31 and
+55 of 200 runs lost output (moreutils-0.70.1); after the patch, 0 of 200.
+  bad=0; for i in $(seq 1 200); do bin/parallel echo -- a b >out \
+  2>/dev/null; [ "$(sort out | tr -d '\n')" = ab ] || bad=$((bad + 1)); \
+  done; echo "$bad runs lost output"
+Re-verify on each upgrade of upstream (pkgs/moreutils/check.sh repeats
+the test).
+
+diff --git a/parallel.c b/parallel.c
+index 7cc9ac1..b6c8d29 100644
+--- a/parallel.c
++++ b/parallel.c
+@@ -190,14 +190,24 @@ static int pipe_child(int fd, int orig_fd)
+ 	char buf[4096];
+ 	int r;
+ 
+-	while ((r = read(fd, buf, sizeof(buf))) >= 0) {
++	while ((r = read(fd, buf, sizeof(buf))) != 0) {
+ 		int w;
+ 		int len;
++		char *p = buf;
+ 
++		if (r < 0) {
++			if (errno == EINTR)
++				continue;
++			fprintf(stderr, "unable to read from std%s: %s\n",
++				fd_info, strerror(errno));
++			exit(1);
++		}
+ 		len = r;
+ 
+ 		do {
+-			w = write(orig_fd, buf, len);
++			w = write(orig_fd, p, len);
++			if (w < 0 && errno == EINTR)
++				continue;
+ 			if (w < 0) {
+ 				fprintf(stderr, "unable to write to std%s: "
+ 					"%s\n", fd_info, strerror(errno));
+@@ -205,15 +215,22 @@ static int pipe_child(int fd, int orig_fd)
+ 			}
+ 
+ 			len -= w;
++			p += w;
+ 		} while (len > 0);
+ 	}
+ 
+-	fprintf(stderr, "unable to read from std%s: %s\n", fd_info,
+-		strerror(errno));
+-	exit(1);
++	/* End of file: each writer closed the pipe. */
++	exit(0);
++}
++
++/* Wait for the pipe child pid. It stops when it read all the data. */
++static void wait_pipe_child(pid_t pid)
++{
++	while (waitpid(pid, NULL, 0) < 0 && errno == EINTR)
++		;
+ }
+ 
+-pid_t create_pipe_child(int *fd, int orig_fd)
++pid_t create_pipe_child(int *fd, int orig_fd, int other_fd)
+ {
+ 	int fds[2];
+ 	pid_t pid;
+@@ -238,6 +255,9 @@ pid_t create_pipe_child(int *fd, int orig_fd)
+ 	}
+ 
+ 	close(fds[1]);
++	/* Do not keep the write end of the other pipe open. */
++	if (other_fd > 2)
++		close(other_fd);
+ 
+ 	return pipe_child(fds[0], orig_fd);
+ }
+@@ -371,8 +391,8 @@ int main(int argc, char **argv) {
+ 		exit(2);
+ 	}
+ 
+-	pipe_child_stdout = create_pipe_child(&stdout_fd, 1);
+-	pipe_child_stderr = create_pipe_child(&stderr_fd, 2);
++	pipe_child_stdout = create_pipe_child(&stdout_fd, 1, -1);
++	pipe_child_stderr = create_pipe_child(&stderr_fd, 2, stdout_fd);
+ 
+ 	if ((pipe_child_stdout < 0) || (pipe_child_stderr < 0))
+ 		exit(1);
+@@ -415,14 +435,14 @@ int main(int argc, char **argv) {
+ 		curjobs--;
+ 	}
+ 
+-	if (pipe_child_stdout) {
+-		kill(pipe_child_stdout, SIGKILL);
+-		wait_for_child(0);
+-	}
+-	if (pipe_child_stderr) {
+-		kill(pipe_child_stderr, SIGKILL);
+-		wait_for_child(0);
+-	}
++	/* Close the write ends: each pipe child reads the data that is
++	 * still in its pipe, then gets the end of file and stops. */
++	close(stdout_fd);
++	close(stderr_fd);
++	if (pipe_child_stdout)
++		wait_pipe_child(pipe_child_stdout);
++	if (pipe_child_stderr)
++		wait_pipe_child(pipe_child_stderr);
+ 
+ 	return returncode;
+ }
