@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**27 entries: 3 open, 2 partial, 0 blocked, 22 done.**
+**27 entries: 2 open, 2 partial, 0 blocked, 23 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 2 | 2 | 0 | 10 | 14 |
+| P2 | 1 | 2 | 0 | 11 | 14 |
 | P3 | 1 | 0 | 0 | 2 | 3 |
-| **All** | 3 | 2 | 0 | 22 | 27 |
+| **All** | 2 | 2 | 0 | 23 | 27 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ entries.
 | [T-018](pipeline.md) | P3 | S | M3 | chore | done | Stop the releases of qemu and cloud-hypervisor when podos holds them (PodUtils/podos#5) |
 | [T-019](pipeline.md) | P2 | S | M3 | defect | done | A release survives the API limit of github.token |
 | [T-020](pipeline.md) | P2 | S | M3 | release | partial | Re-release node, cargo-deny and incus with release-index.json, bare assets and the Sigstore bundle (GitHub #22, #24) |
-| [T-021](pipeline.md) | P2 | M | M3 | feature | open | Verify each published release after the publish (GitHub #25) |
+| [T-021](pipeline.md) | P2 | M | M3 | feature | done | Verify each published release after the publish (GitHub #25) |
 | [T-022](tools.md) | P2 | S | M3 | defect | open | Interpreter scripts in the archives fail in a scratch container (GitHub #21) |
 | [T-023](tools.md) | P2 | S | M3 | defect | done | parallel of moreutils loses the output of done jobs (GitHub #23) |
 | [T-024](tools.md) | P2 | S | M3 | defect | done | pasta of passt fails as root with EACCES before it joins the network namespace (GitHub #27) |

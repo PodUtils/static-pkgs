@@ -23,7 +23,7 @@
 22 issue open
 23 issue closed
 24 issue open
-25 issue open
+25 issue closed
 26 issue open
 27 issue closed
 28 issue open

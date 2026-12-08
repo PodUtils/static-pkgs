@@ -54,7 +54,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | execline | published | [execline](pkgs/execline/README.md) | [`execline-2.10.0.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/execline-2.10.0.0.1) | source | owner |
 | exfatprogs | published | [exfatprogs](pkgs/exfatprogs/README.md) | [`exfatprogs-1.4.5.1`](https://github.com/PodUtils/static-pkgs/releases/tag/exfatprogs-1.4.5.1) | source | owner |
 | fd | published | [fd](pkgs/fd/README.md) | [`fd-10.5.2.2`](https://github.com/PodUtils/static-pkgs/releases/tag/fd-10.5.2.2) | source | issue #1 |
-| findutils | published | [findutils](pkgs/findutils/README.md) | [`findutils-4.11.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/findutils-4.11.0.2) | source | owner |
+| findutils | published | [findutils](pkgs/findutils/README.md) | [`findutils-4.11.0.3`](https://github.com/PodUtils/static-pkgs/releases/tag/findutils-4.11.0.3) | source | owner |
 | fuse | published | [fuse](pkgs/fuse/README.md) | [`fuse-2.9.9.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-2.9.9.1) | source | owner |
 | fuse-exfat | published | [fuse-exfat](pkgs/fuse-exfat/README.md) | [`fuse-exfat-1.4.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-exfat-1.4.0.1) | source | owner |
 | fuse-overlayfs | published | [fuse-overlayfs](pkgs/fuse-overlayfs/README.md) | [`fuse-overlayfs-1.18.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-overlayfs-1.18.1) | source | owner |
@@ -62,7 +62,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | gawk | published | [gawk](pkgs/gawk/README.md) | [`gawk-5.4.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gawk-5.4.2.1) | source | owner |
 | gdb | published | [gdb](pkgs/gdb/README.md) | [`gdb-18.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gdb-18.1.1) | source | owner |
 | gettext | published | [gettext](pkgs/gettext/README.md) | [`gettext-1.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gettext-1.0.1) | source | owner |
-| git | published | [git](pkgs/git/README.md) | [`git-2.56.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.2) | source | issue #1 |
+| git | published | [git](pkgs/git/README.md) | [`git-2.56.1.3`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.3) | source | issue #1 |
 | grep | published | [grep](pkgs/grep/README.md) | [`grep-3.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/grep-3.12.1) | source | owner |
 | gzip | published | [gzip](pkgs/gzip/README.md) | [`gzip-1.15.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gzip-1.15.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | incus | published | [incus](pkgs/incus/README.md) | [`incus-7.7.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/incus-7.7.0.1) | mirror | owner |
@@ -124,8 +124,8 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | websocat | published | [websocat](pkgs/websocat/README.md) | [`websocat-1.14.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/websocat-1.14.2.1) | mirror | survey T-015 |
 | wget | published | [wget](pkgs/wget/README.md) | [`wget-1.25.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/wget-1.25.0.1) | source | owner |
 | which | published | [which](pkgs/which/README.md) | [`which-2.26.1`](https://github.com/PodUtils/static-pkgs/releases/tag/which-2.26.1) | source | owner |
-| wireguard-tools | published | [wireguard-tools](pkgs/wireguard-tools/README.md) | [`wireguard-tools-1.0.20260223.1`](https://github.com/PodUtils/static-pkgs/releases/tag/wireguard-tools-1.0.20260223.1) | source | podnet, podinit (survey T-015), owner |
-| xclip | published | [xclip](pkgs/xclip/README.md) | [`xclip-0.13.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xclip-0.13.1) | source | owner |
+| wireguard-tools | published | [wireguard-tools](pkgs/wireguard-tools/README.md) | [`wireguard-tools-1.0.20260223.2`](https://github.com/PodUtils/static-pkgs/releases/tag/wireguard-tools-1.0.20260223.2) | source | podnet, podinit (survey T-015), owner |
+| xclip | published | [xclip](pkgs/xclip/README.md) | [`xclip-0.13.2`](https://github.com/PodUtils/static-pkgs/releases/tag/xclip-0.13.2) | source | owner |
 | xdotool | published | [xdotool](pkgs/xdotool/README.md) | [`xdotool-4.20260303.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xdotool-4.20260303.1.1) | source | owner |
 | xorriso | published | [xorriso](pkgs/xorriso/README.md) | [`xorriso-1.5.8.1`](https://github.com/PodUtils/static-pkgs/releases/tag/xorriso-1.5.8.1) | source | survey T-015 |
 | xz | published | [xz](pkgs/xz/README.md) | [`xz-5.8.4.2`](https://github.com/PodUtils/static-pkgs/releases/tag/xz-5.8.4.2) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |

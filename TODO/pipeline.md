@@ -533,7 +533,7 @@ python3 -I scripts/catalog.py check
 **Milestone:** M3
 **Priority:** P2
 **Effort:** M
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -602,3 +602,11 @@ and a race in `parallel` of moreutils (GitHub #23).
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-08. `verify.yml` (the run 48015353665) verified the 111 published
+releases of the catalog on GitHub: one fault, `node-26.14.0` (no bundle,
+no index, no bare assets; `T-014`, `T-020`). qemu-11.1.3.1 and
+cloud-hypervisor-55.0 have the state `frozen` (`T-018`).
+

@@ -30,7 +30,7 @@ the rules.
 | #22 | report | Current qemu and node releases lack required bare binary assets | open | T-020 |
 | #23 | report | moreutils parallel intermittently loses output of completed jobs | closed | T-023 |
 | #24 | report | Five current releases lack release-index.json; qemu and node lack Sigstore bundles | open | T-020 |
-| #25 | report | Add repeatable post-publish verification of released assets | open | T-021 |
+| #25 | report | Add repeatable post-publish verification of released assets | closed | T-021 |
 | #26 | report | Foreign-architecture kernel feature coverage is limited by qemu-user | open | T-027 |
 | #27 | report | pasta fails in root mode with EACCES before joining the network namespace | closed | T-024 |
 | #28 | tracker | Meta: the open issues of PodUtils that concern static-pkgs, and the state of each | open | T-014, T-018, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027 |
