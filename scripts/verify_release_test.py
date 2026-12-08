@@ -62,6 +62,13 @@ def test_bare(tmp: Path) -> None:
     put(d / "demo-aarch64-Linux-full", b"elf arm64")
     case("bare: each member has its asset", states(v.bare(d, x, toml, "1.0")),
          [("amd64", "bare", "pass"), ("arm64", "bare", "pass")])
+    put(d / "demo-link-x86_64-Linux-full", b"elf amd64")
+    got = v.bare(d, x, toml, "1.0")
+    case("bare: a link of the older rule", (states(got)[0], "1 of a link" in got[0]),
+         (("amd64", "bare", "pass"), True))
+    put(d / "demo-link-x86_64-Linux-full", b"other")
+    case("bare: a link with other bytes", states(v.bare(d, x, toml, "1.0"))[0], ("amd64", "bare", "fail"))
+    (d / "demo-link-x86_64-Linux-full").unlink()
     put(d / "demo-aarch64-Linux-full", b"other bytes")
     put(d / "old-x86_64-Linux-full", b"elf")
     (d / "demo-x86_64-Linux-full").unlink()

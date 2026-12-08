@@ -579,7 +579,9 @@ and a race in `parallel` of moreutils (GitHub #23).
   signature.
 * The rule of the bare assets is the rule of `scripts/assemble.sh` with
   `pkg.toml` at the tag. A release with no bare assets (before
-  2026-12-03) has a fault for each program.
+  2026-12-03) has a fault for each program. A bare asset of a symbolic
+  link or of a name with `+` (the rule of `assemble.sh` before
+  2026-12-04) passes when it has the bytes of its member.
 * A release with only `TAG.attestation.jsonl` has the faults `bundle:
   absent` and `index: absent`. The file is not a fault of `SHA256SUMS`.
 * `verify.yml` waits: a change of a workflow blocks the tag of a queued

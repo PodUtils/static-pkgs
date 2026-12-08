@@ -26,7 +26,9 @@ name of the archive, unpacked. Each ./bin/PROG of an archive of a host of
 TOML that is a regular file (not a symbolic link), with a name of only
 A-Z a-z 0-9 . _ - (no leading dot) that matches a pattern of `bare`,
 must be the asset PROG-UNAME-Linux-SET of DIR with the same bytes. Each
-asset PROG-UNAME-Linux-SET must come from such a member.
+asset PROG-UNAME-Linux-SET must come from such a member, or from a
+symbolic link or a name with + with the same bytes (the rule before
+2026-12-04).
 checklog: the state of each line "check: ..." of the output LOG of a
 check.sh that ended with the exit code RC.
 matrix: the summary of RESULTS (the lines of the other commands).
@@ -204,6 +206,10 @@ def bare(d: Path, xdir: Path, toml: dict, release: str) -> list[str]:
     patterns = pkg_value(toml, "bare")
     names = {p.name for p in d.iterdir() if p.is_file()}
     want: dict[str, tuple[str, str, str, Path]] = {}
+    # A symbolic link or a name with + had a bare asset by the rule of
+    # assemble.sh before 2026-12-04 (da78669, 853ffca).
+    older: dict[str, Path] = {}
+    nolder = {h: 0 for h in hosts}
     out = []
     count = {h: 0 for h in hosts}
     bad = {h: 0 for h in hosts}
@@ -226,9 +232,12 @@ def bare(d: Path, xdir: Path, toml: dict, release: str) -> list[str]:
                     out.append(line(h, "bare", "fail", f"./bin/{f.name} of {a} leaves the archive"))
                     bad[h] += 1
                     continue
-                if not t.is_file() or f.is_symlink() or not bare_ok(f.name, patterns):
-                    continue
                 n = f"{f.name}-{m}-Linux-{set_name}"
+                if not t.is_file():
+                    continue
+                if f.is_symlink() or not bare_ok(f.name, patterns):
+                    older[n] = t
+                    continue
                 if n in want:
                     out.append(line(h, "bare", "fail", f"two archives give the bare asset {n}"))
                     bad[h] += 1
@@ -248,11 +257,15 @@ def bare(d: Path, xdir: Path, toml: dict, release: str) -> list[str]:
         if not m or m.group(2) not in unames:
             continue
         h = unames[m.group(2)]
+        if n in older and sha256(d / n) == sha256(older[n]):
+            nolder[h] += 1
+            continue
         out.append(line(h, "bare", "fail", f"the bare asset {n} is no ./bin member of an archive of {h}"))
         bad[h] += 1
     for h in hosts:
         if not bad[h]:
-            out.append(line(h, "bare", "pass", f"{count[h]} bare assets"))
+            why = f", {nolder[h]} of a link or a name with + (the rule before 2026-12-04)" if nolder[h] else ""
+            out.append(line(h, "bare", "pass", f"{count[h]} bare assets{why}"))
     return out
 
 
