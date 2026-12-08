@@ -7,7 +7,8 @@
 # the host in /usr/share/apk/keys/APKARCH. It writes the compilers
 # /work/cross/cc and /work/cross/c++ (clang for the host, with the
 # sysroot, the runtime of GCC of the sysroot and GNU ld of the host), and
-# sets CROSS_DEST_CPU (--dest-cpu of configure), CROSS_TRIPLE, CROSS_APK
+# sets CROSS_DEST_CPU (--dest-cpu of configure), CROSS_GYP (the variables
+# of gyp for configure), CROSS_TRIPLE, CROSS_APK
 # (the arch of apk), CC, CXX, AR, STRIP. The build of Node.js is then the
 # build of a native host: each program of the build (torque, mksnapshot,
 # node_mksnapshot, the tools of ICU) is of the host, and runs with the
@@ -20,7 +21,7 @@
 # --ld-path=/usr/bin/riscv64-alpine-linux-musl-ld -static-pie` gives a
 # static-pie of riscv64 that runs under qemu-riscv64.
 
-# shellcheck disable=SC2034 # build.sh reads CROSS_DEST_CPU and STRIP.
+# shellcheck disable=SC2034 # build.sh reads CROSS_DEST_CPU, CROSS_GYP and STRIP.
 CROSS_SYSROOT=/sysroot
 
 # cross_cpu ARCH: the CPU of qemu-user (QEMU_CPU) for the programs of the
@@ -35,12 +36,19 @@ cross_cpu() {
 }
 
 cross_setup() {
+    flags='' CROSS_GYP=''
     case $PKG_ARCH in
         armv7) CROSS_APK=armv7 CROSS_DEST_CPU=arm ;;
-        armv6) CROSS_APK=armhf CROSS_DEST_CPU=arm ;;
+        # The CPU of armhf of Alpine (ARMv6KZ with VFPv2): clang takes
+        # ARMv6 with no LDREXD for armv6-alpine-linux-musleabihf.
+        armv6) CROSS_APK=armhf CROSS_DEST_CPU=arm flags=-mcpu=arm1176jzf-s ;;
         riscv64) CROSS_APK=riscv64 CROSS_DEST_CPU=riscv64 ;;
         ppc64le) CROSS_APK=ppc64le CROSS_DEST_CPU=ppc64 ;;
-        s390x) CROSS_APK=s390x CROSS_DEST_CPU=s390x ;;
+        # tools/v8_gypfiles/toolchain.gypi takes the byte order of python
+        # (of amd64: little) for v8_host_byteorder, and then defines
+        # V8_TARGET_ARCH_S390_LE_SIM (the simulator of s390x on a
+        # little-endian host). s390x is big-endian.
+        s390x) CROSS_APK=s390x CROSS_DEST_CPU=s390x CROSS_GYP=-Dv8_host_byteorder=big ;;
         loongarch64) CROSS_APK=loongarch64 CROSS_DEST_CPU=loong64 ;;
         *) die "no cross compiler for $PKG_ARCH" ;;
     esac
@@ -62,7 +70,8 @@ cross_setup() {
     for c in cc:clang c++:clang++; do
         cat > "/work/cross/${c%%:*}" << EOF
 #!/bin/sh
-exec ${c#*:} --target=$CROSS_TRIPLE --sysroot=$CROSS_SYSROOT --gcc-install-dir=$gdir --ld-path=/usr/bin/$CROSS_TRIPLE-ld "\$@"
+exec ${c#*:} --target=$CROSS_TRIPLE --sysroot=$CROSS_SYSROOT --gcc-install-dir=$gdir \
+    --ld-path=/usr/bin/$CROSS_TRIPLE-ld -Wno-unused-command-line-argument $flags "\$@"
 EOF
         chmod 0755 "/work/cross/${c%%:*}"
     done

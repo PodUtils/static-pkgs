@@ -4,7 +4,9 @@
 #
 # In: /recipe (this directory, read-only), /scripts (scripts/ of the
 # repository, read-only), the PKG_* values of scripts/pkg.py env,
-# PKG_OUT_OWNER (UID:GID of the files of /out).
+# PKG_OUT_OWNER (UID:GID of the files of /out). A host of build.cross
+# (PKG_CROSS=1) builds in the container of amd64 with the cross compiler
+# of cross.sh; qemu-user in binfmt_misc runs the programs of the host.
 # Out: /out/dist (the assets of this host) and /out/source (the source,
 # the same bytes on each host):
 #   node-vVERSION.tar.xz                the release tarball of upstream
@@ -14,7 +16,8 @@
 #   node-RELEASE-linux-ARCH.features.txt  the V8 version, and SIMD,
 #                                       memory64 and JSPI of WebAssembly
 #   node-RELEASE-linux-ARCH.linked.txt  each input file of the static link
-#   node-RELEASE-linux-ARCH.components.txt  each package of Alpine
+#   node-RELEASE-linux-ARCH.components.txt  each package of Alpine (of
+#                                       the container and of the sysroot)
 set -eu
 
 say() { echo "node: $*"; }
@@ -46,6 +49,16 @@ retry apk upgrade
 # and the runtime of GCC is in the link.
 retry apk add python3 g++ make linux-headers
 retry apk add binutils curl diffutils file git gpg gpgv gzip tar xz
+sysroot=
+dest=
+if [ -n "${PKG_CROSS:-}" ]; then
+    # shellcheck source=/dev/null # cross.sh, at /recipe in the container.
+    . /recipe/cross.sh
+    cross_setup
+    sysroot=$CROSS_SYSROOT
+    # configure takes the arch of the host from the macros of CC.
+    dest="--dest-cpu=$CROSS_DEST_CPU --no-cross-compiling $CROSS_GYP"
+fi
 
 src=/work/src
 name=$(basename "$PKG_SOURCE_TARBALL")
@@ -95,10 +108,51 @@ SOURCE_DATE_EPOCH=$(git -C /work/git log -1 --format=%ct "$PKG_SOURCE_COMMIT")
 export SOURCE_DATE_EPOCH
 rm -rf /work/git /work/tree
 
+# i686: the assembly of OpenSSL for linux-elf in deps/openssl/config
+# has the lines "%ifdef __CET__" and "%endif" (the syntax of NASM), and
+# GNU as stops at them ("junk at end of line, first unrecognized character
+# is `%'" in aes-586.S). The C preprocessor reads each .S file: give it
+# "#ifdef __CET__" and "#endif". Reproduce: grep -rn '%ifdef __CET__'
+# deps/openssl/config/archs/linux-elf of the tarball.
+if [ "$PKG_ARCH" = i686 ]; then
+    find "$tree/deps/openssl/config/archs/linux-elf" -name '*.S' -exec \
+        sed -i -e 's/^\([[:space:]]*\)%ifdef __CET__$/\1#ifdef __CET__/' -e 's/^\([[:space:]]*\)%endif$/\1#endif/' {} +
+    ! grep -rqE '^[[:space:]]*%(ifdef|endif)' "$tree/deps/openssl/config/archs/linux-elf" ||
+        die "linux-elf of OpenSSL still has a line of NASM"
+fi
+# i686: src/strings/string-hasher.cc of V8 calls _mm_cvtsi128_si64 (of
+# x86_64 only) when __SSE2__ is defined, and GCC of i686 defines it:
+# "error: '_mm_cvtsi128_si64' was not declared in this scope". Take the
+# SSE2 path on x86_64 only; i686 takes the portable C++ path of the file.
+# Reproduce: grep -n __SSE2__ deps/v8/src/strings/string-hasher.cc.
+if [ "$PKG_ARCH" = i686 ]; then
+    f=$tree/deps/v8/src/strings/string-hasher.cc
+    sed -i 's/^#ifdef __SSE2__$/#if defined(__SSE2__) \&\& defined(__x86_64__)/' "$f"
+    [ "$(grep -c '^#if defined(__SSE2__) && defined(__x86_64__)$' "$f")" = 2 ] ||
+        die "string-hasher.cc has not two SSE2 paths"
+fi
+
 # --fully-static: -static for each link. GNU ld writes the map of each
 # link to /work/maps/OUTPUT.map; the one of node gives linked.txt.
 cd "$tree"
-LDFLAGS=-Wl,-Map=/work/maps/ ./configure --fully-static
+# shellcheck disable=SC2086 # dest is a list of words.
+LDFLAGS=-Wl,-Map=/work/maps/ ./configure --fully-static $dest
+# armv6: configure gives arm_version "default" for an ARM that is not
+# ARMv7, and tools/v8_gypfiles/toolchain.gypi then defines
+# CAN_USE_ARMV7_INSTRUCTIONS with no CAN_USE_VFP3_INSTRUCTIONS:
+# src/codegen/arm/assembler-arm.cc of V8 stops with "#error
+# CAN_USE_ARMV7_INSTRUCTIONS should match CAN_USE_VFP3_INSTRUCTIONS".
+# arm_version 6 defines neither: V8 takes its baseline, ARMv6 with VFPv2.
+# make runs gyp again for the changed config.gypi.
+if [ "$PKG_ARCH" = armv6 ]; then
+    sed -i "s/'arm_version': 'default'/'arm_version': '6'/" config.gypi
+    grep -q "'arm_version': '6'" config.gypi || die "config.gypi has no arm_version 6"
+fi
+# s390x: the makefiles of gyp (out/) must not define the simulator.
+if [ "$PKG_ARCH" = s390x ]; then
+    grep -rqs V8_TARGET_ARCH_S390X out || die "the makefiles of out/ do not define V8_TARGET_ARCH_S390X"
+    ! grep -rqs V8_TARGET_ARCH_S390_LE_SIM out || die "the build of s390x defines V8_TARGET_ARCH_S390_LE_SIM"
+fi
 LDFLAGS=-Wl,-Map=/work/maps/ make -j"$(nproc)"
 bin=$tree/out/Release/node
 [ -x "$bin" ] || die "no out/Release/node"
@@ -109,7 +163,7 @@ stage=/work/stage
 mkdir -p "$stage/bin"
 cp "$bin" "$stage/bin/node"
 chmod 0755 "$stage/bin/node"
-strip "$stage/bin/node"
+"${STRIP:-strip}" "$stage/bin/node"
 readelf -lW "$stage/bin/node" | grep -q 'Requesting program interpreter' && die "node asks for a program interpreter"
 readelf -dW "$stage/bin/node" | grep -q '(NEEDED)' && die "node has a NEEDED entry"
 file "$stage/bin/node"
@@ -126,8 +180,10 @@ cat "/out/dist/node-$suffix.features.txt"
 
 # Each input file of the link of node: its owner (node: the tree of the
 # tarball; apk:NAME: a package of Alpine), its version, its licence and
-# its source asset (scripts/pkg.py linked checks it).
+# its source asset (scripts/pkg.py linked checks it). A file of the
+# sysroot is of a package of the host in the sysroot.
 apk list --installed > /work/apk.list
+[ -z "$sysroot" ] || apk --root "$sysroot" list --installed > /work/apk-sysroot.list
 python3 -I /scripts/link-inputs.py /work/maps/node.map "$tree/out" > /work/inputs.txt
 {
     echo "# The input files of the static link of node."
@@ -136,10 +192,14 @@ python3 -I /scripts/link-inputs.py /work/maps/node.map "$tree/out" > /work/input
         case $f in
             "$tree"/*) printf '%s\tnode\t%s\t-\t%s\n' "$f" "$PKG_VERSION" "$name" ;;
             *)
-                pv=$(apk info -W "$f" 2> /dev/null | sed -n 's/.* is owned by //p')
+                root=/ list=/work/apk.list rel=$f
+                case $f in
+                    "$sysroot"/*) [ -z "$sysroot" ] || root=$sysroot list=/work/apk-sysroot.list rel=${f#"$sysroot"} ;;
+                esac
+                pv=$(apk --root "$root" info -W "$rel" 2> /dev/null | sed -n 's/.* is owned by //p')
                 [ -n "$pv" ] || die "no owner of the input $f of the link"
                 pn=$(echo "$pv" | sed -E 's/-[0-9][^-]*-r[0-9]+$//')
-                lic=$(awk -v p="$pv " 'index($0, p) == 1' /work/apk.list |
+                lic=$(awk -v p="$pv " 'index($0, p) == 1' "$list" |
                     sed -n 's/^[^(]*(\(.*\)) \[installed\]$/\1/p')
                 printf '%s\tapk:%s\t%s\t%s\t-\n' "$f" "$pn" "${pv#"$pn"-}" "${lic:-unknown}"
                 ;;
@@ -152,7 +212,9 @@ grep -q "	node	" "/out/dist/node-$suffix.linked.txt" || die "linked.txt has no f
     echo "# The packages of Alpine in the build of node $PKG_RELEASE on linux-$PKG_ARCH."
     echo "# Node.js $PKG_SOURCE_REF $PKG_SOURCE_COMMIT. The libraries of the link: node-$suffix.linked.txt."
     echo "# Each line: package-version arch {origin} (licence) [installed]."
+    [ -z "$sysroot" ] || echo "# The packages of the host $PKG_ARCH in the sysroot $sysroot follow the packages of the container."
     sort /work/apk.list
+    [ -z "$sysroot" ] || sort /work/apk-sysroot.list
 } > "/out/dist/node-$suffix.components.txt"
 
 [ -z "${PKG_OUT_OWNER:-}" ] || chown -R "$PKG_OUT_OWNER" /out
