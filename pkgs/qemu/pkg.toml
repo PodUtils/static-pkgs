@@ -6,6 +6,9 @@ version = "11.1.3"
 summary = "QEMU system emulators for x86_64, aarch64, riscv64, loongarch64, ppc64 and s390x guests, user-mode emulators for nine targets, qemu-img and the firmware data, static-pie with musl"
 licence = "GPL-2.0-only"
 licence-note = "QEMU as a whole is GPL-2.0-only; parts are GPL-2.0-or-later, LGPL-2.1-or-later, BSD or MIT (LICENSE and COPYING of the source). Each library with a copyleft licence comes from a pinned source of [[dep]], and its source is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+# podos-20261204-36fdae2 of PodUtils/podos holds this tool (T-018): release.yml
+# makes no new release of it; the releases of static-pkgs stay for their pins.
+moved-to = "PodUtils/podos"
 hosts = ["amd64", "arm64"]
 # NAME-softmmu gives the asset qemu-system-NAME, NAME-linux-user gives the
 # asset qemu-NAME (build.sh and check.sh read this list).

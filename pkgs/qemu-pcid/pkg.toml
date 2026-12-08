@@ -7,6 +7,9 @@ version = "11.1.3"
 summary = "QEMU system emulator for x86_64 guests with the PCID of x86 under TCG (podvm), qemu-img and the firmware data, static-pie with musl: a test build"
 licence = "GPL-2.0-only"
 licence-note = "QEMU as a whole is GPL-2.0-only; parts are GPL-2.0-or-later, LGPL-2.1-or-later, BSD or MIT. The patch of patches/ comes from the body of PodUtils/podvm#726 (COORD-281) under the licence of the files it changes; it is a source asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+# podos-20261204-36fdae2 of PodUtils/podos holds this tool (T-018): release.yml
+# makes no new release of it; the releases of static-pkgs stay for their pins.
+moved-to = "PodUtils/podos"
 hosts = ["amd64", "arm64"]
 targets = ["x86_64-softmmu"]
 patches = ["patches/qemu-11.1.3-tcg-pcid.patch"]

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The self-test of scripts/pkg.py: the owner of the files of a package
-is the name of that package, for each package, not only qemu.
+is the name of that package, for each package, not only qemu; a package
+with moved-to is not publishable.
 
   python3 -I scripts/pkg_test.py
 
@@ -74,7 +75,23 @@ def main() -> int:
             if not ok:
                 print(f"pkg_test: case {i} {CASES[i]}: exit {got}")
                 bad += 1
-    print(f"pkg_test: {len(CASES)} cases, {bad} faults")
+    # publishable: exit 0 with no moved-to, 1 with moved-to, and check
+    # refuses a moved-to that is not OWNER/REPO.
+    moved = [("", "publishable", 0), ('moved-to = "PodUtils/podos"\n', "publishable", 1),
+             ('moved-to = "podos"\n', "check", 1)]
+    for head, cmd, want in moved:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / "demo"
+            d.mkdir()
+            (d / "pkg.toml").write_text(head + TOML.format(name="demo", licence="MIT", exception="apk:gcc",
+                                                           digest="0" * 64))
+            (d / "build.sh").write_text("")
+            (d / "check.sh").write_text("")
+            got = run(cmd, str(d))
+            if got != want:
+                print(f"pkg_test: {cmd} with {head.strip() or 'no moved-to'}: exit {got}, not {want}")
+                bad += 1
+    print(f"pkg_test: {len(CASES) + len(moved)} cases, {bad} faults")
     return 1 if bad else 0
 
 

@@ -17,15 +17,15 @@ any second package recipe from building:
 
 * `.github/workflows/release.yml:27` limits `inputs.package` to
   `options: [qemu]`.
-* `scripts/pkg.py:31`, `scripts/pkg.py:156`, and `scripts/pkg.py:245`
+* `scripts/pkg.py:32`, `scripts/pkg.py:163`, and `scripts/pkg.py:252`
   hardcode owner `qemu` instead of using the package's own `p["name"]`.
 * `pkgs/qemu/build.sh` embeds the GNU `ld -Map` to `linked.txt` generator
   locally instead of calling a shared script under `scripts/`.
 
 ## Premise
 
-* Read: `GitHub #1`, `scripts/pkg.py:31`, `scripts/pkg.py:156`,
-  `scripts/pkg.py:245`, `.github/workflows/release.yml`, and
+* Read: `GitHub #1`, `scripts/pkg.py:32`, `scripts/pkg.py:163`,
+  `scripts/pkg.py:252`, `.github/workflows/release.yml`, and
   `pkgs/qemu/build.sh`.
 * `scripts/build.sh` and `scripts/assemble.sh` already accept arbitrary
   package names.
@@ -360,6 +360,25 @@ The owner (2026-12-03, "Distribution to podos") gives each kernel, image and hyp
   holds `qemu`, `qemu-pcache`, `qemu-pcid`, `cloud-hypervisor` and
   `firecracker`, static-pie, for amd64 and arm64 hosts, each in its
   signed `SHA256SUMS`. The entry can start.
+* 2026-12-08: `catalog.py check` refuses `blocked` for a tool with a
+  directory in `pkgs/`. The four tools keep their state (`published`,
+  `test-build`) and their packages. Their notes name
+  `podos-20261204-36fdae2`.
+* 2026-12-08: the guard: `pkg.toml` of `qemu`, `qemu-pcache`,
+  `qemu-pcid` and `cloud-hypervisor` has `moved-to = "PodUtils/podos"`.
+  `scripts/pkg.py publishable` exits 1 for it, and the plan of
+  `release.yml` runs it when `dry_run` is false. A dry run still builds.
+  `scripts/pkg_test.py` tests it.
+* 2026-12-08: `podos-20261204-36fdae2` has the qemu-user of an amd64
+  host for `aarch64`, `arm`, `i386`, `loongarch64`, `ppc64`, `ppc64le`,
+  `riscv64`, `s390x` and `x86_64`
+  (`qemu-TARGET-11.1.3-linux-amd64.tar.gz`). The five tarballs of
+  `scripts/binfmt.sh` have the same SHA-256 as the assets of
+  `qemu-11.1.3.1`. The bundle `SHA256SUMS.sigstore.json` (Sigstore
+  bundle v0.3, `hashedrekord`) signs `SHA256SUMS` with the identity
+  `https://github.com/PodUtils/podos/.github/workflows/release.yml@refs/heads/main`
+  (commit `36fdae236a00e44bc6f8df82c9477bc52f8f23d8`). `binfmt.sh` stays
+  on `qemu-11.1.3.1`: the lead decides the switch.
 
 ## Prove
 
@@ -470,6 +489,25 @@ releases.
    and release `cargo-deny-0.22.2.1` and `incus-7.7.0.1`.
 3. qemu and cloud-hypervisor: no new release (`T-018`); record it in
    the catalog notes.
+
+## Decision
+
+* 2026-12-08: the cause for cargo-deny and incus: the release came
+  before `release-index.json` existed. Both tags point to `abb0387`.
+  The commit `55adfae` (`release-index.json` in `release.yml` and
+  `scripts/assemble.sh`) came to `main` at 2026-12-03 16:46:18 UTC.
+  `cargo-deny-0.22.2` (16:36:15) and `incus-7.7.0` (16:38:38) are older.
+  Each release after 16:46 has the index, the mirrors included
+  (`actionlint-1.7.12.1`, `coredns-1.15.0.1`). The mirror path has no
+  defect. Both releases have the bare assets and
+  `SHA256SUMS.sigstore.json`.
+* 2026-12-08: the fix is a rebuild with no change of a file:
+  `release.yml` with `cargo-deny` `0.22.2.1` and `incus` `7.7.0.1`
+  (a dry run first). Then the catalog names the new releases.
+* 2026-12-08: of the current releases of the catalog, only these have
+  no `release-index.json`: `cargo-deny-0.22.2`, `cloud-hypervisor-55.0`,
+  `incus-7.7.0`, `node-26.14.0` and `qemu-11.1.3.1`. Only `node-26.14.0`
+  and `qemu-11.1.3.1` have no `SHA256SUMS.sigstore.json`.
 
 ## Prove
 

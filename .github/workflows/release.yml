@@ -83,6 +83,8 @@ jobs:
           esac
           [ -f "pkgs/$PACKAGE/pkg.toml" ] || { echo "no package pkgs/$PACKAGE/pkg.toml"; exit 1; }
           tag=$(python3 -I scripts/pkg.py release "pkgs/$PACKAGE" "$RELEASE")
+          # moved-to: another project makes the releases (T-018).
+          [ "$DRY_RUN" = true ] || python3 -I scripts/pkg.py publishable "pkgs/$PACKAGE"
           case $GITHUB_REF in
             refs/heads/main)
               [ -z "$ASSETS_RUN" ] || { echo "assets_run is for the run on the tag only"; exit 1; }

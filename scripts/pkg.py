@@ -10,6 +10,7 @@
   python3 -I scripts/pkg.py linked PKGDIR LINKED SOURCEDIR
   python3 -I scripts/pkg.py host HOST FIELD
   python3 -I scripts/pkg.py platforms PKGDIR
+  python3 -I scripts/pkg.py publishable PKGDIR
 
 check: the rules of each pkg.toml (all of pkgs/ when no PKGDIR is given).
 get: one value; KEY is a dotted path (build.image). A list gives one line
@@ -39,6 +40,9 @@ host: one field of the host HOST: runner, platform (of docker), uname
 (the names of `uname -m` in its container), bare (the `uname -m` of its
 bare assets) or emulate (the qemu-user target on an amd64 runner).
 platforms: the platforms of docker of the hosts, comma-separated.
+publishable: exit 1 when pkg.toml has moved-to (OWNER/REPO, the project
+that now makes the releases of the tool): release.yml makes no new
+release of it; a dry run is still possible.
 env also gives PKG_UNAME_M: the names of `uname -m` of the host, comma-separated.
 sources: one line PART<TAB>ASSET for each source asset of a release.
 linked: check the file LINKED (NAME-RELEASE-linux-ARCH.linked.txt of the
@@ -78,6 +82,7 @@ HOSTS = {
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VERSION = re.compile(r"^[0-9]+(\.[0-9]+)*$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
+REPO = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 NAME_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
 IMAGE = re.compile(r"^[a-z0-9.-]+(/[a-z0-9._-]+)+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$")
 # The characters of a value that goes into a shell line or an asset name.
@@ -138,6 +143,8 @@ def faults(pkgdir: Path) -> list[str]:
     hosts = p.get("hosts")
     if not isinstance(hosts, list) or not hosts or not set(hosts) <= set(HOSTS) or len(set(hosts)) != len(hosts):
         out.append(f"{where}: hosts must be a list of distinct items of {sorted(HOSTS)}")
+    if "moved-to" in p and not (isinstance(p["moved-to"], str) and REPO.match(p["moved-to"])):
+        out.append(f"{where}: moved-to must be OWNER/REPO")
     # The feature set: the last word of the name of each bare asset.
     if "set" in p and not (isinstance(p["set"], str) and NAME.match(p["set"])):
         out.append(f"{where}: set must be a word of a-z, 0-9 and -")
@@ -448,6 +455,10 @@ def main(argv: list[str]) -> int:
             if not SAFE.match(value):
                 raise Usage(f"the value of {key} is not safe in a shell word")
             print(f"{key}={value}")
+    elif cmd == "publishable" and len(args) == 1:
+        if "moved-to" in p:
+            print(f"pkg: {p['name']} moved to {p['moved-to']}: no new release here", file=sys.stderr)
+            return 1
     elif cmd == "platforms" and len(args) == 1:
         print(",".join(HOSTS[h][1] for h in p["hosts"]))
     elif cmd == "sources" and len(args) == 1:

@@ -6,6 +6,9 @@ version = "55.0"
 summary = "cloud-hypervisor, the virtual machine monitor: the static binary of upstream"
 licence = "Apache-2.0 AND BSD-3-Clause"
 licence-note = "The licence of cloud-hypervisor is Apache-2.0 AND BSD-3-Clause; the modules in the binary have their own licences. The source tarball of upstream at the tag is an asset."
+# podos-20261204-36fdae2 of PodUtils/podos holds this tool (T-018): release.yml
+# makes no new release of it; the releases of static-pkgs stay for their pins.
+moved-to = "PodUtils/podos"
 hosts = ["amd64", "arm64"]
 
 [source]
