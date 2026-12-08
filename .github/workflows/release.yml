@@ -70,8 +70,7 @@ jobs:
         run: |
           set -eu
           python3 -I scripts/pkg.py check
-          # all: the job all starts a dry run of each package; this run
-          # builds nothing.
+          # all: the job all starts a dry run of each package; this run builds nothing.
           if [ "$PACKAGE" = all ]; then
             [ "$DRY_RUN" = true ] || { echo "all is for a dry run only: a release is of one package"; exit 1; }
             [ "$GITHUB_REF_TYPE" = branch ] || { echo "all runs on a branch, not on $GITHUB_REF"; exit 1; }
@@ -213,8 +212,7 @@ jobs:
       - name: The assets, release-index.json, SHA256SUMS and the notes
         run: |
           set -eu
-          # One artifact (a package of one host) comes with no directory
-          # out-ARCH: put it into the directory of its host.
+          # One artifact (a package of one host) has no directory out-ARCH: add it.
           if [ -d "$RUNNER_TEMP/in/dist" ]; then
             hosts=$(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts)
             [ "$(echo "$hosts" | wc -l)" = 1 ] || { echo "one artifact for the hosts $hosts"; exit 1; }
