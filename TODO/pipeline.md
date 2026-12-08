@@ -51,7 +51,7 @@ any second package recipe from building:
 * 2026-12-02: `scripts/pkg.py` takes the name of the package as the owner
   of its own files. `scripts/pkg_test.py` tests it, and `lint.yml` runs
   it. `release.yml` takes the package as a string, and its job plan
-  checks that `pkgs/NAME/pkg.toml` exists. `scripts/link-inputs.py` reads
+  checks that the `pkg.toml` of the package exists. `scripts/link-inputs.py` reads
   the map of GNU ld; `scripts/build.sh` mounts `scripts/` read-only at
   `/scripts` in the container. Both workflows pin `PodUtils/podcrates`
   `v0.86.0`; `check-static.sh` has the same SHA-256 as at `v0.79.0`.
@@ -165,16 +165,16 @@ shellcheck -s sh $(git ls-files '*.sh')
   `jq-1.8.2.1` passes, and fails with the tag `jq-1.8.2` (exit 77).
   Done when the first release with the index passes the run on the tag.
 
+## Start condition
+
+`T-001` is done.
+
 ## Done
 
 2026-12-03. The release `coreutils-9.12.1` has `release-index.json`
 (224 files). `pod-release verify --repo PodUtils/static-pkgs --tag
 coreutils-9.12.1` passes on a download. COORD-002 (`#3`) is closed;
 COORD-007 (`#8`) gives the take of v0.88.0 to podcrates.
-
-## Start condition
-
-`T-001` is done.
 
 # T-003: Publish static package archives and digests to ghcr.io/podutils/static-pkgs (GitHub #1)
 
@@ -337,7 +337,7 @@ jobs passed.
 **Milestone:** M3
 **Priority:** P3
 **Effort:** S
-**Status:** blocked
+**Status:** open
 
 ## Problem
 
@@ -354,6 +354,13 @@ The owner (2026-12-03, "Distribution to podos") gives each kernel, image and hyp
 2. Keep `scripts/binfmt.sh` on the qemu-user of `qemu-11.1.3.1` until a podos release has a static qemu-user; then pin it.
 3. Answer #5 by a COORD issue `(to podos)` with the commit.
 
+## Decision
+
+* 2026-12-08: podos amended PodUtils/podos#5: `podos-20261204-36fdae2`
+  holds `qemu`, `qemu-pcache`, `qemu-pcid`, `cloud-hypervisor` and
+  `firecracker`, static-pie, for amd64 and arm64 hosts, each in its
+  signed `SHA256SUMS`. The entry can start.
+
 ## Prove
 
 ```sh
@@ -361,14 +368,10 @@ python3 -I scripts/pkg.py check
 python3 -I scripts/catalog.py check
 ```
 
-## Blocker
-
-A podos release with QEMU and Cloud Hypervisor (podos `T-021` to `T-023`).
-
 # T-019: A release survives the API limit of github.token
 
 **Source:** the runs of 2026-12-03 (`docs/maintenance.md`, "A release")
-**Category:** bug
+**Category:** defect
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
@@ -377,6 +380,11 @@ A podos release with QEMU and Cloud Hypervisor (podos `T-021` to `T-023`).
 ## Problem
 
 With about 40 releases at once, `github.token` reached its limit of the API of GitHub. The job `tag` pushed the tag, and then `gh workflow run` of the run on the tag failed. The job `publish` failed after `gh release create` made the draft, and a rerun fails on the draft.
+
+## Premise
+
+* Read: the logs of the failed runs of 2026-12-03, `release.yml`.
+* Measured: about 40 releases of nine hosts at once reach the limit.
 
 ## Approach
 
@@ -418,9 +426,96 @@ With about 40 releases at once, `github.token` reached its limit of the API of G
 actionlint .github/workflows/*.yml
 ```
 
-## Done when
+## Done
 
-The first releases of wave 2a with `scripts/publish.sh` (7zip-26.06.1,
+2026-12-04. The first releases of wave 2a with `scripts/publish.sh` (7zip-26.06.1,
 dropbear-2026.94.1, libarchive-3.8.11.1, wireguard-tools-1.0.20260223.1)
-passed; a run that meets the API limit must still pass.
+passed, and util-linux-2.42.4.3 (about 1100 assets) passed through the API limit.
 
+
+# T-020: Re-release node, cargo-deny and incus with release-index.json, bare assets and the Sigstore bundle (GitHub #22, #24)
+
+**Source:** GitHub #22, GitHub #24
+**Category:** release
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+Five current releases of the catalog have no `release-index.json`:
+`cargo-deny-0.22.2`, `cloud-hypervisor-55.0`, `incus-7.7.0`,
+`node-26.14.0` and `qemu-11.1.3.1`. `node-26.14.0` and `qemu-11.1.3.1`
+also have no `SHA256SUMS.sigstore.json` (only `*.attestation.jsonl`), and
+no bare assets: `qemu-11.1.3.1` lacks 32 (16 programs on amd64 and
+arm64), `node-26.14.0` lacks `node-x86_64-Linux-full` and
+`node-aarch64-Linux-full`. A consumer of `pod-release verify` and
+`release-index.v1` cannot take them in the same way as the other
+releases.
+
+## Premise
+
+* Read: the issues, the asset lists of the five releases (the meta issue
+  GitHub #28 verified each claim on 2026-12-08), `catalog/tools.toml`.
+* qemu, qemu-pcache, qemu-pcid and cloud-hypervisor move to podos
+  (`T-018`): `podos-20261204-36fdae2` holds them. static-pkgs makes no
+  new release of them; their releases stay for their pins.
+* Not measured: why the mirrors cargo-deny and incus have no index.
+
+## Approach
+
+1. node: `node-26.14.0.1` with the hosts of `T-014`.
+2. cargo-deny and incus: find why the index is absent, fix the cause,
+   and release `cargo-deny-0.22.2.1` and `incus-7.7.0.1`.
+3. qemu and cloud-hypervisor: no new release (`T-018`); record it in
+   the catalog notes.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+python3 -I scripts/catalog.py check
+```
+
+# T-021: Verify each published release after the publish (GitHub #25)
+
+**Source:** GitHub #25
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** open
+
+## Problem
+
+`release.yml` checks a package before the publish, but no repeatable
+audit downloads each published release and verifies its assets. An
+outside audit found defects that the checks of the build do not catch:
+missing bare assets (GitHub #22), missing index metadata (GitHub #24),
+and a race in `parallel` of moreutils (GitHub #23).
+
+## Premise
+
+* Read: the issue, `scripts/catalog.py check --releases` (it compares
+  the catalog with the release names only), `scripts/publish.sh`.
+* The run on the tag already runs `pod-release verify --all`.
+
+## Approach
+
+1. A command (`scripts/verify-release.sh TAG DIR` or a part of
+   `scripts/pkg.py`) downloads a release into a new directory, checks
+   `SHA256SUMS`, the Sigstore bundle and `release-index.json`
+   (`pod-release verify --all`), checks each ELF member and bare asset
+   with `check-static.sh`, compares each bare asset with its member of
+   the archive, and runs the `check.sh` of the tag for each host.
+2. The output gives one state for each check and host: pass, fail,
+   skip of the environment, or not tested (`T-027`).
+3. A workflow `verify.yml` runs it for each current release of the
+   catalog by `workflow_dispatch` and on a schedule.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```

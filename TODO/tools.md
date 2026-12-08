@@ -145,7 +145,7 @@ the signature, the bare binaries and the image; a download of
 **Milestone:** M2
 **Priority:** P2
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -203,18 +203,26 @@ The owner (2026-12-03, "Build cache") asks that packages share a build cache and
   (47505736706): each of its four deps comes from the cache on each
   host, and each build job takes 0 to 2 minutes; the first run
   (47502917655) took 1 to 12 minutes (12 under qemu-user).
-* Next: measure the hits of the dep cache in the next runs of
-  `release.yml` (the lines `dep NAME: the prefix from the dep cache`).
-  If packages must share prefixes, give each dep a fixed
-  `SOURCE_DATE_EPOCH` (the date of its source) and a fixed `PKG_CONFIG`.
-  That changes the bytes of the next builds; no release needs the bytes
-  of an earlier release (`AGENTS.md`, section 2).
+* 2026-12-08: less, the second dry run (47972225058): ncurses and PCRE2
+  come from the cache on each of the nine hosts, and each build job takes
+  1 to 4 minutes.
+* Two packages seldom share a prefix (the key holds `SOURCE_DATE_EPOCH`
+  and `PKG_CONFIG` of the package). A fixed `SOURCE_DATE_EPOCH` and
+  `PKG_CONFIG` for each dep can give shared prefixes; that changes the
+  bytes of the next builds. It is not necessary for this entry.
 
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-08. The download cache (`/cache/src`) and the cache of the dep
+prefixes (`/cache/deps`) work on the nine hosts: the second dry runs of
+kmod (47505736706) and less (47972225058) take each dep prefix from the
+cache.
 
 # T-014: Build for the other architectures of the sibling projects with zig cc
 
@@ -265,7 +273,7 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
 * 2026-12-03, phase 2: loongarch64 needs no zig cc. Alpine publishes
   `alpine-minirootfs-3.24.4-loongarch64.tar.gz`, signed by its release
   key. `scripts/rootfs.sh` downloads it (SHA-256, signature of
-  `scripts/keys/0482D840...asc`) and imports it as the build image of the
+  `scripts/keys/0482D84022F52DF1C4E7CD43293ACD0907D9495A.asc`) and imports it as the build image of the
   host loongarch64 (`linux/loong64`); `scripts/build.sh` uses it, and
   the recipes stay the same. A recipe with an old `config.guess` or
   `config.sub` takes the files of automake (jq: vendor/oniguruma). A local
@@ -426,3 +434,245 @@ python3 -I scripts/pkg.py check
 possible. The releases of the state of 2026-12-04 are published:
 `git-2.56.1.2`, `busybox-1.38.0.2` and `erofs-utils-1.9.4.2`
 (`catalog/tools.toml`).
+
+# T-022: Interpreter scripts in the archives fail in a scratch container (GitHub #21)
+
+**Source:** GitHub #21
+**Category:** defect
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+Six current releases ship executable scripts that need an interpreter.
+In a scratch container they do not start (`exec /bin/wg-quick: no such
+file or directory`): `git-2.56.1.2` (32 helpers in `bin/` and
+`libexec/git-core/`, `/bin/sh` and `/usr/bin/perl`, among them
+`git-filter-branch`, `git-mergetool` and stubs of disabled commands),
+`xclip-0.13.1` (`xclip-copyfile`, `xclip-cutfile`, `xclip-pastefile`,
+`/bin/sh`), `gdb-18.1.1` (`gdb-add-index`, `/bin/sh`),
+`wireguard-tools-1.0.20260223.1` (`wg-quick`, `/bin/bash`) and
+`findutils-4.11.0.2` (`updatedb`, `/bin/sh`). `python3-3.15.2.1` has two
+files of its library with a shebang.
+
+## Premise
+
+* Read: the issue; the meta issue GitHub #28 verified `wg-quick` (the
+  check reads only line 1 of the script). The other counts are not
+  verified.
+
+## Approach
+
+1. A policy for each script: keep it and state its interpreter in the
+   README of the package and the release notes, or remove it.
+2. `scripts/pkg.py` or a shared check lists each file with a shebang
+   in an archive, and fails on a script that the policy does not name.
+3. A release `.N` for each changed package.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-023: parallel of moreutils loses the output of done jobs (GitHub #23)
+
+**Source:** GitHub #23
+**Category:** defect
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+`parallel` of `moreutils-0.70.1` loses the output of done jobs at times,
+with exit 0, on amd64 and under qemu-user: `parallel echo -- a b` lost
+output in 26 of 200 runs (only `a`, only `b`, or none). The reporter
+gives the cause in `parallel.c`: `pipe_child` takes `read() == 0` as
+success (the loop condition `>= 0`, about line 192) and does not stop at
+the end of the file; the parent sends `SIGKILL` to the forward processes
+of stdout and stderr at once after the workers stop (about lines 416 to
+422), while data can still be in the pipe. The check runs the command
+one time.
+
+## Premise
+
+* Read: the issue, `pkgs/moreutils/check.sh` (one run of `parallel`).
+* Not reproduced in this repository.
+
+## Approach
+
+1. Reproduce with the loop of the issue.
+2. A local patch (vendoring rule): the forward loops stop at the end of
+   the file, the parent closes the write ends after the workers stop, and
+   waits for the forward processes; no kill first.
+3. The check repeats the test (for example 50 runs).
+4. Release `moreutils-0.70.1.N`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-024: pasta of passt fails as root with EACCES before it joins the network namespace (GitHub #27)
+
+**Source:** GitHub #27
+**Category:** defect
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+`pasta` of `passt-2026.10.02.1` fails when root starts it: "Started as
+root, will change to nobody." then "Failed to join network namespace:
+Permission denied", exit 1. As a user it passes. strace:
+`openat(AT_FDCWD, "/proc/98/ns/net", O_RDONLY|O_LARGEFILE|O_CLOEXEC) =
+-1 EACCES`. The drop to `nobody` comes before the helper opens the
+namespace. The reporter saw it on amd64 and in system-emulated guests of
+arm64, riscv64, loongarch64, ppc64le and s390x.
+
+## Premise
+
+* Read: the issue, `pkgs/passt/check.sh` (user mode only).
+* Not reproduced in this repository. Not read: whether upstream pasta
+  as root works on a distribution build (the cause can be the static
+  build or upstream).
+
+## Approach
+
+1. Reproduce as root in a container with the release asset.
+2. Find the cause in the source; a local patch (vendoring rule).
+3. A root check beside the user check when `ck_root` can run.
+4. Release `passt-2026.10.02.N`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-025: Align zig, cargo-zigbuild and cargo-deny with the pins of the siblings, and decide on cargo-nextest (GitHub #20)
+
+**Source:** GitHub #20
+**Category:** research
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+podos builds `agent-box:dev` (`PodUtils/podcrates#306`, COORD-172) and
+prefers the tools of static-pkgs. The versions differ: zig `0.16.0` in
+podcrates, podvm and podssh against `0.17.1` here; cargo-zigbuild
+`0.23.4` in podcrates and podssh against `0.24.1`; cargo-deny `0.20.2`
+in the `deny.yml` of podcrates, podssh and podnet against `0.22.2` here
+(and in `cloud-setup.sh --pinned-tools` of podcrates). shellcheck
+`0.12.0` and actionlint `1.7.12.1` agree. cargo-nextest is not a
+package; COORD-172 lists it, but no workflow or script of the siblings
+calls it. The index of the tools of `agent-box:dev` must stay
+consumable by `pod-release` (cargo-deny and node have no index:
+`T-020`).
+
+## Premise
+
+* Read: the issue; the meta issue GitHub #28 verified the versions in
+  `catalog/tools.toml` on 2026-12-08.
+* Not measured: a build of the siblings with zig `0.17.1` and
+  cargo-zigbuild `0.24.1`.
+
+## Approach
+
+1. Publish the versions that the siblings pin beside the current ones
+   when a sibling needs the old version (a package per version), or
+   state in a COORD issue that the siblings can move to the new ones.
+2. A decision on cargo-nextest: a mirror of the static release of
+   upstream when podos keeps it in `agent-box:dev`.
+
+## Prove
+
+```sh
+python3 -I scripts/catalog.py check
+```
+
+# T-026: The post-quantum state of openssl, openssh, dropbear and curl (PodUtils/podcrates#294)
+
+**Source:** PodUtils/podcrates#294
+**Category:** research
+**Milestone:** M3
+**Priority:** P3
+**Effort:** S
+**Status:** open
+
+## Problem
+
+The audit of post-quantum cryptography of PodUtils
+(`PodUtils/podcrates#294`) asks static-pkgs for the post-quantum state of
+its openssl, openssh, dropbear and curl (the key exchange groups and
+signatures that each binary offers), and later for a post-quantum
+co-signature of a release when `pod-release` supports it (`PodUtils/podcrates@T-830`).
+
+## Premise
+
+* Read: the row of static-pkgs in the issue (the meta issue GitHub #28).
+* Not tested: the post-quantum key exchange of dropbear and curl.
+
+## Approach
+
+1. Run each binary of the current release and list its post-quantum
+   groups (for example `openssl list -kem-algorithms`, `ssh -Q kex`).
+2. Record the result in the README of each package; answer by a COORD
+   issue `(to podcrates)`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```
+
+# T-027: Test the kernel features of the foreign hosts outside qemu-user (GitHub #26)
+
+**Source:** GitHub #26
+**Category:** measurement
+**Milestone:** M3
+**Priority:** P3
+**Effort:** M
+**Status:** open
+
+## Problem
+
+qemu-user gives no user namespaces, seccomp, ptrace or netlink of
+netfilter. The checks of the foreign hosts skip these features or fail
+for the environment: `slirp4netns-1.3.7.1` fails at
+`setns(CLONE_NEWNET): Operation not permitted` on the eight foreign
+hosts; bubblewrap, gdb, strace, proot, iproute2, nftables and passt skip
+some tests. The login test of OpenSSH and the root test of shadow skip on
+each host with no root. A defect of a foreign binary in these features
+stays hidden.
+
+## Premise
+
+* Read: the issue and its follow-up comment (podos TCG guests passed the
+  feature tests of the reporter).
+* The release `podos-20261204-36fdae2` has the TCG guest kernels and
+  QEMU system emulators.
+
+## Approach
+
+1. The verify command of `T-021` gives each check a state: pass, fail,
+   skip of the environment, or not tested.
+2. Run the feature checks of the foreign hosts in a TCG guest of podos
+   (a kernel and an image of podos under qemu-system), or on a test
+   machine (`[test machine] requested`).
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```

@@ -13,4 +13,24 @@ the rules.
 | #5 | coord | COORD-004: erofs-utils-1.9.4 is published for COORD-163 (to podcrates) | closed | T-007 |
 | #6 | coord | COORD-005: the test build of qemu-user with the persistent translation cache for COORD-282 (to podvm) | closed | T-008 |
 | #7 | coord | COORD-006: the test build of qemu-system-x86_64 with the PCID of x86 for COORD-281; COORD-288 read (to podvm) | closed | T-009 |
-| #8 | coord | COORD-007: static-pkgs takes podcrates v0.88.0: release-index.json and pod-release verify (to podcrates) | open | T-002 |
+| #8 | coord | COORD-007: static-pkgs takes podcrates v0.88.0: release-index.json and pod-release verify (to podcrates) | closed | T-002 |
+| #9 | request | [gh action] requested | closed | - |
+| #10 | request | [gh action] requested | closed | - |
+| #11 | request | [gh action] requested | closed | - |
+| #12 | request | [gh action] requested | closed | - |
+| #13 | request | [gh action] requested | closed | - |
+| #14 | request | [gh action] requested | closed | - |
+| #15 | request | [gh action] requested | closed | - |
+| #16 | request | [gh action] requested | closed | - |
+| #17 | request | [gh action] requested | closed | - |
+| #18 | request | [gh action] requested | closed | - |
+| #19 | request | [gh action] requested | closed | - |
+| #20 | report | Align zig/cargo-zigbuild versions with PodUtils repos and evaluate cargo-nextest for podos agent-box:dev | open | T-025 |
+| #21 | report | Interpreter-dependent helper entry points fail in scratch containers | open | T-022 |
+| #22 | report | Current qemu and node releases lack required bare binary assets | open | T-020 |
+| #23 | report | moreutils parallel intermittently loses output of completed jobs | open | T-023 |
+| #24 | report | Five current releases lack release-index.json; qemu and node lack Sigstore bundles | open | T-020 |
+| #25 | report | Add repeatable post-publish verification of released assets | open | T-021 |
+| #26 | report | Foreign-architecture kernel feature coverage is limited by qemu-user | open | T-027 |
+| #27 | report | pasta fails in root mode with EACCES before joining the network namespace | open | T-024 |
+| #28 | tracker | Meta: the open issues of PodUtils that concern static-pkgs, and the state of each | open | T-014, T-018, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027 |

@@ -64,14 +64,9 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 ## Next steps
 
-1. Dispatch: this session has no dispatch rights. It asks the operator
-   by a `[gh action] requested` issue (`docs/maintenance.md`): #9 to #15
-   ran (closed), #16 to #18 too. #19 (four dry runs of kmod and less
-   for the dep cache) can still be open at the start of the next
-   session: read its comments. When the operator wrote "Block ended",
-   thank the operator (with the footer), close it, and read the run of
-   the second dry run of less (the lines `the prefix from the dep
-   cache`). Do not push to `main` while a request is open.
+1. Dispatch: the session of 2026-12-08 dispatches directly (the probe
+   passed). A test machine still needs a `[test machine] requested`
+   issue. #19 is closed.
 2. Published on 2026-12-04 and in `catalog/tools.toml`: wave 2b, the
    seven mirrors, git, busybox and erofs-utils `.2`, openssh, strace,
    fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot.
@@ -88,12 +83,7 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    nine hosts for vim, binutils (`2.47.2`), skopeo, swtpm, python3,
    virtiofsd (six hosts) and gdb. The draft binutils-2.47.1 stays (the
    `+` of `c++filt`, below).
-6. `T-013`: the download cache and the cache of the dep prefixes are
-   done. The dry runs of #19 measure it: the second dry run of kmod takes
-   its four deps from the cache on each of the nine hosts, and its build
-   jobs take 0 to 2 minutes (the first run: 1 to 12 minutes). When the
-   second dry run of less passes too, set `T-013` to done
-   (`TODO/tools.md`, `TODO/INDEX.md`, `TODO/PROGRESS.md`).
+6. `T-013` is done (2026-12-08).
 7. Next: node for the other hosts (`T-014`). Only podvm asks for node
    (COORD-277), on amd64 and arm64. A build of V8 under qemu-user can go
    past the 300 minutes of the build job: measure one host with a dry
@@ -138,9 +128,12 @@ Lessons of 2026-12-05:
 
 ## Open GitHub issues
 
-| Issue | Kind | Subject | Entries |
-| --- | --- | --- | --- |
-| #8 | coord | COORD-007: static-pkgs takes podcrates v0.88.0 (to podcrates) | `T-002` |
+GitHub #28 (tracker) catalogues the open issues of PodUtils that concern
+static-pkgs. `TODO/issues.md` maps each issue of this repository to its
+entries: #20 (`T-025`), #21 (`T-022`), #22 and #24 (`T-020`), #23
+(`T-023`), #25 (`T-021`), #26 (`T-027`), #27 (`T-024`). #21 to #27 come
+from an outside account: verify each claim before the label
+`confirmed`.
 
 ## First steps for a new session
 
@@ -180,9 +173,9 @@ Lessons of 2026-12-05:
 * `runs.py` of the watchers reads runs through `forge.web.pkgforge.dev`.
   Some of its polls get `HTTP 403`; the next polls pass. To query one run
   at once, use `gh api`.
-* `pod-todo` is not installed in the cloud session; `pod-todo check` did
-  not run. A push from this cloud session starts no `issue-sync.yml`
-  (above).
+* `pod-todo`: build it from `crates/pod-todo` of podcrates `v0.88.0`
+  (`cargo build --release -p pod-todo`) and run `pod-todo check`. A push
+  from this cloud session starts no `issue-sync.yml`: dispatch it.
 
 Remember to keep `lint.yml` green on every push (including
 `shellcheck -s sh` and `check-workflows.py`, which checks that every

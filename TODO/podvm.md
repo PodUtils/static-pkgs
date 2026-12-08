@@ -191,7 +191,7 @@ same lines.
 
 podcrates asks for a static erofs-utils by COORD-163
 (`PodUtils/podcrates#288`), for the rootless disk image of podvm
-(`PodUtils/podvm#668`; podcrates `T-1391` is blocked on it). podvm needs
+(`PodUtils/podvm#668`; `PodUtils/podcrates@T-1391` is blocked on it). podvm needs
 a static `mkfs.erofs` that builds an image from a full tar stream on
 stdin (`--tar=f`) with no privileges. The image keeps numeric owners,
 setuid modes, hard links, symlinks, late directory metadata, and the
@@ -252,8 +252,7 @@ answers COORD-163 with the release.
 
 podvm asks by COORD-282 (`PodUtils/podvm#727`, author `MEMBER`) for a
 test build of the nine qemu-user targets of QEMU 11.1.3 with its patch
-series for a persistent translation cache (`QEMU_PCACHE`, podvm
-`T-2127`): the patches 0001 to 0014 of the branch `wip/qemu-patches`
+series for a persistent translation cache (`QEMU_PCACHE`, `PodUtils/podvm@T-2127`): the patches 0001 to 0014 of the branch `wip/qemu-patches`
 (commit `48dc84f1`), for an amd64 host, as a workflow artifact or a
 pre-release, with the static checks and the smoke tests run with
 `QEMU_PCACHE` unset and set. podvm measures it before a release.
@@ -322,7 +321,7 @@ for a new ask of podvm.
 ## Problem
 
 podvm asks by COORD-281 (`PodUtils/podvm#726`, author `MEMBER`) to keep
-a QEMU 11.1.3 patch that gives TCG the PCID of x86 (podvm `T-2129`), and
+a QEMU 11.1.3 patch that gives TCG the PCID of x86 (`PodUtils/podvm@T-2129`), and
 to build a static `qemu-system-x86_64` from it as a workflow artifact or
 a pre-release, with the boot checks run with `-smp 4`. Under TCG each
 write of CR3 empties the whole software TLB; a PVM guest writes CR3 at
