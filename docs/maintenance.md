@@ -149,3 +149,36 @@ dispatch the release again from the current `main`.
    `catalog/tools.toml`, run `python3 -I scripts/catalog.py render`, and
    push with the record.
 6. Notify consuming repositories by a COORD issue (`COORD-NNN: subject (to OTHER)`).
+
+## Verify a published release
+
+`scripts/verify-release.sh` (`T-021`) verifies one release after the
+publish. It downloads each asset into a new directory and checks it
+against `SHA256SUMS` and the digest of the API. It runs `pod-release
+verify --all` and `pod-release sums --all` of podcrates at the pins of
+`release.yml`. It runs `check-static.sh` on each ELF member and each bare
+asset, and checks the bare assets with the rule of `scripts/assemble.sh`.
+Then it prints a matrix of the hosts and the checks.
+
+```sh
+sh scripts/verify-release.sh jq-1.8.2.2
+sh scripts/verify-release.sh --run-checks --check-hosts amd64 jq-1.8.2.2 DIR
+sh scripts/verify-catalog.sh DIR
+VERIFY_TAGS="jq-1.8.2.2 node-26.14.0" sh scripts/verify-catalog.sh DIR
+python3 -I scripts/verify_release_test.py
+```
+
+* `--run-checks` runs the `check.sh` of the package at the tag for each
+  host, as the step Check of `release.yml` does. A foreign host needs
+  qemu-user in binfmt_misc (`sh scripts/binfmt.sh TARGET`). A host that
+  this machine cannot run is `untested`; arm64 is `untested` on an amd64
+  machine.
+* Each result has one state: `pass`, `fail`, `absent` (no bundle, no
+  index), `skip-env` (the check printed an environmental skip: a line
+  `check: ...` with the word `skip` or `skipped`), or `untested`. Only
+  `fail` and `absent` are faults.
+* Exit 0: no fault. 1: a fault. 64: a usage error. 69: the network failed
+  after 5 tries.
+* `scripts/verify-catalog.sh` verifies the release of each tool with
+  `state = "published"` in `catalog/tools.toml`, and writes
+  `summary.txt` and `faults.txt` into DIR.

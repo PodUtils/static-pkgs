@@ -562,6 +562,29 @@ and a race in `parallel` of moreutils (GitHub #23).
 3. A workflow `verify.yml` runs it for each current release of the
    catalog by `workflow_dispatch` and on a schedule.
 
+## Decision
+
+* 2026-12-08: `scripts/verify-release.sh TAG [DIR]` verifies one release
+  and `scripts/verify-catalog.sh [DIR]` verifies the release of each
+  published tool (`docs/maintenance.md`, "Verify a published release").
+  `scripts/verify_release.py` holds the parts with no network, and
+  `scripts/verify_release_test.py` tests them with fixtures.
+* The list of the assets comes from `gh api` with `GH_TOKEN`, else from
+  forge.web.pkgforge.dev, else from api.github.com. Each download and
+  each read of the API has 5 tries; then the exit is 69.
+* The command reuses the tools of `release.yml`: `scripts/podcrates.sh`
+  gets `check-static.sh` and `pod-release` at the pins that it reads from
+  `release.yml`. `pod-release verify --all` checks the bundle, and
+  `pod-release sums --all` checks the index. No other code checks the
+  signature.
+* The rule of the bare assets is the rule of `scripts/assemble.sh` with
+  `pkg.toml` at the tag. A release with no bare assets (before
+  2026-12-03) has a fault for each program.
+* A release with only `TAG.attestation.jsonl` has the faults `bundle:
+  absent` and `index: absent`. The file is not a fault of `SHA256SUMS`.
+* `verify.yml` waits: a change of a workflow blocks the tag of a queued
+  release. The lead adds it when no release waits.
+
 ## Prove
 
 ```sh

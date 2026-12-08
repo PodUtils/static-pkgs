@@ -868,6 +868,19 @@ stays hidden.
    (a kernel and an image of podos under qemu-system), or on a test
    machine (`[test machine] requested`).
 
+## Decision
+
+* 2026-12-08: `scripts/verify-release.sh --run-checks` gives each line
+  `check: ...` of a `check.sh` one state: `pass`, `skip-env`, `fail` or
+  `untested`. A line with the word `skip` or `skipped` is `skip-env`
+  (`skips` is a result, as in "rg skips hidden files"). A check that
+  exits with a code other than 0 is `fail`, with its last line. A host
+  whose programs this machine cannot run (no native run, no entry of
+  binfmt_misc) is `untested`. The matrix shows the worst state of each
+  host in this order: fail, absent, untested, skip-env, pass.
+* The probe of a host reads the ELF header and binfmt_misc. It does not
+  run the program: on ENOEXEC, execvp runs the file with `/bin/sh`.
+
 ## Prove
 
 ```sh
