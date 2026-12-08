@@ -48,7 +48,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | dos2unix | published | [dos2unix](pkgs/dos2unix/README.md) | [`dos2unix-7.5.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dos2unix-7.5.7.1) | source | owner |
 | dropbear | published | [dropbear](pkgs/dropbear/README.md) | [`dropbear-2026.94.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dropbear-2026.94.1) | source | podssh (survey T-015), owner |
 | dwarfs | published | [dwarfs](pkgs/dwarfs/README.md) | [`dwarfs-0.15.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/dwarfs-0.15.10.1) | mirror | owner |
-| e2fsprogs | published | [e2fsprogs](pkgs/e2fsprogs/README.md) | [`e2fsprogs-1.47.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/e2fsprogs-1.47.4.1) | source | survey T-015, owner |
+| e2fsprogs | published | [e2fsprogs](pkgs/e2fsprogs/README.md) | [`e2fsprogs-1.47.4.2`](https://github.com/PodUtils/static-pkgs/releases/tag/e2fsprogs-1.47.4.2) | source | survey T-015, owner |
 | earlyoom | published | [earlyoom](pkgs/earlyoom/README.md) | [`earlyoom-1.9.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/earlyoom-1.9.0.1) | source | survey T-015 |
 | erofs-utils | published | [erofs-utils](pkgs/erofs-utils/README.md) | [`erofs-utils-1.9.4.2`](https://github.com/PodUtils/static-pkgs/releases/tag/erofs-utils-1.9.4.2) | source | podcrates (COORD-163) |
 | execline | published | [execline](pkgs/execline/README.md) | [`execline-2.10.0.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/execline-2.10.0.0.1) | source | owner |
