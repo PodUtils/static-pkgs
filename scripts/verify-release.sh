@@ -31,6 +31,9 @@
 #    untested. Each line "check: ..." gets a state: pass, skip-env (the
 #    check prints an environmental skip) or fail (check).
 #
+# A package with moved-to in pkg.toml (at the tag, else on this checkout;
+# T-018) makes no new release here: a fault of bundle, index or bare is
+# frozen, not a fault. A fault of sums, digest, static or check stays.
 # It prints a matrix of the hosts and the checks, then each fault.
 # The pins of podcrates (PODCRATES_TAG, CHECK_STATIC_SHA256,
 # POD_RELEASE_SHA256) come from .github/workflows/release.yml.
@@ -259,6 +262,15 @@ if [ -n "$run_checks" ]; then
     done
 else
     for h in $hosts; do add "$h" check untested "no --run-checks"; done
+fi
+
+# A package with moved-to (T-018) makes no new release here: a fault of
+# its bundle, index or bare assets is frozen, not a fault.
+cur=$root/pkgs/$name/pkg.toml
+moved=$(helper moved "$dir/pkg.toml" "$cur")
+if [ -n "$moved" ]; then
+    helper freeze "$res" "$moved" > "$res.new"
+    mv "$res.new" "$res"
 fi
 
 echo "verify: $tag"

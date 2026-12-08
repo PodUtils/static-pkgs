@@ -175,8 +175,12 @@ python3 -I scripts/verify_release_test.py
   machine.
 * Each result has one state: `pass`, `fail`, `absent` (no bundle, no
   index), `skip-env` (the check printed an environmental skip: a line
-  `check: ...` with the word `skip` or `skipped`), or `untested`. Only
-  `fail` and `absent` are faults.
+  `check: ...` with the word `skip` or `skipped`), `untested`, or
+  `frozen`. Only `fail` and `absent` are faults.
+* A package with `moved-to` in `pkg.toml` (`T-018`) makes no new release
+  here. A fault of the bundle, the index or the bare assets of its old
+  releases is `frozen`, not a fault. A fault of sums, digest, static or
+  check stays a fault.
 * Exit 0: no fault. 1: a fault. 64: a usage error. 69: the network failed
   after 5 tries.
 * `scripts/verify-catalog.sh` verifies the release of each tool with

@@ -8,8 +8,9 @@
 # DIR (a new or empty directory; default a new directory of mktemp) gets
 # one directory TAG for each release (scripts/verify-release.sh TAG
 # DIR/TAG, with the options), TAG.log (its output), summary.txt (one line
-# TAG STATE FAULTS for each release) and faults.txt (each fault, with its
-# tag). STATE is pass, fault, network or usage. With no --keep, the
+# TAG STATE FAULTS FROZEN for each release) and faults.txt (each fault, with its
+# tag). STATE is pass, frozen (no fault, but a frozen result of a package
+# with moved-to, T-018), fault, network or usage. With no --keep, the
 # command removes the assets and the unpacked files of each release after
 # its verify, and keeps results.tsv and the logs.
 # VERIFY_TAGS: verify only these tags (words), not the catalog.
@@ -58,13 +59,15 @@ for t in $tags; do
         awk -F '\t' -v t="$t" '$3 == "fail" || $3 == "absent" { print t " " $1 " " $2 " " $3 ": " $4 }' \
             "$dir/$t/results.tsv" >> "$dir/faults.txt"
     fi
+    z=0
+    [ ! -f "$dir/$t/results.tsv" ] || z=$(awk -F '\t' '$3 == "frozen"' "$dir/$t/results.tsv" | wc -l)
     case $rc in
-        0) s=pass ;;
+        0) s=pass; [ "$z" = 0 ] || s=frozen ;;
         1) s=fault; bad=$((bad + 1)) ;;
         69) s=network; lost=$((lost + 1)); echo "$t network: $(tail -n1 "$dir/$t.log")" >> "$dir/faults.txt" ;;
         *) s=usage; bad=$((bad + 1)); echo "$t usage: $(tail -n1 "$dir/$t.log")" >> "$dir/faults.txt" ;;
     esac
-    printf '%s %s %s\n' "$t" "$s" "$f" | tee -a "$dir/summary.txt"
+    printf '%s %s %s %s\n' "$t" "$s" "$f" "$z" | tee -a "$dir/summary.txt"
     [ -n "$keep" ] || rm -rf "$dir/$t/assets" "$dir/$t/x" "$dir/$t/run" "$dir/$t/recipe" "$dir/$t/tools"
 done
 echo "verify-catalog: $n releases, $bad with a fault, $lost with a network failure, in $dir"

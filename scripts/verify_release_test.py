@@ -161,11 +161,26 @@ def test_matrix() -> None:
     case("matrix: a fault exits 1", (rc, out[-1]), (1, "  release bundle absent: no bundle"))
 
 
+def test_freeze() -> None:
+    rows = v.read_results("\n".join([
+        "release\tsums\tfail\ta changed file", "release\tbundle\tabsent\tno bundle",
+        "release\tindex\tabsent\tno index", "amd64\tbare\tfail\tno bare asset",
+        "amd64\tstatic\tfail\tnot static", "amd64\tbare\tpass\t0 bare assets"]))
+    got = v.read_results("\n".join(v.freeze(rows, "PodUtils/podos")))
+    case("freeze: bundle, index and bare", [r[2] for r in got],
+         ["fail", "frozen", "frozen", "frozen", "fail", "pass"])
+    case("freeze: the reason", got[1][3], "moved to PodUtils/podos: no bundle")
+    out, rc = v.matrix(got[1:4])
+    case("freeze: no fault", (rc, out[0], out[-1]),
+         (0, "release: sums=untested digest=untested bundle=frozen index=frozen", "faults: 0"))
+
+
 def main() -> int:
     test_names()
     test_checklog()
     test_binfmt()
     test_matrix()
+    test_freeze()
     with tempfile.TemporaryDirectory() as t:
         test_bare(Path(t))
         test_sums(Path(t))

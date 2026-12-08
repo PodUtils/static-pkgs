@@ -588,8 +588,14 @@ and a race in `parallel` of moreutils (GitHub #23).
   not checked: it is not a program of the host.
 * A release with only `TAG.attestation.jsonl` has the faults `bundle:
   absent` and `index: absent`. The file is not a fault of `SHA256SUMS`.
-* `verify.yml` waits: a change of a workflow blocks the tag of a queued
-  release. The lead adds it when no release waits.
+* 2026-12-08: a package with `moved-to` in `pkg.toml` at the tag, or on
+  the checkout (`T-018`), gets the state `frozen` for a fault of bundle,
+  index and bare: podos makes its new releases, and its old releases stay
+  for their pins. `frozen` is not a fault. Sums, digest, static and check
+  stay faults.
+* `.github/workflows/verify.yml` runs `verify-catalog.sh` each week and
+  by `workflow_dispatch` (input `tag`: one tag or `all`; `run_checks`).
+  `lint.yml` runs `scripts/verify_release_test.py`.
 
 ## Prove
 

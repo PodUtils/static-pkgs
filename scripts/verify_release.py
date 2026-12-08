@@ -10,6 +10,8 @@
   python3 -I scripts/verify_release.py matrix RESULTS
   python3 -I scripts/verify_release.py runnable FILE [BINFMT]
   python3 -I scripts/verify_release.py elf-host HOST LIST OTHER
+  python3 -I scripts/verify_release.py moved TOML...
+  python3 -I scripts/verify_release.py freeze RESULTS REPO
 
 tag-names: the possible pairs NAME<TAB>RELEASE of the tag NAME-RELEASE,
 the longest NAME first.
@@ -33,6 +35,11 @@ symbolic link or a name with + with the same bytes (the rule before
 checklog: the state of each line "check: ..." of the output LOG of a
 check.sh that ended with the exit code RC.
 matrix: the summary of RESULTS (the lines of the other commands).
+moved: the moved-to of the first TOML that has it (pkg.toml at the tag,
+then on main), or nothing (T-018).
+freeze: print RESULTS with the state frozen for each fault of bundle,
+index and bare: the package moved to REPO, and its old releases stay for
+their pins. A fault of sums, digest, static or check stays.
 runnable: exit 0 when the kernel of this machine runs the ELF file FILE:
 its class and machine are the ones of python3 (x86_64 also runs i386),
 or an enabled entry of binfmt_misc (BINFMT, default
@@ -66,11 +73,12 @@ SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
 # An environmental skip: "check: ... skip ..." or "... is skipped". The
 # word "skips" (rg skips hidden files) is a result, not a skip.
 SKIP = re.compile(r"\bskip(?:ped)?\b", re.IGNORECASE)
-STATES = ("pass", "fail", "absent", "skip-env", "untested")
+STATES = ("pass", "fail", "absent", "skip-env", "untested", "frozen")
+FROZEN = ("bundle", "index", "bare")
 FAULTS = ("fail", "absent")
 # The state of a cell of the matrix: the first of this order that a line
 # of the cell has.
-ORDER = ("fail", "absent", "untested", "skip-env", "pass")
+ORDER = ("fail", "absent", "frozen", "untested", "skip-env", "pass")
 RELEASE_CHECKS = ("sums", "digest", "bundle", "index")
 HOST_CHECKS = ("static", "bare", "check")
 HEAD = "check: "
@@ -324,6 +332,10 @@ def matrix(rows: list) -> tuple[list[str], int]:
     out.append(f"{'host':<{w}}  " + "  ".join(f"{c:<8}" for c in HOST_CHECKS))
     for h in order:
         out.append(f"{h:<{w}}  " + "  ".join(f"{cell(rows, h, c):<8}" for c in HOST_CHECKS))
+    frozen = [r for r in rows if r[2] == "frozen"]
+    if frozen:
+        out.append(f"frozen (no new release here, T-018): {len(frozen)}")
+        out += [f"  {r[0]} {r[1]}: {r[3]}" for r in frozen]
     skips = [r for r in rows if r[2] == "skip-env"]
     if skips:
         out.append(f"environmental skips: {len(skips)}")
@@ -388,6 +400,15 @@ def runnable(path: Path, binfmt: Path) -> bool:
     return False
 
 
+def freeze(rows: list, repo: str) -> list[str]:
+    out = []
+    for scope, check, state, detail in rows:
+        if check in FROZEN and state in FAULTS:
+            state, detail = "frozen", f"moved to {repo}: {detail}"
+        out.append(line(scope, check, state, detail))
+    return out
+
+
 def load_toml(path: str) -> dict:
     try:
         with open(path, "rb") as f:
@@ -433,6 +454,11 @@ def main(argv: list[str]) -> int:
             with open(f, "rb") as h:
                 (out if elf_kind(h.read(20)) == MACHINES[args[0]] else other).append(f)
         Path(args[2]).write_text("".join(f"{f}\n" for f in other))
+    elif cmd == "moved" and args:
+        got = [load_toml(a).get("moved-to") for a in args if Path(a).is_file()]
+        out = [next((str(m) for m in got if m), "")]
+    elif cmd == "freeze" and len(args) == 2:
+        out = freeze(read_results(Path(args[0]).read_text()), args[1])
     elif cmd == "matrix" and len(args) == 1:
         out, rc = matrix(read_results(Path(args[0]).read_text()))
     else:
