@@ -257,7 +257,10 @@ scripts/catalog.py     checks catalog/tools.toml, writes the table above
 The container gets `pkgs/NAME/` read-only at `/recipe`, an empty `/out`,
 and the values of `python3 -I scripts/pkg.py env pkgs/NAME RELEASE ARCH`.
 It writes the assets of its host to `/out/dist` and the source to
-`/out/source`.
+`/out/source`. The container is of the platform of the host: a foreign
+host runs under qemu-user (`scripts/binfmt.sh`). A host in `build.cross`
+of `pkg.toml` (node) builds in the container of amd64 with a cross
+compiler, and qemu-user runs only the programs of the host.
 
 ## Build and publish
 

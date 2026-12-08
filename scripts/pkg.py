@@ -43,7 +43,9 @@ platforms: the platforms of docker of the hosts, comma-separated.
 publishable: exit 1 when pkg.toml has moved-to (OWNER/REPO, the project
 that now makes the releases of the tool): release.yml makes no new
 release of it; a dry run is still possible.
-env also gives PKG_UNAME_M: the names of `uname -m` of the host, comma-separated.
+env also gives PKG_UNAME_M: the names of `uname -m` of the container,
+comma-separated, and PKG_CROSS: 1 when ARCH is in build.cross (the
+container is of amd64 and PKG_UNAME_M is of amd64), else empty.
 sources: one line PART<TAB>ASSET for each source asset of a release.
 linked: check the file LINKED (NAME-RELEASE-linux-ARCH.linked.txt of the
 build: one line FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE for each
@@ -193,6 +195,12 @@ def faults(pkgdir: Path) -> list[str]:
         for key in ("script", "check"):
             if key in build and not (pkgdir / str(build[key])).is_file():
                 out.append(f"{where}: build.{key} {build[key]!r} is not a file of {pkgdir}")
+        # cross: the foreign hosts that build in the container of amd64
+        # with a cross compiler (scripts/build.sh), not under qemu-user.
+        cross = build.get("cross", [])
+        if not isinstance(cross, list) or not all(isinstance(h, str) and isinstance(hosts, list) and h in hosts and HOSTS[h][4]
+                                                  for h in cross):
+            out.append(f"{where}: build.cross must be a list of hosts of hosts with a qemu-user target")
     seen = set()
     for i, dep in enumerate(p.get("dep", [])):
         label = f"dep[{i}]."
@@ -442,8 +450,9 @@ def main(argv: list[str]) -> int:
         release(p, args[1])
         if args[2] not in p["hosts"]:
             raise Usage(f"arch {args[2]!r} is not a host of {p['name']}: {p['hosts']}")
-        pairs = flat(p) + [("PKG_RELEASE", args[1]), ("PKG_ARCH", args[2]),
-                           ("PKG_UNAME_M", HOSTS[args[2]][2].replace(" ", ","))]
+        cross = args[2] in p["build"].get("cross", [])
+        pairs = flat(p) + [("PKG_RELEASE", args[1]), ("PKG_ARCH", args[2]), ("PKG_CROSS", "1" if cross else ""),
+                           ("PKG_UNAME_M", HOSTS["amd64" if cross else args[2]][2].replace(" ", ","))]
         if "mirror" in p:
             a = next(a for a in p["mirror"]["asset"] if a["host"] == args[2])
             pairs += [("PKG_MIRROR_URL", a["url"]), ("PKG_MIRROR_SHA256", a["sha256"]),

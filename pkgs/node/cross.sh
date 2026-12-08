@@ -1,0 +1,78 @@
+# The cross compiler of a host of build.cross (pkg.toml). build.sh
+# sources this file and runs cross_setup in the container of amd64.
+#
+# cross_setup installs clang and the binutils of the host, and puts the
+# packages of the host (musl-dev, libstdc++-dev, gcc, linux-headers) into
+# the sysroot /sysroot, from the same repositories and with the keys of
+# the host in /usr/share/apk/keys/APKARCH. It writes the compilers
+# /work/cross/cc and /work/cross/c++ (clang for the host, with the
+# sysroot, the runtime of GCC of the sysroot and GNU ld of the host), and
+# sets CROSS_DEST_CPU (--dest-cpu of configure), CROSS_TRIPLE, CROSS_APK
+# (the arch of apk), CC, CXX, AR, STRIP. The build of Node.js is then the
+# build of a native host: each program of the build (torque, mksnapshot,
+# node_mksnapshot, the tools of ICU) is of the host, and runs with the
+# qemu-user of binfmt_misc (scripts/binfmt.sh, the flag F).
+#
+# Reproduce: `apk add --root /sysroot --arch riscv64 --initdb --keys-dir
+# /usr/share/apk/keys/riscv64 --no-scripts musl-dev libstdc++-dev gcc`,
+# then `clang++ --target=riscv64-alpine-linux-musl --sysroot=/sysroot
+# --gcc-install-dir=/sysroot/usr/lib/gcc/riscv64-alpine-linux-musl/15.2.0
+# --ld-path=/usr/bin/riscv64-alpine-linux-musl-ld -static-pie` gives a
+# static-pie of riscv64 that runs under qemu-riscv64.
+
+# shellcheck disable=SC2034 # build.sh reads CROSS_DEST_CPU and STRIP.
+CROSS_SYSROOT=/sysroot
+
+# cross_cpu ARCH: the CPU of qemu-user (QEMU_CPU) for the programs of the
+# host ARCH in the build and in check.sh, else nothing (the default CPU
+# of qemu-user). armv6: arm1176 (ARMv6 with VFPv2 and no NEON, as the
+# CPU of a Raspberry Pi 1 or Zero); the default CPU of qemu-arm has NEON,
+# and hides an instruction of ARMv7 and the absence of SIMD.
+cross_cpu() {
+    case $1 in
+        armv6) echo arm1176 ;;
+    esac
+}
+
+cross_setup() {
+    case $PKG_ARCH in
+        armv7) CROSS_APK=armv7 CROSS_DEST_CPU=arm ;;
+        armv6) CROSS_APK=armhf CROSS_DEST_CPU=arm ;;
+        riscv64) CROSS_APK=riscv64 CROSS_DEST_CPU=riscv64 ;;
+        ppc64le) CROSS_APK=ppc64le CROSS_DEST_CPU=ppc64 ;;
+        s390x) CROSS_APK=s390x CROSS_DEST_CPU=s390x ;;
+        loongarch64) CROSS_APK=loongarch64 CROSS_DEST_CPU=loong64 ;;
+        *) die "no cross compiler for $PKG_ARCH" ;;
+    esac
+    [ -d "/usr/share/apk/keys/$CROSS_APK" ] || die "no keys of apk for $CROSS_APK"
+    retry apk add clang22 "binutils-$CROSS_APK"
+    retry apk add --root "$CROSS_SYSROOT" --arch "$CROSS_APK" --initdb --no-scripts \
+        --keys-dir "/usr/share/apk/keys/$CROSS_APK" --repositories-file /etc/apk/repositories \
+        musl-dev libstdc++-dev gcc linux-headers
+    # The one GCC of the sysroot with the triple of Alpine.
+    gdir=$(find "$CROSS_SYSROOT/usr/lib/gcc" -mindepth 2 -maxdepth 2 -type d -path '*-alpine-linux-*/*')
+    if [ -z "$gdir" ] || [ "$(echo "$gdir" | wc -l)" != 1 ]; then
+        die "not one GCC in $CROSS_SYSROOT: $gdir"
+    fi
+    CROSS_TRIPLE=$(basename "$(dirname "$gdir")")
+    for t in ld ar strip; do
+        [ -x "/usr/bin/$CROSS_TRIPLE-$t" ] || die "no /usr/bin/$CROSS_TRIPLE-$t"
+    done
+    mkdir -p /work/cross
+    for c in cc:clang c++:clang++; do
+        cat > "/work/cross/${c%%:*}" << EOF
+#!/bin/sh
+exec ${c#*:} --target=$CROSS_TRIPLE --sysroot=$CROSS_SYSROOT --gcc-install-dir=$gdir --ld-path=/usr/bin/$CROSS_TRIPLE-ld "\$@"
+EOF
+        chmod 0755 "/work/cross/${c%%:*}"
+    done
+    CC=/work/cross/cc CXX=/work/cross/c++ AR=/usr/bin/$CROSS_TRIPLE-ar STRIP=/usr/bin/$CROSS_TRIPLE-strip
+    export CC CXX AR
+    QEMU_CPU=$(cross_cpu "$PKG_ARCH")
+    if [ -n "$QEMU_CPU" ]; then export QEMU_CPU; else unset QEMU_CPU; fi
+    # The compilers give a program of the host, and qemu-user runs it.
+    printf '#include <stdio.h>\nint main(void) { puts("cross"); return 0; }\n' > /work/cross/t.c
+    "$CC" -static-pie -o /work/cross/t /work/cross/t.c
+    [ "$(/work/cross/t)" = cross ] || die "a program of $CROSS_TRIPLE does not run: qemu-user is not in binfmt_misc"
+    say "cross: $CROSS_TRIPLE, the sysroot of $CROSS_APK, $(clang --version | head -1)"
+}

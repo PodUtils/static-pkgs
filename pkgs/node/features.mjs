@@ -1,11 +1,12 @@
 // The features of WebAssembly that a static node has with no flag.
 //
-//   node features.mjs
+//   node features.mjs [ABSENT...]
 //
 // Each line: "NAME VALUE". v8 gives process.versions.v8. simd, memory64
 // and jspi give "yes" when a module that needs the feature compiles and
-// runs with the expected result, else "no" and the error. Exit 0 when each
-// feature is "yes", else 1.
+// runs with the expected result, else "no" and the error. ABSENT: the
+// features that the host does not have (features-absent.txt). Exit 0 when
+// each feature of ABSENT is "no" and each other feature is "yes", else 1.
 
 const header = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
 const mod = (...sections) => new Uint8Array(header.concat(...sections));
@@ -59,6 +60,10 @@ const tests = {
   },
 };
 
+const absent = process.argv.slice(2);
+for (const name of absent) {
+  if (!(name in tests)) throw new Error(`no feature ${name}`);
+}
 console.log(`v8 ${process.versions.v8}`);
 let fail = 0;
 for (const [name, test] of Object.entries(tests)) {
@@ -68,7 +73,7 @@ for (const [name, test] of Object.entries(tests)) {
   } catch (e) {
     line = `no ${String(e).split("\n")[0]}`;
   }
-  if (line !== "yes") fail++;
+  if ((line === "yes") === absent.includes(name)) fail++;
   console.log(`${name} ${line}`);
 }
 process.exitCode = fail ? 1 : 0;

@@ -1,0 +1,4 @@
+# The features of WebAssembly (features.mjs) that a host of node does not
+# have, with the reason. Each line: HOST FEATURE REASON. build.sh and
+# check.sh give the features of the host to features.mjs: each of them
+# must give "no", and each other feature "yes".

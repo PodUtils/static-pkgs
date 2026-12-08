@@ -5,7 +5,8 @@
 #
 # CHECK_STATIC is scripts/check-static.sh of PodUtils/podcrates (no
 # PT_INTERP, no DT_NEEDED). The binary archive holds the one member
-# ./bin/node, a static ELF that reports the version of pkg.toml. node runs
+# ./bin/node, a static ELF that reports the version of pkg.toml. A
+# foreign host runs node with qemu-user (the CPU of cross_cpu). node runs
 # features.mjs with no flag: SIMD, memory64 and JSPI of WebAssembly pass,
 # and the output is the features asset of the build. Each file of the
 # static link with a copyleft licence has its source asset in
@@ -16,6 +17,11 @@ dist=$1 release=$2 arch=$3
 : "${CHECK_STATIC:?the path of check-static.sh of podcrates}"
 here=$(cd "$(dirname "$0")" && pwd)
 version=$(python3 -I "$here/../../scripts/pkg.py" get "$here" version)
+# The CPU of qemu-user for a foreign host, as in the build (cross.sh).
+# shellcheck source=pkgs/node/cross.sh
+. "$here/cross.sh"
+QEMU_CPU=$(cross_cpu "$arch")
+if [ -n "$QEMU_CPU" ]; then export QEMU_CPU; else unset QEMU_CPU; fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 die() { echo "check: $*" >&2; exit 1; }

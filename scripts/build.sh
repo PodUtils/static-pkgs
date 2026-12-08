@@ -11,8 +11,9 @@
 # package, as pkgs/qemu-pcache runs /pkgs/qemu/build.sh), OUTDIR at
 # /out, and the values of `scripts/pkg.py env`, through
 # scripts/prelude.sh. The assets go to OUTDIR/dist, the source archives to
-# OUTDIR/source. Then scripts/check-scripts.py checks each script of the
-# archives against pkgs/NAME/scripts.txt. STATIC_PKGS_CACHE: a directory of the host for the shared
+# OUTDIR/source. A host of build.cross builds in the container of amd64.
+# Then scripts/check-scripts.py checks each script of the archives against
+# pkgs/NAME/scripts.txt. STATIC_PKGS_CACHE: a directory of the host for the shared
 # build cache, mounted at /cache (scripts/prelude.sh).
 #
 # STATIC_PKGS_DOCKER_ARGS: more words for `docker run`, split at blanks
@@ -28,17 +29,25 @@ pkgdir=$root/pkgs/$name
 [ -f "$pkgdir/pkg.toml" ] || { echo "build: no package $name ($pkgdir/pkg.toml)" >&2; exit 2; }
 pkg() { python3 -I "$root/scripts/pkg.py" "$@"; }
 
-image=$(pkg get "$pkgdir" build.image)
-# A host that the image of pkg.toml does not have (loongarch64): the image
-# of the minirootfs of the same Alpine release (scripts/rootfs.sh).
-rootfs=$(sh "$root/scripts/rootfs.sh" image "$arch")
-[ -z "$rootfs" ] || image=$rootfs
 script=$(pkg get "$pkgdir" build.script)
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 [ -z "$(find "$out" -mindepth 1 -maxdepth 1)" ] || { echo "build: $out is not empty" >&2; exit 2; }
 envfile=$out/.env
 pkg env "$pkgdir" "$release" "$arch" > "$envfile"
+image=$(pkg get "$pkgdir" build.image)
+platform=$(pkg host "$arch" platform)
+if grep -qx 'PKG_CROSS=1' "$envfile"; then
+    # A host of build.cross: the container of amd64 builds with a cross
+    # compiler, and runs the programs of the host with qemu-user.
+    platform=$(pkg host amd64 platform)
+else
+    # A host that the image of pkg.toml does not have (loongarch64): the
+    # image of the minirootfs of the same Alpine release
+    # (scripts/rootfs.sh).
+    rootfs=$(sh "$root/scripts/rootfs.sh" image "$arch")
+    [ -z "$rootfs" ] || image=$rootfs
+fi
 echo "PKG_OUT_OWNER=$(id -u):$(id -g)" >> "$envfile"
 # The shared build cache (scripts/prelude.sh): a directory of the host,
 # mounted at /cache, when STATIC_PKGS_CACHE names one.
@@ -51,7 +60,7 @@ echo "build: $name $release for linux/$arch in $image"
 sed 's/^/build: /' "$envfile"
 
 # shellcheck disable=SC2086 # STATIC_PKGS_DOCKER_ARGS is a list of words.
-docker run --rm --platform "$(python3 -I "$root/scripts/pkg.py" host "$arch" platform)" --env-file "$envfile" \
+docker run --rm --platform "$platform" --env-file "$envfile" \
     -v "$pkgdir:/recipe:ro" -v "$root/scripts:/scripts:ro" -v "$root/pkgs:/pkgs:ro" -v "$out:/out" \
     ${cache:+-v "$cache:/cache"} ${STATIC_PKGS_DOCKER_ARGS:-} \
     "$image" /bin/sh /scripts/prelude.sh "/recipe/$script"

@@ -8,7 +8,7 @@ version = "26.14.0"
 summary = "Node.js with V8 14.6 (JSPI, memory64 and SIMD of WebAssembly with no flag), fully static with musl"
 licence = "MIT"
 licence-note = "Node.js is MIT. The dependencies in deps/ of the source (V8, libuv, OpenSSL, ICU, llhttp, nghttp2, c-ares, zlib, brotli, zstd, sqlite and others) have their licences in LICENSE of the source; none asks for the source of a static link. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64"]
+hosts = ["amd64", "arm64", "i686"]
 
 [source]
 repo = "https://github.com/nodejs/node.git"
