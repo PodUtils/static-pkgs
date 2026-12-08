@@ -1036,9 +1036,20 @@ release must be static (no `PT_INTERP`, no `DT_NEEDED`).
   `LD_PRELOAD`) and `offsetpreload.so` of Apptainer.
 * Not packaged: `archivemount`/`fuse-archive`/`ratarmount` (a tar
   archive as an image), the PRoot of rootless-containers.
-* Measured: the local builds of amd64 (the Approach). Not measured: the
-  other eight hosts, and a mount of a SIF image by squashfuse as a user
-  on a GitHub runner.
+* Measured (2026-12-08, amd64, local): `scripts/build.sh` and `check.sh`
+  of squashfuse 0.6.5, gocryptfs 2.7.0, e2fsprogs 1.47.4.2 and apptainer
+  1.6.0 pass. With the archives of these packages and of squashfs-tools
+  4.7.5.1 and fuse-overlayfs 1.18.1 in one PREFIX: `apptainer build` of
+  a SIF image from a sandbox (mksquashfs by the link of
+  `libexec/apptainer/bin`); in an Alpine container as a user (seccomp
+  unconfined, `--device /dev/fuse`, mode 0666): `apptainer exec` of the
+  SIF image (squashfuse_ll mounts it), `apptainer overlay create` and
+  `exec --writable` (fuse2fs mounts the overlay partition with
+  `offset=`, fuse-overlayfs joins them). With `/dev/fuse` mode 0600,
+  squashfuse_ll of the user fails to open it.
+* Not measured: the other eight hosts, `exec` on a GitHub runner, an
+  encrypted SIF image (gocryptfs, cryptsetup), `--net`, `--fakeroot`
+  with `/etc/subuid`.
 
 ## Approach
 
@@ -1076,4 +1087,83 @@ sh scripts/build.sh gocryptfs 2.7.0 amd64 OUT/gocryptfs
 sh scripts/build.sh e2fsprogs 1.47.4.2 amd64 OUT/e2fsprogs
 sh scripts/build.sh apptainer 1.6.0 amd64 OUT/apptainer
 CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/apptainer/check.sh OUT/apptainer/dist 1.6.0 amd64
+```
+
+# T-030: A static archivemount-ng for the archive images of Apptainer
+
+**Source:** T-029 (Apptainer 1.6.0 mounts a tar archive with ratarmount, fuse-archive or archivemount; its rpm bundles archivemount-ng)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P3
+**Effort:** M
+**Status:** open
+
+## Problem
+
+Apptainer 1.6.0 mounts an archive file (a tar archive as an image) as a
+user with the first of `ratarmount`, `fuse-archive` or `archivemount`
+that it finds (`internal/pkg/image/driver/imagedriver.go`). static-pkgs
+has none of them: the static Apptainer of T-029 cannot mount an archive
+image as a user.
+
+## Premise
+
+* Read: the rpm spec of Apptainer 1.6.0 bundles archivemount-ng `1b`
+  (C++, libarchive, libfuse 3); its upstream is
+  git.sr.ht/~nabijaczleweli/archivemount-ng, and Debian has the tarball.
+* Not measured: a static build with musl, and the source asset of each
+  part.
+
+## Approach
+
+1. A new package archivemount: archivemount-ng from its pinned source, with the
+   libarchive of `pkgs/libarchive` and libfuse 3.18.3 as `[[dep]]`.
+2. Add the link `libexec/apptainer/bin/archivemount` to the archive of
+   Apptainer in its next release.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh archivemount VERSION amd64 OUT/archivemount
+```
+
+# T-031: The PRoot of rootless-containers for the builds of Apptainer as a user
+
+**Source:** T-029 (Apptainer 1.6.0 runs proot around mksquashfs in a build as a user; its rpm bundles PRoot 5.4.0-rootless.3 of rootless-containers)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P3
+**Effort:** M
+**Status:** open
+
+## Problem
+
+In a build as a user, Apptainer runs `proot -S / mksquashfs`
+(`internal/pkg/image/packer/squashfs.go`) so that the files keep the
+owner and group that umoci stores in the extended attribute
+`user.rootlesscontainers`. The fork of rootless-containers reads that
+attribute; the proot of `pkgs/proot` (proot-me 5.5.0) does not, so each
+file of the image belongs to root.
+
+## Premise
+
+* Read: the rpm spec of Apptainer 1.6.0 (`PRoot_version
+  5.4.0-rootless.3`, github.com/rootless-containers/PRoot); the fork
+  needs protobuf-c and talloc.
+* Not measured: a static build with musl, and the hosts of the fork
+  (`pkgs/proot` builds five hosts).
+
+## Approach
+
+1. A package of the fork from its pinned commit, with protobuf-c and
+   talloc as `[[dep]]`, under a name that does not clash with
+   `pkgs/proot`.
+2. Point the link `libexec/apptainer/bin/proot` of the archive of
+   Apptainer to it in its next release.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
 ```
