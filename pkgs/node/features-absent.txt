@@ -2,3 +2,5 @@
 # have, with the reason. Each line: HOST FEATURE REASON. build.sh and
 # check.sh give the features of the host to features.mjs: each of them
 # must give "no", and each other feature "yes".
+riscv64 simd V8 needs the vector extension RVV 1.0 for Wasm SIMD on riscv64: "Wasm SIMD unsupported" (dry run 48057631117).
+armv6 simd V8 needs NEON for Wasm SIMD on ARM; the CPU arm1176 of armv6 has no NEON.

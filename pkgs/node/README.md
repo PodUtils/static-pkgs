@@ -66,6 +66,11 @@ Fixes of the source in `build.sh` (each with its reproducer):
 * armv7, armv6: the headers of `deps/openssl/config` test `__ILP32__`
   (x32) before `__arm__`, and clang defines `__ILP32__` on each 32-bit
   target. The test of x32 becomes `__ILP32__` and `__x86_64__`.
+* armv6: `YIELD_PROCESSOR` of V8 is the instruction `isb` (of ARMv7)
+  from ARMv6. It becomes an instruction of ARMv7 and later only.
+* s390x: `DirectMmap` of abseil puts the arguments of `mmap` in memory
+  for `syscall(SYS_mmap)`, and `syscall()` of musl does that again: the
+  kernel gives `EINVAL`. It calls `mmap()` of musl.
 * loongarch64: `deps/openssl` has no assembly for loongarch64:
   `--openssl-no-asm` (`cross.sh`).
 

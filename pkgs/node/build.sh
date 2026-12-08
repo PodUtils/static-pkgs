@@ -146,6 +146,29 @@ case $PKG_ARCH in
             die "a header of deps/openssl/config tests __ILP32__ alone"
         ;;
 esac
+# armv6: YIELD_PROCESSOR of V8 is the instruction isb for each ARM from
+# ARMv6, but isb is of ARMv7: "error: instruction requires: data-barriers"
+# (builtins-sharedarraybuffer.cc). Give it to ARMv7 and later only; armv6
+# takes the fallback of the file, no instruction. Reproduce: grep -n
+# '__ARM_ARCH >= 6' deps/v8/src/base/platform/yield-processor.h.
+if [ "$PKG_ARCH" = armv6 ]; then
+    f=$tree/deps/v8/src/base/platform/yield-processor.h
+    sed -i 's/__ARM_ARCH >= 6)/__ARM_ARCH >= 7)/' "$f"
+    [ "$(grep -c '__ARM_ARCH >= 7)' "$f")" = 2 ] || die "yield-processor.h has not two tests of __ARM_ARCH"
+fi
+# s390x: DirectMmap of abseil (in V8) puts the six arguments of mmap in
+# memory and calls syscall(SYS_mmap, buf), as for glibc. syscall() of
+# musl already puts the arguments of SYS_mmap in memory on s390x
+# (arch/s390x/syscall_arch.h), so the kernel gets a pointer to a pointer
+# and gives EINVAL: mksnapshot stops with "[low_level_alloc.cc : 599]
+# RAW: mmap error: 22" (dry run 48057631117). Call mmap() of musl.
+# Reproduce: a static s390x program of musl that calls
+# syscall(SYS_mmap, buf) gets EINVAL.
+if [ "$PKG_ARCH" = s390x ]; then
+    f=$tree/deps/v8/third_party/abseil-cpp/absl/base/internal/direct_mmap.h
+    sed -i 's/return reinterpret_cast<void\*>(syscall(SYS_mmap, buf));/(void)buf; return mmap(start, length, prot, flags, fd, offset);/' "$f"
+    ! grep -q 'syscall(SYS_mmap, buf)' "$f" || die "direct_mmap.h still calls syscall(SYS_mmap, buf)"
+fi
 
 # --fully-static: -static for each link. GNU ld writes the map of each
 # link to /work/maps/OUTPUT.map; the one of node gives linked.txt.
