@@ -1048,3 +1048,28 @@ strategy = "source"
 upstream = "https://passt.top"
 asked-by = "survey T-015"
 
+
+[[tool]]
+name = "apptainer"
+state = "recipe"
+package = "apptainer"
+strategy = "source"
+upstream = "https://apptainer.org"
+asked-by = "owner"
+notes = "Apptainer with no setuid, relocatable (T-029). Its helpers: squashfuse, gocryptfs, fuse2fs of e2fsprogs, fuse-overlayfs, squashfs-tools."
+
+[[tool]]
+name = "gocryptfs"
+state = "recipe"
+package = "gocryptfs"
+strategy = "source"
+upstream = "https://github.com/rfjakob/gocryptfs"
+asked-by = "owner (a helper of apptainer, T-029)"
+
+[[tool]]
+name = "squashfuse"
+state = "recipe"
+package = "squashfuse"
+strategy = "source"
+upstream = "https://github.com/vasi/squashfuse"
+asked-by = "owner (a helper of apptainer, T-029)"

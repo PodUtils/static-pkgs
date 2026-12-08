@@ -32,9 +32,11 @@ State (2026-12-08):
   48057631117 and 48066533639 pass amd64, arm64, i686 and ppc64le; the
   dry run 48119089452 (`53ba70c`) tests the fixes of armv7, armv6,
   riscv64, s390x and loongarch64.
-* Apptainer 1.6.0 (no setuid and relocatable, with the new
-  packages squashfuse and gocryptfs and fuse2fs of e2fsprogs): a worker
-  makes it on the local branch `apptainer`.
+* `T-029`: Apptainer 1.6.0 (no setuid and relocatable) and its helpers,
+  the new packages squashfuse 0.6.5 and gocryptfs 2.7.0 and fuse2fs of
+  `e2fsprogs-1.47.4.2`. Each builds and passes its check on amd64; a user
+  ran a SIF through squashfuse_ll and fuse2fs. Next: the dry runs of the
+  nine hosts, helpers first.
 * Released on 2026-12-08: `moreutils-0.70.2` (`T-023`),
   `passt-2026.10.02.2` (`T-024`), `cargo-deny-0.22.2.1`,
   `incus-7.7.0.1` (`T-020`), and for `T-022` `git-2.56.1.3`,
@@ -84,7 +86,7 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    (a cross build; branch `node-cross`). Then set `T-014` and `T-020` to
    done; `verify` then has no fault.
 3. The COORD issue #32 (to all) waits for the answers of podcrates,
-   podssh and podnet. #29, #30 and #31 have their answers. Read the
+   podssh and podnet. #29, #30 and #31 are closed. Read the
    watchers.
 4. #28 (tracker) lists each open issue of PodUtils that concerns
    static-pkgs. Amend its body when a state changes.

@@ -134,6 +134,9 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zstd | published | [zstd](pkgs/zstd/README.md) | [`zstd-1.6.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zstd-1.6.0.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
+| apptainer | recipe | [apptainer](pkgs/apptainer/README.md) | - | source | owner |
+| gocryptfs | recipe | [gocryptfs](pkgs/gocryptfs/README.md) | - | source | owner (a helper of apptainer, T-029) |
+| squashfuse | recipe | [squashfuse](pkgs/squashfuse/README.md) | - | source | owner (a helper of apptainer, T-029) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 
