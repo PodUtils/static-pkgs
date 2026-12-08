@@ -57,7 +57,7 @@ if [ -n "${PKG_CROSS:-}" ]; then
     cross_setup
     sysroot=$CROSS_SYSROOT
     # configure takes the arch of the host from the macros of CC.
-    dest="--dest-cpu=$CROSS_DEST_CPU --no-cross-compiling $CROSS_GYP"
+    dest="--dest-cpu=$CROSS_DEST_CPU --no-cross-compiling $CROSS_ARGS"
 fi
 
 src=/work/src
@@ -131,6 +131,21 @@ if [ "$PKG_ARCH" = i686 ]; then
     [ "$(grep -c '^#if defined(__SSE2__) && defined(__x86_64__)$' "$f")" = 2 ] ||
         die "string-hasher.cc has not two SSE2 paths"
 fi
+
+# armv7, armv6: the headers of deps/openssl/config select the
+# configuration by the macros of the compiler, and test __ILP32__ (x32)
+# before __arm__. clang defines __ILP32__ on each 32-bit target: "fatal
+# error: './archs/linux-x32/asm/include/openssl/crypto.h' file not found"
+# (crypto_asm.h). x32 also defines __x86_64__: test both. Reproduce:
+# grep -n __ILP32__ deps/openssl/config/crypto_asm.h, and
+# clang --target=armv7-alpine-linux-musleabihf -dM -E - < /dev/null.
+case $PKG_ARCH in
+    armv7 | armv6)
+        sed -i 's/defined(__ILP32__)/defined(__ILP32__) \&\& defined(__x86_64__)/' "$tree"/deps/openssl/config/*.h
+        ! grep -h 'defined(__ILP32__)' "$tree"/deps/openssl/config/*.h | grep -v '__x86_64__' ||
+            die "a header of deps/openssl/config tests __ILP32__ alone"
+        ;;
+esac
 
 # --fully-static: -static for each link. GNU ld writes the map of each
 # link to /work/maps/OUTPUT.map; the one of node gives linked.txt.

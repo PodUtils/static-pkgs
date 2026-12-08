@@ -7,8 +7,8 @@
 # the host in /usr/share/apk/keys/APKARCH. It writes the compilers
 # /work/cross/cc and /work/cross/c++ (clang for the host, with the
 # sysroot, the runtime of GCC of the sysroot and GNU ld of the host), and
-# sets CROSS_DEST_CPU (--dest-cpu of configure), CROSS_GYP (the variables
-# of gyp for configure), CROSS_TRIPLE, CROSS_APK
+# sets CROSS_DEST_CPU (--dest-cpu of configure), CROSS_ARGS (more
+# arguments of configure), CROSS_TRIPLE, CROSS_APK
 # (the arch of apk), CC, CXX, AR, STRIP. The build of Node.js is then the
 # build of a native host: each program of the build (torque, mksnapshot,
 # node_mksnapshot, the tools of ICU) is of the host, and runs with the
@@ -21,7 +21,7 @@
 # --ld-path=/usr/bin/riscv64-alpine-linux-musl-ld -static-pie` gives a
 # static-pie of riscv64 that runs under qemu-riscv64.
 
-# shellcheck disable=SC2034 # build.sh reads CROSS_DEST_CPU, CROSS_GYP and STRIP.
+# shellcheck disable=SC2034 # build.sh reads CROSS_DEST_CPU, CROSS_ARGS and STRIP.
 CROSS_SYSROOT=/sysroot
 
 # cross_cpu ARCH: the CPU of qemu-user (QEMU_CPU) for the programs of the
@@ -36,7 +36,7 @@ cross_cpu() {
 }
 
 cross_setup() {
-    flags='' CROSS_GYP=''
+    flags='' CROSS_ARGS=''
     case $PKG_ARCH in
         armv7) CROSS_APK=armv7 CROSS_DEST_CPU=arm ;;
         # The CPU of armhf of Alpine (ARMv6KZ with VFPv2): clang takes
@@ -48,8 +48,12 @@ cross_setup() {
         # (of amd64: little) for v8_host_byteorder, and then defines
         # V8_TARGET_ARCH_S390_LE_SIM (the simulator of s390x on a
         # little-endian host). s390x is big-endian.
-        s390x) CROSS_APK=s390x CROSS_DEST_CPU=s390x CROSS_GYP=-Dv8_host_byteorder=big ;;
-        loongarch64) CROSS_APK=loongarch64 CROSS_DEST_CPU=loong64 ;;
+        s390x) CROSS_APK=s390x CROSS_DEST_CPU=s390x CROSS_ARGS=-Dv8_host_byteorder=big ;;
+        # deps/openssl of Node.js has no assembly for loongarch64
+        # (config/archs/linux64-loongarch64 has no-asm only):
+        # openssl_asm.gypi takes the files of x64, and clang stops at
+        # crypto/bn/asm/x86_64-gcc.c ("invalid output constraint '=a'").
+        loongarch64) CROSS_APK=loongarch64 CROSS_DEST_CPU=loong64 CROSS_ARGS=--openssl-no-asm ;;
         *) die "no cross compiler for $PKG_ARCH" ;;
     esac
     [ -d "/usr/share/apk/keys/$CROSS_APK" ] || die "no keys of apk for $CROSS_APK"
