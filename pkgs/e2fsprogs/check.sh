@@ -8,6 +8,8 @@
 # and links). mke2fs reports the version of pkg.toml. mkfs.ext4 makes a
 # file system in a file, e2fsck finds no fault, tune2fs and e2label set a
 # label, dumpe2fs reads it, debugfs writes a file, resize2fs grows it.
+# fuse2fs reports its version and the version of libfuse 3; a mount
+# needs /dev/fuse and the right to mount: the check runs no mount.
 # mke2fs reports its version in a scratch container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -16,11 +18,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 ck_start "$here" "$@"
 ck_static
 b=$root/bin
-for p in mke2fs mkfs.ext4 e2fsck fsck.ext4 tune2fs e2label resize2fs debugfs dumpe2fs chattr \
-    lsattr filefrag e2image badblocks; do
+for p in mke2fs mkfs.ext3 mkfs.ext4 e2fsck fsck.ext4 tune2fs e2label resize2fs debugfs dumpe2fs \
+    chattr lsattr filefrag e2image badblocks fuse2fs; do
     [ -e "$b/$p" ] || die "no program $p"
 done
 ck_line "mke2fs $version " "$b/mke2fs" -V
+ck_line "fuse2fs $version " "$b/fuse2fs" --version
+"$b/fuse2fs" --version 2>&1 | grep -q '^FUSE library version 3\.' || die "fuse2fs gives no version of libfuse 3"
 "$b/mkfs.ext4" -q -F "$work/img" 16M
 "$b/e2fsck" -fn "$work/img" > /dev/null || die "e2fsck finds faults in a new file system"
 "$b/e2label" "$work/img" tst
