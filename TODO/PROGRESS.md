@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 27 entries: 4 open, 2 partial, 0 blocked, 21 done.
+`TODO/INDEX.md` holds 27 entries: 3 open, 2 partial, 0 blocked, 22 done.
 
 ## State
 
@@ -26,10 +26,9 @@
 2. `T-020` (partial): Re-release node, cargo-deny and incus with
    `release-index.json`, bare assets and the Sigstore bundle (GitHub #22,
    #24).
-3. `T-024` (open): pasta fails as root (GitHub #27).
-4. `T-022` (open): Interpreter scripts in the archives (GitHub #21).
-5. `T-021` (open): Verify each published release (GitHub #25).
-6. `T-027` (open): The kernel features of the foreign hosts outside
+3. `T-022` (open): Interpreter scripts in the archives (GitHub #21).
+4. `T-021` (open): Verify each published release (GitHub #25).
+5. `T-027` (open): The kernel features of the foreign hosts outside
    qemu-user (GitHub #26).
 
 ## Questions for the owner

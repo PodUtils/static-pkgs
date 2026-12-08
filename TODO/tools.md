@@ -596,7 +596,7 @@ times.
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -648,6 +648,12 @@ arm64, riscv64, loongarch64, ppc64le and s390x.
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-08. `passt-2026.10.02.2` is published (the dry run 47975861996,
+the publish 47979799114). Its check runs pasta as root on the native
+hosts amd64, i686 and arm64, and it passes.
 
 # T-025: Align zig, cargo-zigbuild and cargo-deny with the pins of the siblings, and decide on cargo-nextest (GitHub #20)
 

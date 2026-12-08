@@ -85,7 +85,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2.1) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
 | openssl | published | [openssl](pkgs/openssl/README.md) | [`openssl-4.1.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssl-4.1.1.1) | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
 | openvpn | published | [openvpn](pkgs/openvpn/README.md) | [`openvpn-2.7.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openvpn-2.7.10.1) | source | owner |
-| passt | published | [passt](pkgs/passt/README.md) | [`passt-2026.10.02.1`](https://github.com/PodUtils/static-pkgs/releases/tag/passt-2026.10.02.1) | source | survey T-015 |
+| passt | published | [passt](pkgs/passt/README.md) | [`passt-2026.10.02.2`](https://github.com/PodUtils/static-pkgs/releases/tag/passt-2026.10.02.2) | source | survey T-015 |
 | patchelf | published | [patchelf](pkgs/patchelf/README.md) | [`patchelf-0.19.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/patchelf-0.19.3.1) | source | owner |
 | pkgconf | published | [pkgconf](pkgs/pkgconf/README.md) | [`pkgconf-3.0.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/pkgconf-3.0.11.1) | source | owner |
 | procps | published | [procps-ng](pkgs/procps-ng/README.md) | [`procps-ng-4.0.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/procps-ng-4.0.7.1) | source | owner |
