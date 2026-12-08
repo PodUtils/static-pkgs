@@ -36,3 +36,4 @@ the rules.
 | #28 | tracker | Meta: the open issues of PodUtils that concern static-pkgs, and the state of each | open | T-014, T-018, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027 |
 | #29 | coord | COORD-008: four podvm issues that static-pkgs answered; podvm can close them (to podvm) | open | T-005, T-006, T-008, T-020 |
 | #30 | coord | COORD-009: podcrates#288 is done for static-pkgs; podcrates can close it (to podcrates) | open | T-007, T-026 |
+| #31 | coord | COORD-010: static-pkgs makes no new release of qemu and cloud-hypervisor; the answer to podos#5 (to podos) | open | T-018 |

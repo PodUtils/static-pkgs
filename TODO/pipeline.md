@@ -337,7 +337,7 @@ jobs passed.
 **Milestone:** M3
 **Priority:** P3
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -378,7 +378,8 @@ The owner (2026-12-03, "Distribution to podos") gives each kernel, image and hyp
   bundle v0.3, `hashedrekord`) signs `SHA256SUMS` with the identity
   `https://github.com/PodUtils/podos/.github/workflows/release.yml@refs/heads/main`
   (commit `36fdae236a00e44bc6f8df82c9477bc52f8f23d8`). `binfmt.sh` stays
-  on `qemu-11.1.3.1`: the lead decides the switch.
+  on `qemu-11.1.3.1`: the bytes are the same, and its releases do not
+  change.
 
 ## Prove
 
@@ -386,6 +387,11 @@ The owner (2026-12-03, "Distribution to podos") gives each kernel, image and hyp
 python3 -I scripts/pkg.py check
 python3 -I scripts/catalog.py check
 ```
+
+## Done
+
+2026-12-08. Commit `d38510b`: `moved-to` stops a new release of the four
+packages. COORD-010 (GitHub #31) answers PodUtils/podos#5.
 
 # T-019: A release survives the API limit of github.token
 
