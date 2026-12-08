@@ -7,6 +7,7 @@ the initramfs and the parser of the console. It uses no network.
   python3 -I scripts/guest_check.py native RECIPE HOST
   python3 -I scripts/guest_check.py cpio OUT TAR OVERLAY
   python3 -I scripts/guest_check.py console HOST LOG
+  python3 -I scripts/guest_check.py classify SUMS RELEASE HOST
 
 host: one field of the guest of HOST: qemu (the name of the system
 emulator), args (the words of the machine for qemu), console (the
@@ -29,6 +30,12 @@ console: read the console LOG of a guest and print the result lines of
 scripts/verify_release.py (SCOPE CHECK STATE DETAIL). SCOPE is HOST for
 the run as the user check (with sudo, as on a runner) and HOST/root for
 the run as root. A run with no end marker fails.
+classify: one line KIND NAME for each file of SUMS (SHA256SUMS of the
+release RELEASE) that the guest of HOST needs: dist (a file
+PART-RELEASE-linux-HOST.*), meta (release-index.json) or source (a
+source asset). A file of another host (PART-RELEASE-linux-OTHER.*), a
+bare asset (PROG-UNAME-Linux-SET), SHA256SUMS* and *.attestation.jsonl
+are not needed. A source name can hold "-linux-" (util-linux-2.42.4.tar.xz).
 
 Each command exits 64 on a usage error.
 """
@@ -245,6 +252,25 @@ def console(host: str, text: str) -> list[str]:
     return out
 
 
+def classify(sums: str, release: str, host: str) -> list[str]:
+    out = []
+    for r in sums.splitlines():
+        f = r.split(None, 1)
+        if len(f) != 2:
+            continue
+        n = f[1].lstrip("*")
+        if f"-{release}-linux-" in n:
+            if n.split(f"-{release}-linux-", 1)[1].startswith(f"{host}."):
+                out.append(f"dist {n}")
+        elif n == "release-index.json":
+            out.append(f"meta {n}")
+        elif "-Linux-" in n or n.startswith("SHA256SUMS") or n.endswith(".attestation.jsonl"):
+            continue
+        else:
+            out.append(f"source {n}")
+    return out
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         raise Usage("no command")
@@ -263,6 +289,9 @@ def main(argv: list[str]) -> int:
     elif cmd == "console" and len(args) == 2:
         guest(args[0])
         print("\n".join(console(args[0], Path(args[1]).read_text(errors="replace"))))
+    elif cmd == "classify" and len(args) == 3:
+        guest(args[2])
+        print("\n".join(classify(Path(args[0]).read_text(), args[1], args[2])))
     else:
         raise Usage(f"unknown command or arguments: {' '.join(argv)}")
     return 0

@@ -4,7 +4,8 @@
   python3 -I scripts/guest_check_test.py
 
 Each case writes its fixture in a temporary directory: the parser of the
-console, the cpio writer, the change of the field emulate and the pins.
+console, the cpio writer, the change of the field emulate, the files of
+the release for a host and the pins.
 Exit 0 when each case passes, else 1.
 """
 
@@ -111,6 +112,16 @@ def test_native(tmp: Path) -> None:
         case("native: a second change fails", "Usage", "Usage")
 
 
+def test_classify() -> None:
+    sums = "\n".join(f"{'0' * 64}  {n}" for n in (
+        "util-linux-2.42.4.3-linux-s390x.tar.gz", "util-linux-2.42.4.3-linux-s390x.linked.txt",
+        "util-linux-2.42.4.3-linux-riscv64.tar.gz", "util-linux-2.42.4.tar.xz", "lsblk-s390x-Linux-full",
+        "release-index.json", "SHA256SUMS.sigstore.json", "x.attestation.jsonl"))
+    case("classify: util-linux on s390x", g.classify(sums, "2.42.4.3", "s390x"),
+         ["dist util-linux-2.42.4.3-linux-s390x.tar.gz", "dist util-linux-2.42.4.3-linux-s390x.linked.txt",
+          "source util-linux-2.42.4.tar.xz", "meta release-index.json"])
+
+
 def test_pins() -> None:
     for h in g.GUESTS:
         rows = [r.split("\t") for r in g.pins(h)]
@@ -124,6 +135,7 @@ def main() -> int:
         test_console()
         test_cpio(Path(d))
         test_native(Path(d))
+        test_classify()
         test_pins()
     print(f"guest_check_test: {len(FAILED)} failures")
     return 1 if FAILED else 0

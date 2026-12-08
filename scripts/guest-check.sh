@@ -182,15 +182,7 @@ check=$(vr pkg "$toml" build.check)
 gc native "$dir/ovl/gc/recipe" "$host"
 url() { echo "https://github.com/$repo/releases/download/$tag/$1" | sed 's/+/%2B/g'; }
 retry fetch "$dir/assets/SHA256SUMS" "$(url SHA256SUMS)" || net "cannot download SHA256SUMS of $tag"
-while read -r _ n; do
-    n=${n#\*}
-    case $n in
-        *-linux-"$host".*) echo "dist $n" ;;
-        release-index.json) echo "meta $n" ;;
-        *-linux-* | *-Linux-* | SHA256SUMS* | *.attestation.jsonl) ;;
-        *) echo "source $n" ;;
-    esac
-done < "$dir/assets/SHA256SUMS" > "$dir/want.txt"
+gc classify "$dir/assets/SHA256SUMS" "$release" "$host" > "$dir/want.txt"
 grep -q '^dist ' "$dir/want.txt" || { echo "guest: SHA256SUMS of $tag has no asset of $host" >&2; exit 1; }
 while read -r k n; do
     [ -f "$dir/assets/$n" ] || retry fetch "$dir/assets/$n" "$(url "$n")" || net "cannot download $n"
