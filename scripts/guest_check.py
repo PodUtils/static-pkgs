@@ -31,7 +31,8 @@ scripts/verify_release.py (SCOPE CHECK STATE DETAIL). SCOPE is HOST for
 the run as the user check (with sudo, as on a runner) and HOST/root for
 the run as root. A run with no end marker fails.
 classify: one line KIND NAME for each file of SUMS (SHA256SUMS of the
-release RELEASE) that the guest of HOST needs: dist (a file
+release RELEASE, or one file name on each line) that a check of HOST
+needs (here and in scripts/verify-release.sh): dist (a file
 PART-RELEASE-linux-HOST.*), meta (release-index.json) or source (a
 source asset). A file of another host (PART-RELEASE-linux-OTHER.*), a
 bare asset (PROG-UNAME-Linux-SET), SHA256SUMS* and *.attestation.jsonl
@@ -255,10 +256,10 @@ def console(host: str, text: str) -> list[str]:
 def classify(sums: str, release: str, host: str) -> list[str]:
     out = []
     for r in sums.splitlines():
-        f = r.split(None, 1)
-        if len(f) != 2:
+        f = r.split()
+        if not f:
             continue
-        n = f[1].lstrip("*")
+        n = f[-1].lstrip("*")
         if f"-{release}-linux-" in n:
             if n.split(f"-{release}-linux-", 1)[1].startswith(f"{host}."):
                 out.append(f"dist {n}")
@@ -290,7 +291,8 @@ def main(argv: list[str]) -> int:
         guest(args[0])
         print("\n".join(console(args[0], Path(args[1]).read_text(errors="replace"))))
     elif cmd == "classify" and len(args) == 3:
-        guest(args[2])
+        if args[2] not in pkg.HOSTS:
+            raise Usage(f"no host {args[2]}: one of {sorted(pkg.HOSTS)}")
         print("\n".join(classify(Path(args[0]).read_text(), args[1], args[2])))
     else:
         raise Usage(f"unknown command or arguments: {' '.join(argv)}")

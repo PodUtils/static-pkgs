@@ -120,6 +120,9 @@ def test_classify() -> None:
     case("classify: util-linux on s390x", g.classify(sums, "2.42.4.3", "s390x"),
          ["dist util-linux-2.42.4.3-linux-s390x.tar.gz", "dist util-linux-2.42.4.3-linux-s390x.linked.txt",
           "source util-linux-2.42.4.tar.xz", "meta release-index.json"])
+    names = "util-linux-2.42.4-linux-amd64.tar.gz\nutil-linux-2.42.4.tar.xz\nlsblk-x86_64-Linux-full\n"
+    case("classify: names, release with no .N", g.classify(names, "2.42.4", "amd64"),
+         ["dist util-linux-2.42.4-linux-amd64.tar.gz", "source util-linux-2.42.4.tar.xz"])
 
 
 def test_pins() -> None:

@@ -245,14 +245,13 @@ if [ -n "$run_checks" ]; then
         # as in the output of scripts/build.sh.
         w=$dir/run/$h
         mkdir -p "$w/dist" "$w/source"
-        for f in "$dir"/assets/*; do
-            b=$(basename "$f")
-            case $b in
-                *-linux-"$h".*) ln -s "$f" "$w/dist/$b" ;;
-                *-linux-* | *-Linux-* | SHA256SUMS* | release-index.json | *.attestation.jsonl) ;;
-                *) ln -s "$f" "$w/source/$b" ;;
-            esac
-        done
+        # A source asset can hold -linux- in its name (util-linux-2.42.4.tar.xz):
+        # scripts/guest_check.py classify.
+        ls "$dir/assets" > "$dir/names.txt"
+        python3 -I "$root/scripts/guest_check.py" classify "$dir/names.txt" "$release" "$h" > "$dir/files-$h.txt"
+        while read -r k b; do
+            case $k in dist | source) ln -s "$dir/assets/$b" "$w/$k/$b" ;; esac
+        done < "$dir/files-$h.txt"
         echo "verify: check.sh of $tag on $h"
         rc=0
         (cd "$w" && ARCH=$h PACKAGE=$name RELEASE=$release CHECK_STATIC=$cs \
