@@ -51,10 +51,16 @@ cp "$b/apptainer" "$sb/bin/apptainer"
 echo 'root:x:0:0:root:/root:/bin/sh' > "$sb/etc/passwd"
 echo 'root:x:0:' > "$sb/etc/group"
 # The causes of a skip: qemu-user runs apptainer (no namespaces), the host
-# refuses a user namespace (the user), the capability set of root is
-# smaller than the full set (a container or a VM that drops one), or no
-# root and no sudo (77). The messages of Apptainer have colour codes.
+# refuses a user namespace (the user; AppArmor below), the capability
+# set of root is smaller than the full set (a container or a VM that
+# drops one), or no root and no sudo (77). The messages of Apptainer have colour codes.
 skip='Failed to create user namespace: not allowed to create user namespace|Requesting capability set 0x[0-9a-f]+ while permitted capability set is 0x[0-9a-f]+'
+# Ubuntu 24.04 (the runners) restricts a user namespace of a program with
+# no profile of AppArmor: the kernel refuses the write to setgroups. A skip
+# of that message only when the sysctl of the restriction is 1.
+if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2> /dev/null || true)" = 1 ]; then
+    skip="$skip|Could not write info to setgroups: Permission denied"
+fi
 emulate=$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)
 run_exec() { # WHO ARGS...: run apptainer exec as the user or root.
     e_who=$1
