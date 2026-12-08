@@ -54,6 +54,7 @@ and superseded rulings. `AGENTS.md` holds the short session rules.
 | --- | --- | --- |
 | 2026-12-01 | C1 | Pin `PodUtils/podcrates` watchers and `.github/workflows/issue-sync.yml` at `v0.86.0` (`22d1a7557c982b8eb5bef5b8c0e030f5ac54f6ef`). |
 | 2026-12-01 | C2 | Split `GitHub #1` into four ordered entries (`T-001` to `T-004`) in `TODO/pipeline.md`. |
+| 2026-12-08 | C3 | Scripts in an archive (`T-022`, GitHub #21): a POSIX sh command of upstream stays and needs `/bin/sh` of the host; a script for bash, perl or python stays only when it is the main interface of its package (`wg-quick`); each other script is removed; a library file with a shebang in the tree of its own interpreter stays. `pkgs/NAME/scripts.txt` lists each script; `scripts/check-scripts.py` fails the build on another script. A script gets no bare asset. |
 
 ## Superseded
 
