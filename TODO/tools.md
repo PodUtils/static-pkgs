@@ -615,6 +615,67 @@ consumable by `pod-release` (cargo-deny and node have no index:
 2. A decision on cargo-nextest: a mirror of the static release of
    upstream when podos keeps it in `agent-box:dev`.
 
+## Decision
+
+* 2026-12-08, facts. Pins in the default branch of each sibling (static-pkgs:
+  zig `0.17.1`, cargo-zigbuild `0.24.1`, cargo-deny `0.22.2`, and no
+  cargo-nextest; `cargo-deny` has `0.22.3` upstream on this date):
+
+  | Tool | Repo: file:line | Pin |
+  | --- | --- | --- |
+  | zig | podcrates: .github/workflows/ci.yml:45, adoption.yml:37, nightly.yml:23, scripts/cloud-setup.sh:41 | 0.16.0 |
+  | zig | podvm: scripts/cloud-setup.sh:44, scripts/common/bootstrap-env.sh:69 | 0.16.0 |
+  | zig | podssh: .github/workflows/release.yml:240, :311 | 0.16.0 |
+  | zig | podnet: .github/workflows/release.yml:194 | 0.16.0 |
+  | zig | podos: `kernels/toolchain.env:16` (URL at :17) | 0.16.0 |
+  | cargo-zigbuild | podcrates: ci.yml:47, adoption.yml:39, nightly.yml:25, scripts/cloud-setup.sh:55 | 0.23.4 |
+  | cargo-zigbuild | podssh: release.yml:242, :313 | 0.23.4 |
+  | cargo-zigbuild | podnet: release.yml:198 | 0.24.1 (already moved; podnet notes: 0.24.0 and later fix loongarch64) |
+  | cargo-deny | podcrates: .github/workflows/deny.yml:20 | 0.20.2 |
+  | cargo-deny | podnet: deny.yml:20 | 0.20.2 |
+  | cargo-deny | podssh: deny.yml:34 (`taiki-e/install-action`) | 0.20.2 |
+  | cargo-deny | podcrates: scripts/cloud-setup.sh:152 (`--pinned-tools`) | 0.22.2 from static-pkgs (already uses this repository) |
+  | cargo-nextest | none of the five | no pin; scripts/agent/check.sh of podcrates and podnet do not call it |
+
+  podvm and podos have no cargo-deny, no cargo-zigbuild and no
+  cargo-nextest pin. The `rust-toolchain.toml` of podcrates, podvm and
+  podos has channel `1.99`; podssh and podnet have none that matters here.
+  The siblings fetch zig from ziglang.org (and community mirrors), not
+  from static-pkgs, and cargo-deny from the release of upstream by SHA-256.
+* 2026-12-08, upstream assets. All three old versions are static and
+  available upstream:
+  zig `0.16.0` is in `index.json` of ziglang.org for x86_64, aarch64, arm,
+  x86, riscv64, powerpc64le, s390x, and loongarch64 (the SHA-256 of x86_64
+  is the one that the siblings pin). cargo-zigbuild `v0.23.4`
+  has `cargo-zigbuild-x86_64-unknown-linux-musl.tar.xz` (SHA-256
+  `9e3cf734...`, the sibling pin); for the other hosts PyPI has the
+  wheels (as for 0.24.1). cargo-deny `0.20.2` has the musl `tar.gz` for
+  x86_64 and aarch64 (SHA-256 `9f12ed4c...` and `995c82be...`).
+  cargo-nextest `0.9.152` (2026-11-13) has `x86_64-unknown-linux-musl`
+  and `aarch64-unknown-linux-musl` `tar.gz` assets, each with `.sha256`
+  and `.b2`; its other Linux assets are glibc (gnu, riscv64gc). Not run:
+  the static check of the nextest binaries (a local run was refused);
+  `scripts/mirror.sh` runs it at the build.
+* 2026-12-08, mirror model: `pkgs/zig`, `pkgs/cargo-zigbuild` and
+  `pkgs/cargo-deny` are mirrors (`[mirror]` with a `[[mirror.asset]]` for
+  each host; `scripts/mirror.sh` checks SHA-256, minisign for zig, and the
+  static link). A mirror of an old version is one new `pkg.toml` (a
+  directory pkgs/NAME-OLD/ or a rename, since one directory holds one
+  version) with the same form; the work is small, but each package makes
+  nine builds in each release.
+* 2026-12-08, recommendation: (1) Do not publish old versions now. Open a
+  COORD issue `(to all)`: the current versions (zig 0.17.1,
+  cargo-zigbuild 0.24.1, cargo-deny 0.22.2) are in static-pkgs; podnet
+  already runs cargo-zigbuild 0.24.1; each sibling moves its pins and
+  reports a break. Note that 0.17.1 is not built with any sibling
+  (premise). (2) Publish an old version as a separate mirror package only
+  when a sibling reports a break that it cannot fix: zig 0.16.0 first,
+  since it is the widest pin (five repos). (3) Mirror cargo-nextest
+  `0.9.152` (new pkgs/cargo-nextest, hosts amd64 and arm64 from the
+  musl assets) only when podos asks for it in `agent-box:dev` by a COORD
+  issue: no sibling calls it today. (4) Update the catalog entry of
+  cargo-deny to 0.22.3 in a separate task (upstream moved on 2026-12-08).
+
 ## Prove
 
 ```sh
@@ -649,6 +710,31 @@ co-signature of a release when `pod-release` supports it (`PodUtils/podcrates@T-
    groups (for example `openssl list -kem-algorithms`, `ssh -Q kex`).
 2. Record the result in the README of each package; answer by a COORD
    issue `(to podcrates)`.
+
+## Decision
+
+* 2026-12-08, measured on the amd64 binaries of the current releases
+  (each shipped binary is static; OpenSSL 4.1.1 in openssl, openssh and
+  curl):
+
+  | Package (release) | Key exchange | Signature | Tested |
+  | --- | --- | --- | --- |
+  | openssl (`openssl-4.1.1.1`) | KEM: ML-KEM-512, -768, -1024. TLS groups: X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, curveSM2MLKEM768, MLKEM512/768/1024 (also X448MLKEM1024 in the KEM list) | ML-DSA-44/65/87, SLH-DSA (12 sets) | local `s_server`/`s_client` with `-groups X25519MLKEM768`: negotiated group `X25519MLKEM768`, TLS 1.3 |
+  | openssh (`openssh-10.6.2.1`) | `mlkem768x25519-sha256`, `mlkem768nistp256-sha256`, `sntrup761x25519-sha512` (and `@openssh.com`) | key type `ssh-mldsa44-ed25519` (+ certificate) | `ssh` to static `dropbear`: default kex `mlkem768x25519-sha256`; `sntrup761x25519-sha512` also worked |
+  | dropbear (`dropbear-2026.94.1`) | `mlkem768x25519-sha256`, `sntrup761x25519-sha512` (upstream `DROPBEAR_MLKEM768` and `DROPBEAR_SNTRUP761` are `1` in `default_options.h`; the recipe has no `localoptions.h`) | none | `ssh` client of openssh to the dropbear server: both kex worked; `dbclient` to `dropbear` login ok, its kex not shown |
+  | curl (`curl-8.23.0.1`) | `X25519MLKEM768` (default list of OpenSSL 4.1.1) | not applicable | `https://pq.cloudflareresearch.com/` and `https://www.google.com/`: `X25519MLKEM768` with `--curves X25519MLKEM768`; `x25519` with `--curves x25519`; default offers `X25519MLKEM768` too; `cdn-cgi/trace` shows `kex=X25519MLKEM768` |
+
+* 2026-12-08, result: no binary lacks a post-quantum group that its
+  upstream version has. No build option is missing, so no recipe change is
+  proposed. Limits: this tests the key exchange only; `dbclient` kex is
+  not shown by the binary (read from source); the curl test ran through a
+  CONNECT proxy (the certificate issuer was the true one); the amd64
+  binaries only (the other hosts build the same source). The README of
+  each of the four packages has a "Post-quantum" section.
+* 2026-12-08, open: no post-quantum certificate chain or co-signature of
+  a release is in scope (`PodUtils/podcrates@T-830`); OpenSSL 4.1.1
+  can sign with ML-DSA, so a co-signature would need support in
+  `pod-release` and in Sigstore, not in the binaries.
 
 ## Prove
 

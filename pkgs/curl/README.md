@@ -73,6 +73,22 @@ a file URL, a file of a local HTTP server (`python3 -m http.server`, when
 there is `python3`), `--version` in a `scratch` container, and
 `scripts/pkg.py linked`.
 
+## Post-quantum
+
+Measured on `curl-8.23.0.1` (linux-amd64) on 2026-12-08:
+
+* `curl -V` shows OpenSSL 4.1.1 as the TLS backend, with HTTP/3
+  (ngtcp2) and ECH.
+* `curl --curves X25519MLKEM768 -v https://www.google.com/` and
+  `https://pq.cloudflareresearch.com/` give `TLSv1.3 /
+  TLS_AES_256_GCM_SHA384 / X25519MLKEM768`. The same with `--curves
+  x25519` gives `x25519`. The test ran through a tunnel proxy (CONNECT);
+  the certificate issuer was the true one.
+* The `kex` line of `pq.cloudflareresearch.com/cdn-cgi/trace` reports
+  `X25519MLKEM768`.
+* The default curve list of OpenSSL 4.1.1 offers the hybrid group, so
+  no option is needed. No build option is needed.
+
 ## Licence
 
 curl is under the curl licence (an MIT-style licence). OpenSSL is

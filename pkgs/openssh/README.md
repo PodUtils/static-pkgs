@@ -92,6 +92,20 @@ types, `sshd -t` on a test configuration and, as root with a user
 `sshd`, a login of `ssh` to `sshd` on a local port and a copy of `sftp`,
 `sshd -V` in a `scratch` container (`ssh` needs a user in `/etc/passwd`), and `scripts/pkg.py linked`.
 
+## Post-quantum
+
+Measured on `openssh-10.6.2.1` (linux-amd64) on 2026-12-08:
+
+* `ssh -Q kex` shows `mlkem768x25519-sha256`,
+  `mlkem768nistp256-sha256`, `sntrup761x25519-sha512`, and
+  `sntrup761x25519-sha512@openssh.com`.
+* `ssh -Q key` shows `ssh-mldsa44-ed25519` and its certificate type
+  (hybrid post-quantum host and user key).
+* The default `ssh` negotiated `mlkem768x25519-sha256` with the static
+  `dropbear` of `dropbear-2026.94.1` on a local port.
+  `sntrup761x25519-sha512` also worked there.
+* No build option is needed.
+
 ## Licence
 
 OpenSSH is under the BSD-style licences of its file `LICENCE`. OpenSSL is

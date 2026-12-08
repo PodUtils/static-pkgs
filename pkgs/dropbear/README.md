@@ -53,6 +53,21 @@ under a directory that others can write, as `/tmp`). It writes `linked.txt` from
 `dropbearkey` and `dropbearconvert`, `dropbear -V` in a `scratch` container, and
 `scripts/pkg.py linked`.
 
+## Post-quantum
+
+Measured on `dropbear-2026.94.1` (linux-amd64) on 2026-12-08:
+
+* The build does not change `default_options.h` (no `localoptions.h`).
+  Upstream `DROPBEAR_MLKEM768` and `DROPBEAR_SNTRUP761` are `1` there,
+  so both hybrid key exchanges are in the binaries:
+  `mlkem768x25519-sha256` and `sntrup761x25519-sha512`.
+* `ssh -v` of `openssh-10.6.2.1` negotiated `mlkem768x25519-sha256` with
+  the static `dropbear` on a local port. It also negotiated
+  `sntrup761x25519-sha512` when it offered only that algorithm.
+* `dbclient -V` does not list the key exchange algorithms. A
+  `dbclient` to `dropbear` login works; its key exchange is not shown.
+* Dropbear has no post-quantum host key or signature.
+
 ## Licence
 
 Dropbear is MIT; its bundled libtomcrypt and libtommath are public domain,

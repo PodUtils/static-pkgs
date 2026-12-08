@@ -56,6 +56,21 @@ verification, a TLS 1.3 session of `s_client` to `s_server` on a local
 port, `openssl version` in a `scratch` container, and `scripts/pkg.py
 linked`.
 
+## Post-quantum
+
+Measured on `openssl-4.1.1.1` (linux-amd64) on 2026-12-08:
+
+* `openssl list -kem-algorithms` shows ML-KEM-512, ML-KEM-768, and
+  ML-KEM-1024.
+* `openssl list -signature-algorithms` shows ML-DSA-44, ML-DSA-65,
+  ML-DSA-87, and the twelve SLH-DSA sets.
+* `openssl list -tls-groups` shows the hybrid groups X25519MLKEM768,
+  SecP256r1MLKEM768, SecP384r1MLKEM1024, and curveSM2MLKEM768, and the
+  pure groups MLKEM512, MLKEM768, and MLKEM1024.
+* A local `openssl s_server` and `openssl s_client` with `-groups
+  X25519MLKEM768` negotiate the group `X25519MLKEM768` (TLS 1.3).
+* All of these are in the default provider. No build option is needed.
+
 ## Licence
 
 OpenSSL is Apache-2.0. zlib is Zlib, brotli is MIT, zstd is BSD-3-Clause
