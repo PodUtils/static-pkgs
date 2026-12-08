@@ -7,7 +7,8 @@
 # PT_INTERP, no DT_NEEDED). The binary archive holds the one member
 # ./bin/node, a static ELF that reports the version of pkg.toml. A
 # foreign host runs node with qemu-user (the CPU of cross_cpu). node runs
-# features.mjs with no flag: SIMD, memory64 and JSPI of WebAssembly pass,
+# features.mjs with no flag: SIMD, memory64 and JSPI of WebAssembly pass
+# (but the features of the host in features-absent.txt, which must fail),
 # and the output is the features asset of the build. Each file of the
 # static link with a copyleft licence has its source asset in
 # DIST/../source (scripts/pkg.py linked).
@@ -41,7 +42,9 @@ echo "check: node: $line"
 
 features=$dist/node-$release-linux-$arch.features.txt
 [ -f "$features" ] || die "no asset $features"
-"$work/bin/node" "$here/features.mjs" > "$work/features.txt" || {
+absent=$(awk -v a="$arch" '$1 == a { print $2 }' "$here/features-absent.txt")
+# shellcheck disable=SC2086 # absent is a list of words.
+"$work/bin/node" "$here/features.mjs" $absent > "$work/features.txt" || {
     cat "$work/features.txt" >&2
     die "node fails a feature of WebAssembly"
 }

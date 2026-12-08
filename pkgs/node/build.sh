@@ -172,7 +172,10 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$stage" -cf - . | gzip -n -9 > "/out/dist/node-$suffix.tar.gz"
 gzip -t "/out/dist/node-$suffix.tar.gz"
 # The V8 version and the features of WebAssembly with no flag.
-"$stage/bin/node" /recipe/features.mjs > "/out/dist/node-$suffix.features.txt" || {
+# The features that the host does not have: features-absent.txt.
+absent=$(awk -v a="$PKG_ARCH" '$1 == a { print $2 }' /recipe/features-absent.txt)
+# shellcheck disable=SC2086 # absent is a list of words.
+"$stage/bin/node" /recipe/features.mjs $absent > "/out/dist/node-$suffix.features.txt" || {
     cat "/out/dist/node-$suffix.features.txt" >&2
     die "node fails a feature of WebAssembly"
 }
