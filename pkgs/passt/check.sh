@@ -34,6 +34,7 @@ fi
 # (ck_root gives 77), qemu-user runs pasta (it makes no namespaces), the
 # host refuses a user namespace to root, or nobody cannot open
 # /dev/net/tun (mode 0600 or no device). Each other failure fails.
+skip='Unable to create user namespace: Operation not permitted|Failed to open\(\) /dev/net/tun: (Permission denied|No such file or directory)'
 rc=0
 emulate=$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)
 if [ -n "$emulate" ]; then
@@ -47,8 +48,8 @@ elif [ "$rc" = 0 ]; then
     grep -q '^Started as root, will change to nobody\.$' "$work/root.err" || die "pasta as root does not change to nobody"
     grep -q 'lo:' "$work/root.out" || die "pasta as root runs no command in a namespace"
     echo "check: pasta as root changes to nobody and runs a command in a new network namespace"
-elif [ "$rc" = 77 ] || grep -Eq '^(Unable to create user namespace: Operation not permitted|Failed to open\(\) /dev/net/tun: (Permission denied|No such file or directory))$' "$work/root.err"; then
-    echo "check: pasta as root: skip ($(tail -n1 "$work/root.err"))"
+elif [ "$rc" = 77 ] || grep -Eq "^($skip)\$" "$work/root.err"; then
+    echo "check: pasta as root: skip ($(grep -E "^(check: |$skip)" "$work/root.err" | head -n1))"
 else
     cat "$work/root.err" >&2
     die "pasta as root fails with exit $rc"

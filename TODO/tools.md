@@ -571,6 +571,27 @@ arm64, riscv64, loongarch64, ppc64le and s390x.
 3. A root check beside the user check when `ck_root` can run.
 4. Release `passt-2026.10.02.N`.
 
+## Decision
+
+* 2026-12-08: the defect is of upstream, not of the recipe. A plain
+  glibc build of upstream `cba3570` gives the same fault as root. The
+  fault starts at upstream `7bf1595` (2026_09_25); upstream
+  `2026_12_04.a39d958` has the same code. Cause: as root, pasta changes
+  to nobody in `isolate_user()`, and the kernel makes the process and
+  the child of `pasta_start_ns()` non-dumpable. The open of
+  `/proc/PID/ns/net` of the child then needs `CAP_SYS_PTRACE` in the
+  initial user namespace, and gives `EACCES`. Fix:
+  `pkgs/passt/patches/pasta-root-netns.patch`: the child opens
+  `/proc/self/ns/net` and sends the descriptor to the parent
+  (`SCM_RIGHTS`). The patch keeps the change to nobody, the
+  non-dumpable state and the drop of the capabilities. `check.sh` runs
+  pasta as root with `ck_root`. It skips only with no root and no sudo,
+  under qemu-user, on `Unable to create user namespace: Operation not
+  permitted`, or when nobody cannot open `/dev/net/tun`. Result: a local
+  amd64 build of `passt-2026.10.02.2` passes both checks in a
+  privileged container; the asset of `passt-2026.10.02.1` fails the
+  root check. The foreign hosts need a dry run of `release.yml`.
+
 ## Prove
 
 ```sh
