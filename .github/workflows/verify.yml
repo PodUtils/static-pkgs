@@ -1,11 +1,15 @@
 name: verify
-run-name: "verify ${{ inputs.tag || 'all' }}${{ inputs.run_checks && ' (checks)' || '' }}"
+run-name: "verify ${{ inputs.tag || 'all' }}${{ inputs.run_checks && ' (checks)' || '' }}${{ inputs.guest_checks && ' (guests)' || '' }}"
 
 # Verify published releases after the publish (T-021; docs/maintenance.md,
 # "Verify a published release"): scripts/verify-release.sh for one tag, or
 # scripts/verify-catalog.sh for each published release of
 # catalog/tools.toml. The schedule verifies each published release once a
 # week. No job may write. The inputs go to the shell through env.
+# guest_checks (one tag, not on the schedule; T-027) also runs
+# scripts/guest-check.sh for each foreign host of the tag: check.sh in a
+# TCG guest of podos (docs/maintenance.md, "Check a foreign host in a
+# guest").
 
 on:
   workflow_dispatch:
@@ -17,6 +21,11 @@ on:
         default: all
       run_checks:
         description: "Also run the check.sh of the tag for each host (the foreign hosts by qemu-user; arm64 is untested on this runner)"
+        required: true
+        type: boolean
+        default: false
+      guest_checks:
+        description: "Also run the check.sh of the tag in a TCG guest for each foreign host (one tag, not all)"
         required: true
         type: boolean
         default: false
@@ -79,4 +88,46 @@ jobs:
             grep -v '^verify: check.sh of ' "$log" | tail -n 400
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  guest:
+    if: inputs.guest_checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Guest checks
+        env:
+          GUEST_CHECK_TIMEOUT: "3000"
+        run: |
+          set -eu
+          case $TAG in
+            all | '' | -* | *[!a-z0-9.-]*) echo "guest_checks needs one tag NAME-VERSION, not '$TAG'"; exit 1 ;;
+          esac
+          export GUEST_CHECK_CACHE="$RUNNER_TEMP/cache"
+          rc=0
+          echo "## guest checks of $TAG" >> "$GITHUB_STEP_SUMMARY"
+          for h in armv7 armv6 riscv64 ppc64le s390x loongarch64; do
+            log=$RUNNER_TEMP/guest-$h.log
+            r=0
+            sh scripts/guest-check.sh "$h" "$TAG" "$RUNNER_TEMP/guest-$h" > "$log" 2>&1 || r=$?
+            cat "$log"
+            if [ "$r" = 64 ] && grep -q 'is not a host of' "$log"; then
+              echo "* $h: not a host of the tag" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            [ "$r" = 0 ] || rc=1
+            {
+              echo "### $h: exit $r"
+              echo ""
+              echo '```'
+              sed -n '/^guest: qemu exit/,$p' "$log" | tail -n 100
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
           exit "$rc"

@@ -291,6 +291,9 @@ python3 -I scripts/guest_check_test.py
   (2G), `GUEST_CHECK_TIMEOUT` (14400 s), `STATIC_PKGS_DOCKER_ARGS` (for
   example the CA of a proxy).
 * Exit 0: no fail. 1: a fail. 64: a usage error. 69: a download failed.
+* `verify.yml` with the input `guest_checks` (one tag, not `all`; the
+  schedule does not run it) runs the command for each foreign host of
+  the tag, one after the other, in the job `guest`.
 * A new podos release: verify its `SHA256SUMS` with `pod-release verify
   --identity https://github.com/PodUtils/podos/.github/workflows/release.yml@refs/heads/main`,
   then change `PODOS_TAG`, `PODOS_SUMS` and `PODOS` together.
