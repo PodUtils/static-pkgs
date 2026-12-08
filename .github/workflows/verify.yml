@@ -1,0 +1,82 @@
+name: verify
+run-name: "verify ${{ inputs.tag || 'all' }}${{ inputs.run_checks && ' (checks)' || '' }}"
+
+# Verify published releases after the publish (T-021; docs/maintenance.md,
+# "Verify a published release"): scripts/verify-release.sh for one tag, or
+# scripts/verify-catalog.sh for each published release of
+# catalog/tools.toml. The schedule verifies each published release once a
+# week. No job may write. The inputs go to the shell through env.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag of one release (jq-1.8.2.2), or all (each published release of the catalog)"
+        required: true
+        type: string
+        default: all
+      run_checks:
+        description: "Also run the check.sh of the tag for each host (the foreign hosts by qemu-user; arm64 is untested on this runner)"
+        required: true
+        type: boolean
+        default: false
+  schedule:
+    - cron: "41 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ inputs.tag || 'all' }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || 'all' }}
+  RUN_CHECKS: ${{ inputs.run_checks && 'true' || 'false' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Each tag: pkg.toml and check.sh of each release at its tag.
+          fetch-depth: 0
+      - name: qemu-user for the foreign hosts
+        if: env.RUN_CHECKS == 'true'
+        run: |
+          set -eu
+          for t in arm riscv64 loongarch64 ppc64le s390x; do
+            sh scripts/binfmt.sh "$t"
+          done
+      - name: Verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          case $TAG in
+            all) ;;
+            ''|-*|*[!a-z0-9.-]*) echo "the tag '$TAG' is not a tag NAME-VERSION or all"; exit 1 ;;
+          esac
+          set --
+          [ "$RUN_CHECKS" != true ] || set -- --run-checks
+          log=$RUNNER_TEMP/verify.log
+          rc=0
+          if [ "$TAG" = all ]; then
+            sh scripts/verify-catalog.sh "$@" "$RUNNER_TEMP/verify" > "$log" 2>&1 || rc=$?
+          else
+            sh scripts/verify-release.sh "$@" "$TAG" "$RUNNER_TEMP/verify" > "$log" 2>&1 || rc=$?
+          fi
+          cat "$log"
+          {
+            echo "## verify $TAG: exit $rc"
+            echo ""
+            echo '```'
+            grep -v '^verify: check.sh of ' "$log" | tail -n 400
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
