@@ -26,7 +26,7 @@ the rules.
 | #18 | request | [gh action] requested | closed | - |
 | #19 | request | [gh action] requested | closed | - |
 | #20 | report | Align zig/cargo-zigbuild versions with PodUtils repos and evaluate cargo-nextest for podos agent-box:dev | closed | T-025 |
-| #21 | report | Interpreter-dependent helper entry points fail in scratch containers | open | T-022 |
+| #21 | report | Interpreter-dependent helper entry points fail in scratch containers | closed | T-022 |
 | #22 | report | Current qemu and node releases lack required bare binary assets | open | T-020 |
 | #23 | report | moreutils parallel intermittently loses output of completed jobs | closed | T-023 |
 | #24 | report | Five current releases lack release-index.json; qemu and node lack Sigstore bundles | open | T-020 |

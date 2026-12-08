@@ -449,7 +449,7 @@ possible. The releases of the state of 2026-12-04 are published:
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -528,6 +528,13 @@ files of its library with a shebang.
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-08. Call C3 of `docs/decisions.md`. Published with the list of
+scripts in the notes and no bare asset of a script: `git-2.56.1.3` (no
+stubs of Perl and Python commands), `wireguard-tools-1.0.20260223.2`,
+`xclip-0.13.2`, `gdb-18.1.2`, `findutils-4.11.0.3`.
 
 # T-023: parallel of moreutils loses the output of done jobs (GitHub #23)
 

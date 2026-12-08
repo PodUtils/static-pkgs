@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 28 entries: 3 open, 2 partial, 0 blocked, 23 done.
+`TODO/INDEX.md` holds 28 entries: 2 open, 2 partial, 0 blocked, 24 done.
 
 ## State
 
@@ -26,10 +26,9 @@
 2. `T-020` (partial): Re-release node, cargo-deny and incus with
    `release-index.json`, bare assets and the Sigstore bundle (GitHub #22,
    #24).
-3. `T-022` (open): Interpreter scripts in the archives (GitHub #21).
-4. `T-027` (open): The kernel features of the foreign hosts outside
+3. `T-027` (open): The kernel features of the foreign hosts outside
    qemu-user (GitHub #26).
-5. `T-028` (open): node with the Temporal API (Rust).
+4. `T-028` (open): node with the Temporal API (Rust).
 
 ## Questions for the owner
 

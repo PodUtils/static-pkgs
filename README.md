@@ -60,7 +60,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | fuse-overlayfs | published | [fuse-overlayfs](pkgs/fuse-overlayfs/README.md) | [`fuse-overlayfs-1.18.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse-overlayfs-1.18.1) | source | owner |
 | fuse3 | published | [fuse3](pkgs/fuse3/README.md) | [`fuse3-3.18.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/fuse3-3.18.3.1) | source | owner |
 | gawk | published | [gawk](pkgs/gawk/README.md) | [`gawk-5.4.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gawk-5.4.2.1) | source | owner |
-| gdb | published | [gdb](pkgs/gdb/README.md) | [`gdb-18.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gdb-18.1.1) | source | owner |
+| gdb | published | [gdb](pkgs/gdb/README.md) | [`gdb-18.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/gdb-18.1.2) | source | owner |
 | gettext | published | [gettext](pkgs/gettext/README.md) | [`gettext-1.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gettext-1.0.1) | source | owner |
 | git | published | [git](pkgs/git/README.md) | [`git-2.56.1.3`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.3) | source | issue #1 |
 | grep | published | [grep](pkgs/grep/README.md) | [`grep-3.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/grep-3.12.1) | source | owner |

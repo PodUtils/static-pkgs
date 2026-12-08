@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**28 entries: 3 open, 2 partial, 0 blocked, 23 done.**
+**28 entries: 2 open, 2 partial, 0 blocked, 24 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 1 | 2 | 0 | 11 | 14 |
+| P2 | 0 | 2 | 0 | 12 | 14 |
 | P3 | 2 | 0 | 0 | 2 | 4 |
-| **All** | 3 | 2 | 0 | 23 | 28 |
+| **All** | 2 | 2 | 0 | 24 | 28 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ entries.
 | [T-019](pipeline.md) | P2 | S | M3 | defect | done | A release survives the API limit of github.token |
 | [T-020](pipeline.md) | P2 | S | M3 | release | partial | Re-release node, cargo-deny and incus with release-index.json, bare assets and the Sigstore bundle (GitHub #22, #24) |
 | [T-021](pipeline.md) | P2 | M | M3 | feature | done | Verify each published release after the publish (GitHub #25) |
-| [T-022](tools.md) | P2 | S | M3 | defect | open | Interpreter scripts in the archives fail in a scratch container (GitHub #21) |
+| [T-022](tools.md) | P2 | S | M3 | defect | done | Interpreter scripts in the archives fail in a scratch container (GitHub #21) |
 | [T-023](tools.md) | P2 | S | M3 | defect | done | parallel of moreutils loses the output of done jobs (GitHub #23) |
 | [T-024](tools.md) | P2 | S | M3 | defect | done | pasta of passt fails as root with EACCES before it joins the network namespace (GitHub #27) |
 | [T-025](tools.md) | P2 | S | M3 | research | done | Align zig, cargo-zigbuild and cargo-deny with the pins of the siblings, and decide on cargo-nextest (GitHub #20) |
