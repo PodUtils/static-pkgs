@@ -13,8 +13,8 @@
 # scripts/prelude.sh. The assets go to OUTDIR/dist, the source archives to
 # OUTDIR/source. A host of build.cross builds in the container of amd64.
 # Then scripts/check-scripts.py checks each script of the archives against
-# pkgs/NAME/scripts.txt. STATIC_PKGS_CACHE: a directory of the host for the shared
-# build cache, mounted at /cache (scripts/prelude.sh).
+# pkgs/NAME/scripts.txt. STATIC_PKGS_CACHE: a directory of the host for
+# the shared build cache, mounted at /cache (scripts/prelude.sh).
 #
 # STATIC_PKGS_DOCKER_ARGS: more words for `docker run`, split at blanks
 # (for example the proxy of a local build). Do not put a credential in it:
