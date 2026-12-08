@@ -880,6 +880,50 @@ stays hidden.
   host in this order: fail, absent, untested, skip-env, pass.
 * The probe of a host reads the ELF header and binfmt_misc. It does not
   run the program: on ENOEXEC, execvp runs the file with `/bin/sh`.
+* 2026-12-08: `scripts/guest-check.sh HOST TAG [DIR]` runs the
+  `check.sh` of a release in a TCG guest: the `qemu-system-*` and the
+  `tcg-*` kernel of `podos-20261205-1ba8863` and the Alpine 3.24.4
+  minirootfs with `python3`, `binutils`, `util-linux-misc` and `sudo`
+  (`docs/maintenance.md`, "Check a foreign host in a guest"). It runs the
+  check as the user `check` (with `sudo`) and as root.
+* podos has no `qemu-system-arm`, and `tcg-arm64` has no
+  `CONFIG_COMPAT`. armv7 and armv6 run in `qemu-system-aarch64` with
+  `linux-virt` 6.18.60 of the Alpine netboot of aarch64 (`CONFIG_COMPAT`,
+  module `tun`), under `linux32`. This tests the 32-bit binaries on a
+  64-bit kernel (compat system calls), not on a 32-bit ARM kernel.
+* pivot_root(2) refuses the rootfs of an initramfs on Linux 6.18 (bwrap:
+  `pivot_root: Invalid argument`). The init copies the files to a tmpfs
+  and runs `switch_root`.
+* Results (each run as the user and as root; each other line `pass`;
+  the test in a scratch container is `skip-env`: no docker in the guest):
+
+  | host | package | kernel feature test | user | root | guest s |
+  |---|---|---|---|---|---|
+  | riscv64 | slirp4netns-1.3.7.1 | tap0 in a network namespace (setns) | pass | pass | 15 |
+  | armv7 | slirp4netns-1.3.7.1 | the same | pass | pass | 29 |
+  | armv6, ppc64le, s390x, loongarch64 | slirp4netns-1.3.7.1 | the same | pass | pass | 14 to 41 |
+  | riscv64 | bubblewrap-0.13.1.2 | a sandbox of new namespaces | pass | pass | 11 |
+  | armv7 | bubblewrap-0.13.1.2 | the same | pass | pass | 24 |
+  | armv6, ppc64le, s390x, loongarch64 | bubblewrap-0.13.1.2 | the same | pass | pass | 12 to 34 |
+  | s390x | passt-2026.10.02.2 | pasta as the user and as root | pass | pass | 56 |
+  | riscv64, armv7, armv6, ppc64le, loongarch64 | passt-2026.10.02.2 | the same | pass | pass | 16 to 36 |
+  | riscv64 | strace-7.3.1 | ptrace | pass | pass | 13 |
+  | riscv64 | gdb-18.1.1 | gdbserver | pass | pass | 35 |
+  | riscv64 | openssh-10.6.2.1 | login to sshd | skip-env | pass | 50 |
+  | riscv64 | nftables-1.1.7.1 | `nft -c` (netlink) | skip-env | pass | 14 |
+  | riscv64 | iproute2-7.3.0.1 | ip, ss, tc on lo | pass | pass | 21 |
+  | riscv64 | shadow-4.20.4.1 | useradd in a root directory | skip-env | pass | 26 |
+  | armv7, armv6 | proot-5.5.0.1 | proot -b, -0, -r and care | pass | pass | 30, 31 |
+  | s390x | python3-3.15.2.1 | the test of the modules | pass | pass | 449 |
+  | s390x | util-linux-2.42.4.3 | the check of util-linux | pass | pass | 191 |
+
+  The skips of the user: openssh, shadow and nftables test `id -u`, not
+  `sudo`; the run as root passes them.
+* A GitHub runner (amd64, 4 CPUs, no KVM) runs the guest of six foreign
+  hosts of one package in sequence in about 1 to 5 minutes for a small
+  package and about 45 minutes for python3 (s390x 449 s, the slowest
+  emulation; this machine also ran a build of node). The limit of 6
+  hours is far. A workflow is not part of this entry.
 
 ## Prove
 
