@@ -297,6 +297,13 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
   builds, and qemu moves to podos (`T-018`). Open: node for the seven
   other hosts. Not measured: a build of V8 under qemu-user; it can go
   past the 6 hours of a job of GitHub, and then node needs a cross build.
+* 2026-12-08: node takes the nine hosts. i686 builds natively (local
+  build: 44 minutes with a warm ccache; check.sh passes; simd, memory64
+  and jspi yes). The six other foreign hosts are in `build.cross` of
+  `pkg.toml`: clang of Alpine and a sysroot of the host in the container
+  of amd64, `configure --no-cross-compiling`, and qemu-user runs the
+  programs of the build (`pkgs/node/cross.sh`). V8 has a port for each
+  host; armv6 uses the ARMv6 baseline of V8 (VFPv2, no NEON).
 
 ## Prove
 
