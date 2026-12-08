@@ -22,6 +22,9 @@ version=$(python3 -I "$here/../../scripts/pkg.py" get "$here" version)
 . "$here/cross.sh"
 QEMU_CPU=$(cross_cpu "$arch")
 if [ -n "$QEMU_CPU" ]; then export QEMU_CPU; else unset QEMU_CPU; fi
+# The options of node of the caller do not apply: a 32-bit node stops
+# with "Fatal JavaScript out of memory" at --max-old-space-size=8192.
+unset NODE_OPTIONS
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 die() { echo "check: $*" >&2; exit 1; }

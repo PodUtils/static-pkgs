@@ -8,7 +8,7 @@ version = "26.14.0"
 summary = "Node.js with V8 14.6 (JSPI, memory64 and SIMD of WebAssembly with no flag), fully static with musl"
 licence = "MIT"
 licence-note = "Node.js is MIT. The dependencies in deps/ of the source (V8, libuv, OpenSSL, ICU, llhttp, nghttp2, c-ares, zlib, brotli, zstd, sqlite and others) have their licences in LICENSE of the source; none asks for the source of a static link. The source tarball is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
-hosts = ["amd64", "arm64", "i686"]
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 [source]
 repo = "https://github.com/nodejs/node.git"
@@ -25,6 +25,11 @@ note = "The signer is a releaser of Node.js (README.md of the source). The build
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 script = "build.sh"
 check = "check.sh"
+# A build of V8 under qemu-user goes past the 300 minutes of a job. These
+# hosts build in the container of amd64 with clang for the host and a
+# sysroot of Alpine of the host (cross.sh); qemu-user runs torque,
+# mksnapshot and the other programs of the build.
+cross = ["armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
 # A file of the static link with a copyleft licence and no source asset
 # must match one of these, with the reason (scripts/pkg.py linked).
