@@ -63,6 +63,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | gdb | published | [gdb](pkgs/gdb/README.md) | [`gdb-18.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/gdb-18.1.2) | source | owner |
 | gettext | published | [gettext](pkgs/gettext/README.md) | [`gettext-1.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gettext-1.0.1) | source | owner |
 | git | published | [git](pkgs/git/README.md) | [`git-2.56.1.3`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.3) | source | issue #1 |
+| gocryptfs | published | [gocryptfs](pkgs/gocryptfs/README.md) | [`gocryptfs-2.7.0`](https://github.com/PodUtils/static-pkgs/releases/tag/gocryptfs-2.7.0) | source | owner (a helper of apptainer, T-029) |
 | grep | published | [grep](pkgs/grep/README.md) | [`grep-3.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/grep-3.12.1) | source | owner |
 | gzip | published | [gzip](pkgs/gzip/README.md) | [`gzip-1.15.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gzip-1.15.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | incus | published | [incus](pkgs/incus/README.md) | [`incus-7.7.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/incus-7.7.0.1) | mirror | owner |
@@ -106,6 +107,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | sqlite | published | [sqlite](pkgs/sqlite/README.md) | [`sqlite-3.54.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sqlite-3.54.1.1) | source | owner |
 | squashfs-tools | published | [squashfs-tools](pkgs/squashfs-tools/README.md) | [`squashfs-tools-4.7.5.1`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfs-tools-4.7.5.1) | source | survey T-015, owner |
 | squashfs-tools-ng | published | [squashfs-tools-ng](pkgs/squashfs-tools-ng/README.md) | [`squashfs-tools-ng-1.3.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfs-tools-ng-1.3.2.1) | source | owner |
+| squashfuse | published | [squashfuse](pkgs/squashfuse/README.md) | [`squashfuse-0.6.5`](https://github.com/PodUtils/static-pkgs/releases/tag/squashfuse-0.6.5) | source | owner (a helper of apptainer, T-029) |
 | sshpass | published | [sshpass](pkgs/sshpass/README.md) | [`sshpass-1.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sshpass-1.10.1) | source | owner |
 | strace | published | [strace](pkgs/strace/README.md) | [`strace-7.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/strace-7.3.1) | source | owner |
 | sudo | published | [sudo](pkgs/sudo/README.md) | [`sudo-1.9.17.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sudo-1.9.17.2.1) | source | owner |
@@ -135,8 +137,6 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
 | apptainer | recipe | [apptainer](pkgs/apptainer/README.md) | - | source | owner |
-| gocryptfs | recipe | [gocryptfs](pkgs/gocryptfs/README.md) | - | source | owner (a helper of apptainer, T-029) |
-| squashfuse | recipe | [squashfuse](pkgs/squashfuse/README.md) | - | source | owner (a helper of apptainer, T-029) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

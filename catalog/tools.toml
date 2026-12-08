@@ -1060,16 +1060,18 @@ notes = "Apptainer with no setuid, relocatable (T-029). Its helpers: squashfuse,
 
 [[tool]]
 name = "gocryptfs"
-state = "recipe"
+state = "published"
 package = "gocryptfs"
+release = "gocryptfs-2.7.0"
 strategy = "source"
 upstream = "https://github.com/rfjakob/gocryptfs"
 asked-by = "owner (a helper of apptainer, T-029)"
 
 [[tool]]
 name = "squashfuse"
-state = "recipe"
+state = "published"
 package = "squashfuse"
+release = "squashfuse-0.6.5"
 strategy = "source"
 upstream = "https://github.com/vasi/squashfuse"
 asked-by = "owner (a helper of apptainer, T-029)"

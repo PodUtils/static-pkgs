@@ -4,7 +4,7 @@
 
 ## State
 
-- 113 of the 119 tools of `catalog/tools.toml` are published. Each
+- 115 of the 119 tools of `catalog/tools.toml` are published. Each
   release from `coreutils-9.12.1` has `release-index.json` and
   `SHA256SUMS.sigstore.json`. `qemu-11.1.3` and `qemu-11.1.3.1` are in
   use by `PodUtils/podcrates` and `PodUtils/podvm`.
