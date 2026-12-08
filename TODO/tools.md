@@ -854,7 +854,7 @@ upstream versions (above, and the README of each package). COORD-009
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -944,6 +944,15 @@ stays hidden.
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-08. `scripts/guest-check.sh` runs the check of a release in a TCG
+guest of podos, as the user and as root. `verify.yml` with
+`guest_checks: true` (the run 48064108263) passed for
+`passt-2026.10.02.2` on armv7, armv6, riscv64, ppc64le, s390x and
+loongarch64 on a GitHub runner. armv7 and armv6 run in an aarch64 guest
+under `linux32` (no 32-bit ARM kernel).
 
 # T-028: node with the Temporal API (Rust temporal_rs in V8)
 
