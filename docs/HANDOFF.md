@@ -32,7 +32,7 @@ State (2026-12-08):
   48057631117 and 48066533639 pass amd64, arm64, i686 and ppc64le; the
   dry run 48119089452 (`53ba70c`) tests the fixes of armv7, armv6,
   riscv64, s390x and loongarch64.
-* `T-029` (Apptainer 1.6.0, no setuid and relocatable, with the new
+* Apptainer 1.6.0 (no setuid and relocatable, with the new
   packages squashfuse and gocryptfs and fuse2fs of e2fsprogs): a worker
   makes it on the local branch `apptainer`.
 * Released on 2026-12-08: `moreutils-0.70.2` (`T-023`),
