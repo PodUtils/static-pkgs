@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**27 entries: 8 open, 1 partial, 0 blocked, 18 done.**
+**27 entries: 6 open, 1 partial, 0 blocked, 20 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 6 | 1 | 0 | 7 | 14 |
-| P3 | 2 | 0 | 0 | 1 | 3 |
-| **All** | 8 | 1 | 0 | 18 | 27 |
+| P2 | 5 | 1 | 0 | 8 | 14 |
+| P3 | 1 | 0 | 0 | 2 | 3 |
+| **All** | 6 | 1 | 0 | 20 | 27 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -63,6 +63,6 @@ entries.
 | [T-022](tools.md) | P2 | S | M3 | defect | open | Interpreter scripts in the archives fail in a scratch container (GitHub #21) |
 | [T-023](tools.md) | P2 | S | M3 | defect | open | parallel of moreutils loses the output of done jobs (GitHub #23) |
 | [T-024](tools.md) | P2 | S | M3 | defect | open | pasta of passt fails as root with EACCES before it joins the network namespace (GitHub #27) |
-| [T-025](tools.md) | P2 | S | M3 | research | open | Align zig, cargo-zigbuild and cargo-deny with the pins of the siblings, and decide on cargo-nextest (GitHub #20) |
-| [T-026](tools.md) | P3 | S | M3 | research | open | The post-quantum state of openssl, openssh, dropbear and curl (PodUtils/podcrates#294) |
+| [T-025](tools.md) | P2 | S | M3 | research | done | Align zig, cargo-zigbuild and cargo-deny with the pins of the siblings, and decide on cargo-nextest (GitHub #20) |
+| [T-026](tools.md) | P3 | S | M3 | research | done | The post-quantum state of openssl, openssh, dropbear and curl (PodUtils/podcrates#294) |
 | [T-027](tools.md) | P3 | M | M3 | measurement | open | Test the kernel features of the foreign hosts outside qemu-user (GitHub #26) |

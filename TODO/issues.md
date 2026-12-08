@@ -25,7 +25,7 @@ the rules.
 | #17 | request | [gh action] requested | closed | - |
 | #18 | request | [gh action] requested | closed | - |
 | #19 | request | [gh action] requested | closed | - |
-| #20 | report | Align zig/cargo-zigbuild versions with PodUtils repos and evaluate cargo-nextest for podos agent-box:dev | open | T-025 |
+| #20 | report | Align zig/cargo-zigbuild versions with PodUtils repos and evaluate cargo-nextest for podos agent-box:dev | closed | T-025 |
 | #21 | report | Interpreter-dependent helper entry points fail in scratch containers | open | T-022 |
 | #22 | report | Current qemu and node releases lack required bare binary assets | open | T-020 |
 | #23 | report | moreutils parallel intermittently loses output of completed jobs | open | T-023 |
@@ -37,3 +37,4 @@ the rules.
 | #29 | coord | COORD-008: four podvm issues that static-pkgs answered; podvm can close them (to podvm) | open | T-005, T-006, T-008, T-020 |
 | #30 | coord | COORD-009: podcrates#288 is done for static-pkgs; podcrates can close it (to podcrates) | open | T-007, T-026 |
 | #31 | coord | COORD-010: static-pkgs makes no new release of qemu and cloud-hypervisor; the answer to podos#5 (to podos) | open | T-018 |
+| #32 | coord | COORD-011: the current zig, cargo-zigbuild and cargo-deny are in static-pkgs; move the pins or name the old version (to all) | open | T-025 |

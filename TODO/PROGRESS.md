@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 27 entries: 8 open, 1 partial, 0 blocked, 18 done.
+`TODO/INDEX.md` holds 27 entries: 6 open, 1 partial, 0 blocked, 20 done.
 
 ## State
 
@@ -30,12 +30,8 @@
 4. `T-024` (open): pasta fails as root (GitHub #27).
 5. `T-022` (open): Interpreter scripts in the archives (GitHub #21).
 6. `T-021` (open): Verify each published release (GitHub #25).
-7. `T-025` (open): The versions of zig, cargo-zigbuild and cargo-deny of
-   the siblings; cargo-nextest (GitHub #20).
-8. `T-027` (open): The kernel features of the foreign hosts outside
+7. `T-027` (open): The kernel features of the foreign hosts outside
    qemu-user (GitHub #26).
-9. `T-026` (open): The post-quantum state of openssl, openssh, dropbear
-   and curl (`PodUtils/podcrates#294`).
 
 ## Questions for the owner
 

@@ -584,7 +584,7 @@ python3 -I scripts/pkg.py check
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -682,6 +682,13 @@ consumable by `pod-release` (cargo-deny and node have no index:
 python3 -I scripts/catalog.py check
 ```
 
+## Done
+
+2026-12-08. The pins of the siblings and the assets of upstream are
+recorded (above). COORD-011 (GitHub #32, to all) asks each sibling to
+move to the current versions or to name an old version. cargo-nextest
+gets a mirror when podos asks for it.
+
 # T-026: The post-quantum state of openssl, openssh, dropbear and curl (PodUtils/podcrates#294)
 
 **Source:** PodUtils/podcrates#294
@@ -689,7 +696,7 @@ python3 -I scripts/catalog.py check
 **Milestone:** M3
 **Priority:** P3
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -741,6 +748,12 @@ co-signature of a release when `pod-release` supports it (`PodUtils/podcrates@T-
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-08. The four binaries offer the post-quantum groups of their
+upstream versions (above, and the README of each package). COORD-009
+(GitHub #30) gives the table to podcrates.
 
 # T-027: Test the kernel features of the foreign hosts outside qemu-user (GitHub #26)
 
