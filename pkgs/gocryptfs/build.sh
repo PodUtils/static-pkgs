@@ -36,7 +36,7 @@ b=/work/stage/bin
 line=$($b/gocryptfs -version)
 case $line in "gocryptfs v$PKG_VERSION without_openssl; go-fuse [vendored]; $date "*) ;; *) die "gocryptfs -version gives '$line'" ;; esac
 line=$($b/gocryptfs-xray -version)
-case $line in "gocryptfs-xray v$PKG_VERSION "*) ;; *) die "gocryptfs-xray -version gives '$line'" ;; esac
+case $line in "gocryptfs-xray v$PKG_VERSION;"*) ;; *) die "gocryptfs-xray -version gives '$line'" ;; esac
 # A new encrypted directory (-init; a low scrypt cost for the test).
 mkdir /work/cipher
 $b/gocryptfs -q -init -scryptn 10 -extpass 'echo test-password' /work/cipher > /dev/null
