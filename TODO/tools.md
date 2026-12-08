@@ -937,3 +937,44 @@ stays hidden.
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+# T-028: node with the Temporal API (Rust temporal_rs in V8)
+
+**Source:** the dry run 48057631117 of `node-26.14.0.1` (2026-12-08); the owner, 2026-12-03 ("Features and targets")
+**Category:** feature
+**Milestone:** M3
+**Priority:** P3
+**Effort:** M
+**Status:** open
+
+## Problem
+
+The configure of Node.js 26.14.0 prints "WARNING: cargo not found!
+Support for Temporal will be disabled." and "rustc not found!". V8
+builds the Temporal API from the Rust crate temporal_rs. The static node
+of static-pkgs has no `Temporal` global. The owner asks for each tool
+with as many features as possible.
+
+## Premise
+
+* Read: the log of the dry run (armv6 job) and `pkgs/node/build.sh`
+  (no Rust in the container).
+* Not measured: whether `node-26.14.0` has `Temporal` (the same recipe
+  with no Rust: it has none), the extra build time, and the Rust targets
+  of the six cross hosts (Alpine `rust` is for the host only).
+
+## Approach
+
+1. Add `rust` and `cargo` of Alpine to the build of amd64, arm64 and
+   i686, and check `typeof Temporal` in `features.mjs`.
+2. For the cross hosts, a pinned Rust toolchain with the musl target of
+   each host (rustup by SHA-256, or the Rust of the Alpine sysroot under
+   qemu-user), or record the hosts with no Temporal in
+   `features-absent.txt`.
+3. Release `node-26.14.0.N`.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+```

@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**27 entries: 2 open, 2 partial, 0 blocked, 23 done.**
+**28 entries: 3 open, 2 partial, 0 blocked, 23 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
 | P2 | 1 | 2 | 0 | 11 | 14 |
-| P3 | 1 | 0 | 0 | 2 | 3 |
-| **All** | 2 | 2 | 0 | 23 | 27 |
+| P3 | 2 | 0 | 0 | 2 | 4 |
+| **All** | 3 | 2 | 0 | 23 | 28 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -66,3 +66,4 @@ entries.
 | [T-025](tools.md) | P2 | S | M3 | research | done | Align zig, cargo-zigbuild and cargo-deny with the pins of the siblings, and decide on cargo-nextest (GitHub #20) |
 | [T-026](tools.md) | P3 | S | M3 | research | done | The post-quantum state of openssl, openssh, dropbear and curl (PodUtils/podcrates#294) |
 | [T-027](tools.md) | P3 | M | M3 | measurement | open | Test the kernel features of the foreign hosts outside qemu-user (GitHub #26) |
+| [T-028](tools.md) | P3 | M | M3 | feature | open | node with the Temporal API (Rust temporal_rs in V8) |
