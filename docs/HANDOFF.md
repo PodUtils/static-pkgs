@@ -28,7 +28,13 @@ State (2026-12-08):
   non-dry run of them, and `verify` gives their old releases the state
   `frozen`.
 * `T-014`: 93 of the 113 packages build for the nine hosts. Open: node
-  for the other hosts (a cross build; branch `node-cross`, a worker).
+  for the other hosts (a cross build, on `main`). The dry runs
+  48057631117 and 48066533639 pass amd64, arm64, i686 and ppc64le; the
+  dry run 48119089452 (`53ba70c`) tests the fixes of armv7, armv6,
+  riscv64, s390x and loongarch64.
+* `T-029` (Apptainer 1.6.0, no setuid and relocatable, with the new
+  packages squashfuse and gocryptfs and fuse2fs of e2fsprogs): a worker
+  makes it on the local branch `apptainer`.
 * Released on 2026-12-08: `moreutils-0.70.2` (`T-023`),
   `passt-2026.10.02.2` (`T-024`), `cargo-deny-0.22.2.1`,
   `incus-7.7.0.1` (`T-020`), and for `T-022` `git-2.56.1.3`,
@@ -77,8 +83,9 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 2. `T-014` and `T-020`: `node-26.14.0.1` for each host that V8 supports
    (a cross build; branch `node-cross`). Then set `T-014` and `T-020` to
    done; `verify` then has no fault.
-3. The COORD issues #29 (to podvm), #30 (to podcrates), #31 (to podos)
-   and #32 (to all) wait for their answers. Read the watchers.
+3. The COORD issue #32 (to all) waits for the answers of podcrates,
+   podssh and podnet. #29, #30 and #31 have their answers. Read the
+   watchers.
 4. #28 (tracker) lists each open issue of PodUtils that concerns
    static-pkgs. Amend its body when a state changes.
 5. Do not change a workflow while a release with `dry_run: false` waits
@@ -118,6 +125,17 @@ Lessons of 2026-12-05:
   `issue-sync.yml` (its schedule or a dispatch).
 * `get_sum` (`scripts/pkglib2.sh`) keeps each download of `download` in
   `/cache/src/SHA256` (`T-013`).
+
+Lessons of 2026-12-08:
+
+* `syscall()` of musl puts the arguments of `SYS_mmap` in memory on
+  s390x. Code for glibc that does that itself (abseil) gets `EINVAL`.
+* A run of `release.yml` waits for the run of the same package before
+  it (the group of `concurrency`). Cancel a superseded dry run.
+* Do not edit a `build.sh` while a build runs it: sh reads the script
+  while it runs.
+* After a restart of the worker of this session, remove a stale
+  `/var/run/docker.pid` before dockerd starts.
 
 ## Open GitHub issues
 
