@@ -20,7 +20,8 @@
 #    (each file and release-index.json) when it has release-index.json
 #    (index). A release with no bundle or no index has the fault absent;
 # 4. unpacks each NAME-RELEASE-linux-HOST.tar.gz and runs check-static.sh
-#    of podcrates on each ELF member and each bare asset (static);
+#    of podcrates on each ELF member of the machine of its host and each
+#    bare asset (static);
 # 5. checks the bare assets with the rule of scripts/assemble.sh and
 #    pkg.toml at the tag (bare; scripts/verify_release.py bare);
 # 6. with --run-checks, runs the check.sh of pkg.toml at the tag for each
@@ -200,6 +201,11 @@ for h in $hosts; do
         if [ -f "$f" ] && is_elf "$f"; then echo "$f" >> "$dir/elf-$h.txt"; fi
     done
     ls "$dir"/assets/*-"$release"-linux-"$h".tar.gz > /dev/null 2>&1 || add "$h" static fail "no archive NAME-$release-linux-$h.tar.gz"
+    # Only an ELF file of the machine of the host is a program of the
+    # host; the others (the firmware of a guest) are counted.
+    helper elf-host "$h" "$dir/elf-$h.txt" "$dir/other-$h.txt" > "$dir/host-$h.txt"
+    mv "$dir/host-$h.txt" "$dir/elf-$h.txt"
+    o=$(wc -l < "$dir/other-$h.txt")
     n=0 bad=0
     while IFS= read -r e; do
         n=$((n + 1))
@@ -211,7 +217,7 @@ for h in $hosts; do
     if [ "$n" = 0 ]; then
         add "$h" static fail "no ELF file in the archives and the bare assets of $h"
     elif [ "$bad" = 0 ]; then
-        add "$h" static pass "$n ELF files"
+        add "$h" static pass "$n ELF files of $h, $o ELF files of another machine"
     fi
 done
 helper bare "$dir/assets" "$dir/x" "$dir/pkg.toml" "$release" >> "$res"

@@ -156,8 +156,8 @@ dispatch the release again from the current `main`.
 publish. It downloads each asset into a new directory and checks it
 against `SHA256SUMS` and the digest of the API. It runs `pod-release
 verify --all` and `pod-release sums --all` of podcrates at the pins of
-`release.yml`. It runs `check-static.sh` on each ELF member and each bare
-asset, and checks the bare assets with the rule of `scripts/assemble.sh`.
+`release.yml`. It runs `check-static.sh` on each ELF member of the
+machine of its host and on each bare asset, and checks the bare assets with the rule of `scripts/assemble.sh`.
 Then it prints a matrix of the hosts and the checks.
 
 ```sh

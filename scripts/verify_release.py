@@ -9,6 +9,7 @@
   python3 -I scripts/verify_release.py checklog HOST LOG RC
   python3 -I scripts/verify_release.py matrix RESULTS
   python3 -I scripts/verify_release.py runnable FILE [BINFMT]
+  python3 -I scripts/verify_release.py elf-host HOST LIST OTHER
 
 tag-names: the possible pairs NAME<TAB>RELEASE of the tag NAME-RELEASE,
 the longest NAME first.
@@ -37,6 +38,9 @@ its class and machine are the ones of python3 (x86_64 also runs i386),
 or an enabled entry of binfmt_misc (BINFMT, default
 /proc/sys/fs/binfmt_misc) matches its first bytes. Else exit 1. A probe
 by a run is not safe: on ENOEXEC, execvp runs the file with /bin/sh.
+elf-host: print each ELF file of LIST (one path on each line) with the
+class and the machine of HOST; write the others (the firmware of a guest,
+as hppa-firmware64.img of qemu) to OTHER.
 
 Each result line is SCOPE<TAB>CHECK<TAB>STATE<TAB>DETAIL. SCOPE is
 "release" or a host. STATE is pass, fail, absent (a fault), skip-env (the
@@ -330,6 +334,12 @@ def matrix(rows: list) -> tuple[list[str], int]:
     return out, (1 if faults else 0)
 
 
+# The ELF class and machine (e_machine) of each host of scripts/pkg.py.
+MACHINES = {"amd64": (2, 62), "arm64": (2, 183), "i686": (1, 3), "armv7": (1, 40),
+            "armv6": (1, 40), "riscv64": (2, 243), "ppc64le": (2, 21), "s390x": (2, 22),
+            "loongarch64": (2, 258)}
+
+
 def elf_kind(head: bytes) -> tuple[int, int] | None:
     """The class and the machine (e_machine) of an ELF header."""
     if len(head) < 20 or head[:4] != b"\x7fELF":
@@ -415,6 +425,14 @@ def main(argv: list[str]) -> int:
     elif cmd == "runnable" and len(args) in (1, 2):
         b = Path(args[1] if len(args) == 2 else "/proc/sys/fs/binfmt_misc")
         return 0 if runnable(Path(args[0]), b) else 1
+    elif cmd == "elf-host" and len(args) == 3:
+        if args[0] not in MACHINES:
+            raise Usage(f"no ELF machine for the host {args[0]}")
+        out, other = [], []
+        for f in Path(args[1]).read_text().splitlines():
+            with open(f, "rb") as h:
+                (out if elf_kind(h.read(20)) == MACHINES[args[0]] else other).append(f)
+        Path(args[2]).write_text("".join(f"{f}\n" for f in other))
     elif cmd == "matrix" and len(args) == 1:
         out, rc = matrix(read_results(Path(args[0]).read_text()))
     else:

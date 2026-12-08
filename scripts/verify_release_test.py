@@ -146,6 +146,7 @@ def test_binfmt() -> None:
     case("binfmt: aarch64 does not match", v.binfmt_match(aarch64, ARM), False)
     case("binfmt: a disabled entry", v.binfmt_match(arm, ARM.replace("enabled", "disabled")), False)
     case("elf: the machine of aarch64", v.elf_kind(aarch64), (2, 183))
+    case("elf: the machine of each host", sorted(set(v.MACHINES) ^ set(v.pkg.HOSTS)), [])
 
 
 def test_matrix() -> None:
