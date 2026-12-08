@@ -60,9 +60,10 @@ that they are static, their version, and the option `uid` of
 `squashfuse_ll`. It writes `linked.txt` from the maps of GNU ld.
 
 `check.sh` runs after the build: the members of the archive,
-`check-static.sh` of podcrates, the version of each program and of its
-libfuse, the options `uid` and `gid` of `squashfuse_ll`, `squashfuse_ll
---help` in a `scratch` container, and `scripts/pkg.py linked`. A mount
+`check-static.sh` of podcrates, the version of each program, libfuse 3
+(`libfuse3.a` in `linked.txt`, the option `max_threads` of
+`squashfuse_ll`), the options `uid` and `gid` of `squashfuse_ll`,
+`squashfuse --help` in a `scratch` container, and `scripts/pkg.py linked`. A mount
 needs `/dev/fuse` and the right to mount, so the check runs no mount.
 
 ## Licence
