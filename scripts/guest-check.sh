@@ -47,7 +47,7 @@ usage() {
     echo "usage: guest-check.sh [--as user|root|both] HOST TAG [DIR]" >&2
     exit 64
 }
-as="user root"
+as=both
 while [ "$#" -gt 0 ]; do
     case $1 in
         --as) [ "$#" -ge 2 ] || usage; as=$2; shift 2 ;;
