@@ -28,7 +28,7 @@ the rules.
 | #20 | report | Align zig/cargo-zigbuild versions with PodUtils repos and evaluate cargo-nextest for podos agent-box:dev | closed | T-025 |
 | #21 | report | Interpreter-dependent helper entry points fail in scratch containers | open | T-022 |
 | #22 | report | Current qemu and node releases lack required bare binary assets | open | T-020 |
-| #23 | report | moreutils parallel intermittently loses output of completed jobs | open | T-023 |
+| #23 | report | moreutils parallel intermittently loses output of completed jobs | closed | T-023 |
 | #24 | report | Five current releases lack release-index.json; qemu and node lack Sigstore bundles | open | T-020 |
 | #25 | report | Add repeatable post-publish verification of released assets | open | T-021 |
 | #26 | report | Foreign-architecture kernel feature coverage is limited by qemu-user | open | T-027 |

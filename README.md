@@ -28,7 +28,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | busybox | published | [busybox](pkgs/busybox/README.md) | [`busybox-1.38.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/busybox-1.38.0.2) | source | issue #1 |
 | bwrap | published | [bubblewrap](pkgs/bubblewrap/README.md) | [`bubblewrap-0.13.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/bubblewrap-0.13.1.2) | source | issue #1, owner |
 | byacc | published | [byacc](pkgs/byacc/README.md) | [`byacc-20260126.1`](https://github.com/PodUtils/static-pkgs/releases/tag/byacc-20260126.1) | source | owner |
-| cargo-deny | published | [cargo-deny](pkgs/cargo-deny/README.md) | [`cargo-deny-0.22.2`](https://github.com/PodUtils/static-pkgs/releases/tag/cargo-deny-0.22.2) | mirror | the Rust projects (survey T-015) |
+| cargo-deny | published | [cargo-deny](pkgs/cargo-deny/README.md) | [`cargo-deny-0.22.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cargo-deny-0.22.2.1) | mirror | the Rust projects (survey T-015) |
 | cargo-zigbuild | published | [cargo-zigbuild](pkgs/cargo-zigbuild/README.md) | [`cargo-zigbuild-0.24.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cargo-zigbuild-0.24.1) | mirror | podcrates, podssh, podnet, podvm, podos (survey T-015) |
 | chroot | published | [coreutils](pkgs/coreutils/README.md) | [`coreutils-9.12.2`](https://github.com/PodUtils/static-pkgs/releases/tag/coreutils-9.12.2) | source | owner |
 | cloud-hypervisor | published | [cloud-hypervisor](pkgs/cloud-hypervisor/README.md) | [`cloud-hypervisor-55.0`](https://github.com/PodUtils/static-pkgs/releases/tag/cloud-hypervisor-55.0) | mirror | survey T-015 |
@@ -65,7 +65,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | git | published | [git](pkgs/git/README.md) | [`git-2.56.1.2`](https://github.com/PodUtils/static-pkgs/releases/tag/git-2.56.1.2) | source | issue #1 |
 | grep | published | [grep](pkgs/grep/README.md) | [`grep-3.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/grep-3.12.1) | source | owner |
 | gzip | published | [gzip](pkgs/gzip/README.md) | [`gzip-1.15.1`](https://github.com/PodUtils/static-pkgs/releases/tag/gzip-1.15.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
-| incus | published | [incus](pkgs/incus/README.md) | [`incus-7.7.0`](https://github.com/PodUtils/static-pkgs/releases/tag/incus-7.7.0) | mirror | owner |
+| incus | published | [incus](pkgs/incus/README.md) | [`incus-7.7.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/incus-7.7.0.1) | mirror | owner |
 | inotify-tools | published | [inotify-tools](pkgs/inotify-tools/README.md) | [`inotify-tools-4.25.9.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/inotify-tools-4.25.9.0.1) | source | owner |
 | iperf3 | published | [iperf3](pkgs/iperf3/README.md) | [`iperf3-3.22.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/iperf3-3.22.1.1) | source | owner |
 | iproute2 | published | [iproute2](pkgs/iproute2/README.md) | [`iproute2-7.3.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/iproute2-7.3.0.1) | source | podnet, podinit (survey T-015), owner |
@@ -75,7 +75,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | less | published | [less](pkgs/less/README.md) | [`less-710.1`](https://github.com/PodUtils/static-pkgs/releases/tag/less-710.1) | source | owner |
 | libcap | published | [libcap](pkgs/libcap/README.md) | [`libcap-2.78.1`](https://github.com/PodUtils/static-pkgs/releases/tag/libcap-2.78.1) | source | owner |
 | libcap-ng | published | [libcap-ng](pkgs/libcap-ng/README.md) | [`libcap-ng-1.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/libcap-ng-1.0.1) | source | owner |
-| moreutils | published | [moreutils](pkgs/moreutils/README.md) | [`moreutils-0.70.1`](https://github.com/PodUtils/static-pkgs/releases/tag/moreutils-0.70.1) | source | owner |
+| moreutils | published | [moreutils](pkgs/moreutils/README.md) | [`moreutils-0.70.2`](https://github.com/PodUtils/static-pkgs/releases/tag/moreutils-0.70.2) | source | owner |
 | mtools | published | [mtools](pkgs/mtools/README.md) | [`mtools-4.0.50.1`](https://github.com/PodUtils/static-pkgs/releases/tag/mtools-4.0.50.1) | source | survey T-015 |
 | nano | published | [nano](pkgs/nano/README.md) | [`nano-9.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nano-9.3.1) | source | owner |
 | net-tools | published | [net-tools](pkgs/net-tools/README.md) | [`net-tools-2.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/net-tools-2.10.1) | source | owner |

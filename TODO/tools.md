@@ -484,7 +484,7 @@ python3 -I scripts/pkg.py check
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -537,6 +537,12 @@ one time.
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-08. `moreutils-0.70.2` is published for the nine hosts (the dry
+run 47974112287, the publish 47974661036). Its check runs `parallel` 90
+times.
 
 # T-024: pasta of passt fails as root with EACCES before it joins the network namespace (GitHub #27)
 

@@ -23,20 +23,27 @@ b=$root/bin
 tag=$(python3 -I "$here/../../scripts/pkg.py" get "$here" source.ref)
 ck_line "passt $tag" "$b/passt" --version
 ck_line "pasta $tag" "$b/pasta" --version
-if got=$("$b/pasta" --config-net -- sh -c 'cat /proc/net/dev' 2> "$work/err"); then
+# The causes of a skip of pasta (the user and root): qemu-user runs pasta
+# (it makes no namespaces), the host refuses a user namespace, or the user
+# cannot open /dev/net/tun (mode 0600 or no device). Each other failure
+# fails.
+skip='Unable to create user namespace: Operation not permitted|Failed to open\(\) /dev/net/tun: (Permission denied|No such file or directory)'
+emulate=$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)
+if [ -n "$emulate" ]; then
+    echo "check: qemu-$emulate runs pasta on this runner: skip pasta as the user"
+elif got=$("$b/pasta" --config-net -- sh -c 'cat /proc/net/dev' 2> "$work/err"); then
     echo "$got" | grep -q 'lo:' || die "pasta runs no command in a namespace"
     echo "check: pasta runs a command in a new network namespace"
+elif grep -Eq "^($skip)\$" "$work/err"; then
+    echo "check: pasta cannot make a namespace on this host: skip ($(grep -E "^($skip)\$" "$work/err" | head -n1))"
 else
-    echo "check: pasta cannot make a namespace on this host: skip ($(head -n1 "$work/err"))"
+    cat "$work/err" >&2
+    die "pasta as the user fails"
 fi
 # pasta as root (T-024): it changes to nobody, then runs the command in a
-# new network namespace. Skip only on these causes: no root and no sudo
-# (ck_root gives 77), qemu-user runs pasta (it makes no namespaces), the
-# host refuses a user namespace to root, or nobody cannot open
-# /dev/net/tun (mode 0600 or no device). Each other failure fails.
-skip='Unable to create user namespace: Operation not permitted|Failed to open\(\) /dev/net/tun: (Permission denied|No such file or directory)'
+# new network namespace. A skip has a cause above, or no root and no sudo
+# (ck_root gives 77).
 rc=0
-emulate=$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)
 if [ -n "$emulate" ]; then
     rc=emulated
 else

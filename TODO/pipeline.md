@@ -465,7 +465,7 @@ passed, and util-linux-2.42.4.3 (about 1100 assets) passed through the API limit
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -514,6 +514,10 @@ releases.
   no `release-index.json`: `cargo-deny-0.22.2`, `cloud-hypervisor-55.0`,
   `incus-7.7.0`, `node-26.14.0` and `qemu-11.1.3.1`. Only `node-26.14.0`
   and `qemu-11.1.3.1` have no `SHA256SUMS.sigstore.json`.
+
+* 2026-12-08: `cargo-deny-0.22.2.1` and `incus-7.7.0.1` are published
+  (dry runs 47974116369 and 47974120112), each with `release-index.json`
+  and `SHA256SUMS.sigstore.json`. Open: `node-26.14.0.1` (`T-014`).
 
 ## Prove
 
