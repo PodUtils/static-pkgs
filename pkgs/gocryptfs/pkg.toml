@@ -1,0 +1,26 @@
+# The static gocryptfs of PodUtils: an encrypted overlay file system in
+# user space (FUSE), the helper of Apptainer for encrypted SIF images.
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the git source by its commit, the tarball by its SHA-256 and
+# its signature.
+name = "gocryptfs"
+version = "2.7.0"
+summary = "gocryptfs 2.7.0, fully static (Go, CGO_ENABLED=0, the AES-GCM of Go: without_openssl)"
+licence = "MIT"
+licence-note = "gocryptfs is MIT (LICENSE of the source). The tarball holds vendor/ with the source of each Go module of the link (BSD-3-Clause, Apache-2.0, MIT, BSD-2-Clause; vendor/*/LICENSE). The Go standard library is BSD-3-Clause. The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
+
+[source]
+repo = "https://github.com/rfjakob/gocryptfs.git"
+ref = "v2.7.0"
+commit = "756cd453d7afe69fd2a00a7592fd2d9869a6f756"
+tarball = "https://github.com/rfjakob/gocryptfs/releases/download/v2.7.0/gocryptfs_v2.7.0_src-deps.tar.gz"
+tarball-sha256 = "52a271a12bcab3b2e51c0e7baa53a2beeebc9f811d8b28d6b23662a2b70e5680"
+signature = "https://github.com/rfjakob/gocryptfs/releases/download/v2.7.0/gocryptfs_v2.7.0_src-deps.tar.gz.asc"
+signer = "FFF3E01444FED7C316A3545A895F5BC123A02740"
+note = "The signer is Jakob Unterwurzacher, the author of gocryptfs (the gocryptfs signing key); the key comes from keys.openpgp.org (the copy of keyserver.ubuntu.com has expired). He also signs the tag object 52462672eec9bb8682d60098aac1bf67911e899f. The tarball src-deps is the commit with vendor/ and VERSION. The static binaries of upstream are for amd64 and arm64 only: this recipe builds from the source for each host."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
