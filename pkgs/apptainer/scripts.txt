@@ -1,0 +1,3 @@
+# The scripts of the archives (T-022, scripts/check-scripts.py):
+# PATTERN INTERPRETER REASON. A script needs its interpreter on the host.
+./bin/run-singularity /bin/sh The command of upstream (POSIX sh) of the first line #!/usr/bin/env run-singularity of a SIF image: it runs "apptainer run" of the image. It needs apptainer in PATH.

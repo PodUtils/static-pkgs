@@ -994,3 +994,86 @@ with as many features as possible.
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+# T-029: A static Apptainer and each helper program that it runs
+
+**Source:** the owner, 2026-12-08 ("There's a need for static apptainer, it will be used similar to incus, also needs all the tools it depends on like slirp4netns etc.")
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** L
+**Status:** open
+
+## Problem
+
+The owner asks for a static Apptainer that a consumer uses as the incus
+client of `pkgs/incus`: download the assets of a release and run them on
+any Linux host. Apptainer also needs each tool that it runs (the owner
+names slirp4netns). Upstream publishes no static binary: its packages
+(rpm, deb) link glibc and bundle dynamic helpers. Each binary of a
+release must be static (no `PT_INTERP`, no `DT_NEEDED`).
+
+## Premise
+
+* Read: Apptainer 1.6.0 (the latest stable release, 2026-12-01):
+  `INSTALL.md`, `mconfig`, `mlocal/frags/*.mk`,
+  its script compile-dependencies, `dist/rpm/apptainer.spec.in`,
+  `internal/pkg/util/bin/bin.go` (each external program and its search
+  path), `pkg/util/apptainerconf/config.go` (`binary path`),
+  `internal/pkg/buildcfg/confgen/gen.go` (the relocation),
+  `internal/pkg/image/driver/imagedriver.go` (the FUSE helpers).
+* The helpers that Apptainer runs, and their state in `pkgs/`:
+  `squashfuse_ll`/`squashfuse` (missing), `fuse2fs` (e2fsprogs: off),
+  `fuse-overlayfs` (present), `gocryptfs` (missing), `mksquashfs` and
+  `unsquashfs` (squashfs-tools: present), `proot` (present, upstream
+  proot-me; the rpm bundles the fork of rootless-containers),
+  `newuidmap`/`newgidmap` (shadow: present), `cryptsetup` (present),
+  `stdbuf`, `truncate`, `dd` (coreutils), `nsenter`, `mount`, `getopt`
+  (util-linux), `mkfs.ext3` (e2fsprogs). The CNI plugins are vendored
+  and built by the Makefile of Apptainer. Apptainer 1.6.0 runs no runc,
+  crun, conmon, slirp4netns or sqfstar.
+* Not static by design: `fakeroot` of Debian (`libfakeroot.so` for
+  `LD_PRELOAD`) and `offsetpreload.so` of Apptainer.
+* Not packaged: `archivemount`/`fuse-archive`/`ratarmount` (a tar
+  archive as an image), the PRoot of rootless-containers.
+* Measured: the local builds of amd64 (the Approach). Not measured: the
+  other eight hosts, and a mount of a SIF image by squashfuse as a user
+  on a GitHub runner.
+
+## Approach
+
+1. `pkgs/apptainer` (1.6.0): the tarball of upstream (with `vendor/`),
+   Go and cgo with musl, libseccomp 2.6.2 as a `[[dep]]`,
+   `--without-suid --without-libsubid --prefix=/usr/local`,
+   `-static-pie`. `gowrap.sh` gives each Go link a map of GNU ld for
+   `linked.txt`. A patch gives `fuse2fs` the option `offset=` in place
+   of `offsetpreload.so`. The archive has the relative links
+   `libexec/apptainer/bin/NAME -> ../../../bin/NAME` of the helpers: a
+   consumer unpacks each archive into one PREFIX.
+2. `pkgs/squashfuse` (0.6.5) and `pkgs/gocryptfs` (2.7.0): new recipes.
+3. `pkgs/e2fsprogs`: `fuse2fs` with libfuse 3.18.3 (release
+   `1.47.4.2`).
+4. Dry runs of `release.yml` for each of the nine hosts: the helpers
+   first, then Apptainer. Record each host that fails, with the reason.
+5. Releases on a ruling of the owner, then the entries of
+   `catalog/tools.toml`.
+
+## Decision
+
+* No setuid: a tree with `starter-suid` does not relocate
+  (`relocatePath` stops), and a release has no setuid file. The
+  relocatable tree works from any PREFIX; a run as a user needs user
+  namespaces of the host.
+* The helpers stay in their own packages (each with its source assets);
+  the archive of Apptainer links them by relative links, not copies.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh squashfuse 0.6.5 amd64 OUT/squashfuse
+sh scripts/build.sh gocryptfs 2.7.0 amd64 OUT/gocryptfs
+sh scripts/build.sh e2fsprogs 1.47.4.2 amd64 OUT/e2fsprogs
+sh scripts/build.sh apptainer 1.6.0 amd64 OUT/apptainer
+CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/apptainer/check.sh OUT/apptainer/dist 1.6.0 amd64
+```

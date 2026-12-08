@@ -1,0 +1,45 @@
+# The static Apptainer of PodUtils: the container runtime of HPC (SIF
+# images), with no setuid and relocatable. scripts/pkg.py reads this
+# file. Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "apptainer"
+version = "1.6.0"
+summary = "Apptainer 1.6.0 (apptainer, starter, the CNI plugins), no setuid and relocatable, with libseccomp 2.6.2, fully static with musl"
+licence = "BSD-3-Clause"
+licence-note = "Apptainer is BSD-3-Clause (LICENSE.md; LICENSE_THIRD_PARTY.md gives the notices of the parts from other projects). The tarball of upstream holds vendor/ with the source of each Go module of the links (Apache-2.0, BSD, MIT, MPL-2.0, ISC and Unlicense; LICENSE_DEPENDENCIES.md), also the CNI plugins (Apache-2.0). libseccomp is LGPL-2.1-only. The Go standard library is BSD-3-Clause. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each input of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
+patches = ["patches/apptainer-1.6.0-fuse2fs-offset.patch"]
+
+[source]
+repo = "https://github.com/apptainer/apptainer.git"
+ref = "v1.6.0"
+commit = "386a1ae4db728f58de987763949db8edf9077829"
+tarball = "https://github.com/apptainer/apptainer/releases/download/v1.6.0/apptainer-1.6.0.tar.gz"
+tarball-sha256 = "1d3d1206179fbb2b84b9c0a473a51ffd6fd7826fcfaa76a11a97ef2a209fee98"
+note = "Upstream signs no tarball and no tag (the tag v1.6.0 is the tag object 0a174b6ad64cbb3cf08824b0458090c66c645257, with no signature). The SHA-256 is the digest of the asset of the GitHub release. The tarball is the commit with vendor/ (go mod vendor), VERSION and apptainer.spec. Upstream publishes no static binary: this recipe builds from the source."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libseccomp"
+version = "2.6.2"
+tarball = "https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz"
+tarball-sha256 = "6b845d352c6d7887d8d134c43d86850d40f5dcee11ad1675c18197ae4d869d42"
+signature = "https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz.asc"
+signer = "47A68FCE37C7D7024FD65E11356CE62C2B524099"
+licence = "LGPL-2.1-only"
+note = "The pin of pkgs/slirp4netns. The signer is Tom Hromatka, a maintainer of libseccomp; the key comes from keys.openpgp.org (keyserver.ubuntu.com has the same key)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
