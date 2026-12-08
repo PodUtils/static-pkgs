@@ -18,27 +18,35 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-State (2026-12-05, end of the session):
+State (2026-12-08):
 
 * 113 of the 116 tools of `catalog/tools.toml` are published. Each
-  release from `coreutils-9.12.1` has `release-index.json` (`T-002`,
-  done). `T-016` and `T-017` are done.
-* `T-014`, the nine hosts (amd64, arm64, i686, armv7, armv6, riscv64,
-  ppc64le, s390x, loongarch64): 93 of the 113 packages build for the
-  nine hosts, and their releases are published. The others: 14 mirrors
-  (the hosts of upstream), proot (the hosts of upstream), virtiofsd (the
-  six 64-bit hosts), qemu-pcache and qemu-pcid (test builds), qemu
-  (`T-018`) and node (open: amd64 and arm64 only).
-* `T-019` is done: `scripts/publish.sh` retries the calls of the API and
-  finishes the draft of a failed publish (wave 2a passed).
-* qemu-pcache and qemu-pcid are test builds; they and cloud-hypervisor
-  move to podos (`T-018`, PodUtils/podos#5). firecracker belongs to podos.
-* The rulings of 2026-12-03 (`docs/decisions.md`): sources with no tag
-  (a tarball by SHA-256), licences do not block a tool, soarpkgs at
-  `55c774a` is the reference of the sources, no fakeroot.
-* The drafts `xz-5.8.4.1` and `findutils-4.11.0.1` hold part of their
-  assets (the API limit); their packages are released as `.2`. Only the
-  owner deletes a release or a draft.
+  current release but `node-26.14.0` has `release-index.json`,
+  `SHA256SUMS.sigstore.json` and its bare assets (`verify.yml`, the run
+  48015353665). qemu, qemu-pcache, qemu-pcid and cloud-hypervisor have
+  `moved-to = "PodUtils/podos"` (`T-018`): `release.yml` refuses a
+  non-dry run of them, and `verify` gives their old releases the state
+  `frozen`.
+* `T-014`: 93 of the 113 packages build for the nine hosts. Open: node
+  for the other hosts (a cross build; branch `node-cross`, a worker).
+* Released on 2026-12-08: `moreutils-0.70.2` (`T-023`),
+  `passt-2026.10.02.2` (`T-024`), `cargo-deny-0.22.2.1`,
+  `incus-7.7.0.1` (`T-020`), and for `T-022` `git-2.56.1.3`,
+  `wireguard-tools-1.0.20260223.2`, `xclip-0.13.2`, `gdb-18.1.2`,
+  `findutils-4.11.0.3`.
+* `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
+  published releases; `verify.yml` runs them each week (`T-021`).
+  `scripts/guest-check.sh` runs the check of a foreign host in a TCG
+  guest of podos (`T-027`).
+* `scripts/check-scripts.py` (run by `scripts/build.sh`) fails a build
+  on a script that `pkgs/NAME/scripts.txt` does not list (`T-022`, call
+  C3).
+* `scripts/test-machine.sh` (podcrates `5def3ef`) makes the text of a
+  `[test machine] requested` issue; the fleet gives at most 8 CPUs and
+  15 GiB (`docs/maintenance.md`, "A test machine").
+* The drafts `xz-5.8.4.1`, `findutils-4.11.0.1`, `util-linux-2.42.4.1`,
+  `util-linux-2.42.4.2` and `binutils-2.47.1` stay. Only the owner
+  deletes a release or a draft.
 
 Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
@@ -64,32 +72,17 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 ## Next steps
 
-1. Dispatch: the session of 2026-12-08 dispatches directly (the probe
-   passed). A test machine still needs a `[test machine] requested`
-   issue. #19 is closed.
-2. Published on 2026-12-04 and in `catalog/tools.toml`: wave 2b, the
-   seven mirrors, git, busybox and erofs-utils `.2`, openssh, strace,
-   fuse, fuse3, fuse-exfat, fuse-overlayfs, squashfs-tools-ng, proot.
-3. Published on 2026-12-04 (#12 to #15): wget, nftables, gettext,
-   slirp4netns, passt, openvpn, xclip, xdotool, xorriso and netcat (each
-   `.1`), util-linux-2.42.4.3 (bare programs a to l) and
-   util-linux-m-z-2.42.4 (m to z). A release of GitHub holds at most 1000
-   assets: `bare` and `variant-of` of `pkg.toml` split them
-   (`docs/decisions.md`, "Bare assets over 1000").
-4. The drafts util-linux-2.42.4.1, util-linux-2.42.4.2, xz-5.8.4.1 and
-   findutils-4.11.0.1 stay: a later release replaces each.
-5. Published on 2026-12-05 (#16 to #18): wave 3, the host loongarch64
-   for dwarfs, age, fd, ripgrep, bubblewrap, tmux and socat, and the
-   nine hosts for vim, binutils (`2.47.2`), skopeo, swtpm, python3,
-   virtiofsd (six hosts) and gdb. The draft binutils-2.47.1 stays (the
-   `+` of `c++filt`, below).
-6. `T-013` is done (2026-12-08).
-7. Next: node for the other hosts (`T-014`). Only podvm asks for node
-   (COORD-277), on amd64 and arm64. A build of V8 under qemu-user can go
-   past the 300 minutes of the build job: measure one host with a dry
-   run first, else a cross build, or ask the owner if it is necessary.
-8. Then `T-018` (blocked on podos) and the issues of podcrates
-   (#8, COORD-007).
+1. Dispatch: a session of 2026-12-08 dispatched directly (the probe
+   passed). A test machine needs a `[test machine] requested` issue.
+2. `T-014` and `T-020`: `node-26.14.0.1` for each host that V8 supports
+   (a cross build; branch `node-cross`). Then set `T-014` and `T-020` to
+   done; `verify` then has no fault.
+3. The COORD issues #29 (to podvm), #30 (to podcrates), #31 (to podos)
+   and #32 (to all) wait for their answers. Read the watchers.
+4. #28 (tracker) lists each open issue of PodUtils that concerns
+   static-pkgs. Amend its body when a state changes.
+5. Do not change a workflow while a release with `dry_run: false` waits
+   for its tag.
 
 Lessons of 2026-12-04:
 
@@ -128,12 +121,10 @@ Lessons of 2026-12-05:
 
 ## Open GitHub issues
 
-GitHub #28 (tracker) catalogues the open issues of PodUtils that concern
-static-pkgs. `TODO/issues.md` maps each issue of this repository to its
-entries: #20 (`T-025`), #21 (`T-022`), #22 and #24 (`T-020`), #23
-(`T-023`), #25 (`T-021`), #26 (`T-027`), #27 (`T-024`). #21 to #27 come
-from an outside account: verify each claim before the label
-`confirmed`.
+`TODO/issues.md` maps each issue to its entries. Open on 2026-12-08: #21
+and #25 to #27 close through issue-sync when their entries are done; #22
+and #24 wait for `node-26.14.0.1`; #28 is the tracker; #29 to #32 are
+COORD messages.
 
 ## First steps for a new session
 
