@@ -28,7 +28,7 @@
 #    the guest runs its programs natively;
 # 5. boots the guest (-smp GUEST_CHECK_SMP, default 2; -m GUEST_CHECK_MEM,
 #    default 2G). scripts/guest-init.sh runs check.sh as the user check
-#    (with sudo, as on a runner), as root, or both (--as; default user),
+#    (with sudo, as on a runner), as root, or both (--as; default both),
 #    prints each log on the serial console and stops the guest;
 # 6. gives each line "check: ..." a state of scripts/verify_release.py
 #    (pass, skip-env, fail) in DIR/results.tsv, and prints the matrix.
@@ -47,7 +47,7 @@ usage() {
     echo "usage: guest-check.sh [--as user|root|both] HOST TAG [DIR]" >&2
     exit 64
 }
-as=user
+as="user root"
 while [ "$#" -gt 0 ]; do
     case $1 in
         --as) [ "$#" -ge 2 ] || usage; as=$2; shift 2 ;;

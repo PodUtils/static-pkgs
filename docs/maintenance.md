@@ -253,7 +253,7 @@ release in a system-emulated guest (TCG) with a real kernel.
 
 ```sh
 sh scripts/guest-check.sh riscv64 slirp4netns-1.3.7.1
-sh scripts/guest-check.sh --as both armv7 bubblewrap-0.13.1.2 DIR
+sh scripts/guest-check.sh --as user armv7 bubblewrap-0.13.1.2 DIR
 GUEST_CHECK_CACHE=CACHE sh scripts/guest-check.sh s390x passt-2026.10.02.2 DIR
 python3 -I scripts/guest_check_test.py
 ```
@@ -278,9 +278,10 @@ python3 -I scripts/guest_check_test.py
   guest. The command checks them against `SHA256SUMS` and the bundle
   (`pod-release verify` of podcrates). In the copy of `scripts/pkg.py`
   the host has no `emulate`: the check does not skip as under qemu-user.
-* `--as user` (the default) runs the check as the user `check` with
-  `sudo` and no password, as on a runner. `--as root` runs it as root.
-  `--as both` runs both. `/dev/net/tun` has the mode 0666, as with udev.
+* `--as user` runs the check as the user `check` with `sudo` and no
+  password, as on a runner. `--as root` runs it as root. `--as both`
+  (the default) runs both: some checks test `id -u`, not `sudo`
+  (the login test of openssh, the root tests of shadow and nftables). `/dev/net/tun` has the mode 0666, as with udev.
 * The states are the states of `scripts/verify-release.sh`. The scope
   of the run as root is `HOST/root`. The guest has no docker: each test
   in a scratch container is `skip-env`. The step Check of `release.yml`
