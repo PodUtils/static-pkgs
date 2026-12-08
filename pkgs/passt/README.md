@@ -31,13 +31,13 @@ CPU has AVX2). Off: the manual pages.
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `scripts/pkglib.sh`. It fetches the tag `2026_10_02.cba3570` of passt.top/passt and checks that it is the commit of `pkg.toml`; upstream signs no tarball, and the source asset is the git archive of the commit. It runs `make passt` with `-static`, strips `passt`, checks that it is static and the version. It writes `linked.txt` from the maps of GNU ld.
+uses the functions of `scripts/pkglib.sh`. It fetches the tag `2026_10_02.cba3570` of passt.top/passt and checks that it is the commit of `pkg.toml`; upstream signs no tarball, and the source asset is the git archive of the commit. It applies `patches/pasta-root-netns.patch` (also a source asset): pasta joins its new network namespace when root starts it (the header of the patch gives the cause and the reproducer). It runs `make passt` with `-static`, strips `passt`, checks that it is static and the version. It writes `linked.txt` from the maps of GNU ld.
 
-`check.sh` runs after the build: the members of the archive, `check-static.sh` of podcrates, `--version` of `passt` and `pasta`, a command in a new network namespace of `pasta` (skipped when the host allows no user namespace), `passt --version` in a `scratch` container, and `scripts/pkg.py linked`.
+`check.sh` runs after the build: the members of the archive, `check-static.sh` of podcrates, `--version` of `passt` and `pasta`, a command in a new network namespace of `pasta` as the user (skipped when the host allows no user namespace) and as root with `ck_root` (skipped only with no root and no sudo, under qemu-user, when the host refuses a user namespace to root, or when nobody cannot open `/dev/net/tun`), `passt --version` in a `scratch` container, and `scripts/pkg.py linked`.
 
 ## Licence
 
-passt is GPL-2.0-or-later AND BSD-3-Clause; the git archive of its commit is a source asset. The binaries also link musl (MIT) and the runtime of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source (`[[exception]]` of `pkg.toml`).
+passt is GPL-2.0-or-later AND BSD-3-Clause; the git archive of its commit and the patch are source assets. The binaries also link musl (MIT) and the runtime of GCC: the GCC Runtime Library Exception 3.1 allows its static link with no condition on the source (`[[exception]]` of `pkg.toml`).
 
 The recipe is of this repository (0BSD). `scripts/pkglib.sh` and
 `scripts/pkgchecklib.sh` are the common functions of the recipes of T-016.

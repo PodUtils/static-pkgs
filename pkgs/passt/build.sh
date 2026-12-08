@@ -13,6 +13,7 @@ set -eu
 
 start bash coreutils
 pkg_source
+apply_patches
 
 # passt: static (GLIBC_NO_STATIC_NSS has no effect with musl), with its
 # seccomp filter (seccomp.sh needs bash and fmt of coreutils). pasta is

@@ -6,7 +6,8 @@
 #
 # The archive holds ./bin/passt (a static ELF) and the link pasta. passt and pasta report the tag of pkg.toml. pasta runs a command
 # in a new network namespace with a tap device, when the host allows user
-# namespaces. passt reports its version in a scratch container.
+# namespaces, as the user and as root (ck_root). passt reports its version
+# in a scratch container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
@@ -27,6 +28,30 @@ if got=$("$b/pasta" --config-net -- sh -c 'cat /proc/net/dev' 2> "$work/err"); t
     echo "check: pasta runs a command in a new network namespace"
 else
     echo "check: pasta cannot make a namespace on this host: skip ($(head -n1 "$work/err"))"
+fi
+# pasta as root (T-024): it changes to nobody, then runs the command in a
+# new network namespace. Skip only on these causes: no root and no sudo
+# (ck_root gives 77), qemu-user runs pasta (it makes no namespaces), the
+# host refuses a user namespace to root, or nobody cannot open
+# /dev/net/tun (mode 0600 or no device). Each other failure fails.
+rc=0
+emulate=$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)
+if [ -n "$emulate" ]; then
+    rc=emulated
+else
+    ck_root "$b/pasta" --config-net -- sh -c 'cat /proc/net/dev' > "$work/root.out" 2> "$work/root.err" || rc=$?
+fi
+if [ "$rc" = emulated ]; then
+    echo "check: qemu-$emulate runs pasta on this runner: skip pasta as root"
+elif [ "$rc" = 0 ]; then
+    grep -q '^Started as root, will change to nobody\.$' "$work/root.err" || die "pasta as root does not change to nobody"
+    grep -q 'lo:' "$work/root.out" || die "pasta as root runs no command in a namespace"
+    echo "check: pasta as root changes to nobody and runs a command in a new network namespace"
+elif [ "$rc" = 77 ] || grep -Eq '^(Unable to create user namespace: Operation not permitted|Failed to open\(\) /dev/net/tun: (Permission denied|No such file or directory))$' "$work/root.err"; then
+    echo "check: pasta as root: skip ($(tail -n1 "$work/root.err"))"
+else
+    cat "$work/root.err" >&2
+    die "pasta as root fails with exit $rc"
 fi
 ck_scratch "passt" /bin/passt --version
 ck_end
