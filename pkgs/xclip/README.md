@@ -29,6 +29,15 @@ clipboard, `-target`, `-loops`, `-sensitive`, `-rmlastnl`). xclip talks
 to the X server of `DISPLAY` over a socket; it loads no module. Off: the
 input methods and locale modules of libX11 (xclip uses none).
 
+## Scripts
+
+`xclip-copyfile`, `xclip-cutfile` and `xclip-pastefile` are POSIX sh
+scripts of upstream (`#!/bin/sh`). They need `/bin/sh`, `tar` and
+`xclip` on the `PATH` of the host: the static `busybox` or `dash` and
+`tar` of this repository can supply them. `scripts.txt` of this
+directory lists them (T-022). They are not bare assets: a bare asset is
+a binary.
+
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and

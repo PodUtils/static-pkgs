@@ -24,6 +24,14 @@ On: all options of GNU find and xargs, `locate` and its database
 and `frcode` of `/usr/bin` (`--findoptions` and `PATH` change the
 search). Off: the translations (NLS), SELinux contexts (`-context`).
 
+## Scripts
+
+`./bin/updatedb` is a POSIX sh script of upstream (`#! /bin/sh`). It
+needs `/bin/sh` and `/usr/bin/sort` on the host. It runs `find` and
+`frcode` of `BINDIR` and `LIBEXECDIR` (default `/usr/bin`): set both to
+the `bin` directory of the archive. `scripts.txt` of this directory
+lists it (T-022). It is not a bare asset: a bare asset is a binary.
+
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and

@@ -11,7 +11,8 @@
 # package, as pkgs/qemu-pcache runs /pkgs/qemu/build.sh), OUTDIR at
 # /out, and the values of `scripts/pkg.py env`, through
 # scripts/prelude.sh. The assets go to OUTDIR/dist, the source archives to
-# OUTDIR/source. STATIC_PKGS_CACHE: a directory of the host for the shared
+# OUTDIR/source. Then scripts/check-scripts.py checks each script of the
+# archives against pkgs/NAME/scripts.txt. STATIC_PKGS_CACHE: a directory of the host for the shared
 # build cache, mounted at /cache (scripts/prelude.sh).
 #
 # STATIC_PKGS_DOCKER_ARGS: more words for `docker run`, split at blanks
@@ -56,3 +57,6 @@ docker run --rm --platform "$(python3 -I "$root/scripts/pkg.py" host "$arch" pla
     "$image" /bin/sh /scripts/prelude.sh "/recipe/$script"
 rm -f "$envfile"
 ls -l "$out/dist" "$out/source"
+# Each script of each archive (a file with #!) must be in
+# pkgs/NAME/scripts.txt (T-022).
+python3 -I "$root/scripts/check-scripts.py" "$pkgdir" "$out"/dist/*.tar.gz

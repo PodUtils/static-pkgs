@@ -47,6 +47,13 @@ babeltrace, debuginfod (it needs libcurl), source-highlight, libipt,
 AMD dbgapi, the simulators (`--disable-sim`), the in-process agent
 (`libinproctrace.so` is a shared library), NLS.
 
+## Scripts
+
+`./bin/gdb-add-index` is a POSIX sh script of upstream (`#!/bin/sh`).
+It needs `/bin/sh`, and `gdb`, `objcopy` and `readelf` on the `PATH` (the
+packages `gdb` and `binutils`). `scripts.txt` of this directory lists it
+(T-022). It is not a bare asset: a bare asset is a binary.
+
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and

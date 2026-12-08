@@ -1,0 +1,5 @@
+# The scripts of the archives (T-022, scripts/check-scripts.py):
+# PATTERN INTERPRETER REASON. A script needs its interpreter on the host.
+./bin/xclip-copyfile /bin/sh A command of upstream (POSIX sh): it copies files to the clipboard with tar and xclip.
+./bin/xclip-cutfile /bin/sh A command of upstream (POSIX sh): it copies files to the clipboard, then removes them.
+./bin/xclip-pastefile /bin/sh A command of upstream (POSIX sh): it pastes the files of the clipboard with xclip and tar.

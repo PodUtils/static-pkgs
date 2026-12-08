@@ -149,6 +149,15 @@ rebuild of the same version. A release never changes. Its files:
   set, `full` by default), for example `tmux-aarch64-Linux-full`. A
   consumer downloads it with no archive tool. From the releases after
   2026-12-03.
+* A script of an archive (a file with `#!`) needs its interpreter on the
+  host. `pkgs/NAME/scripts.txt` lists each one with its interpreter and
+  the reason to keep it, and the body of the release copies the list. A
+  script has no bare asset. The policy (T-022): keep a command in POSIX
+  sh (it needs `/bin/sh`); keep a script of another interpreter only when
+  it is the main interface of the package (`wg-quick`, bash); keep a file
+  of a library that the interpreter of the package reads; remove each
+  other script. `scripts/check-scripts.py` fails the build on a script
+  that `scripts.txt` does not list.
 * `NAME-RELEASE-linux-ARCH.components.txt`: each package of the build
   container, with its version and its licence.
 * `NAME-RELEASE-linux-ARCH.linked.txt`: each input file of the static
@@ -231,8 +240,12 @@ pkgs/NAME/build.sh     the build in the container (build.script)
 pkgs/NAME/check.sh     the checks of the assets on the host (build.check)
 pkgs/NAME/README.md    the notes of the package
 pkgs/NAME/keys/        the public keys of the signers of upstream
+pkgs/NAME/scripts.txt  each script (#!) of the archives: its interpreter
+                       and why the archive keeps it (T-022)
 scripts/pkg.py         reads and checks each pkg.toml
 scripts/build.sh       runs build.script in the pinned container
+scripts/check-scripts.py  checks each script of the archives against
+                       scripts.txt (build.sh runs it)
 scripts/assemble.sh    the assets of each host, SHA256SUMS, the notes
 scripts/image.sh       the FROM scratch image of a release, and its check
 scripts/mirror.sh      the build of a mirror package ([mirror] of pkg.toml)

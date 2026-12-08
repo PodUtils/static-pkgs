@@ -1,0 +1,3 @@
+# The scripts of the archives (T-022, scripts/check-scripts.py):
+# PATTERN INTERPRETER REASON. A script needs its interpreter on the host.
+./bin/updatedb /bin/sh The command of upstream (POSIX sh) that makes the database of locate with find and frcode. It needs /usr/bin/sort; set BINDIR and LIBEXECDIR to the bin directory of the archive.

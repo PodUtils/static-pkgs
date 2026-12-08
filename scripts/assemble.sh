@@ -5,9 +5,9 @@
 #
 # INDIR holds one directory out-ARCH for each host of pkgs/NAME/pkg.toml,
 # each with dist/ and source/ (scripts/build.sh). OUTDIR gets each file of
-# each dist/, each ./bin/NAME of each archive (not a symbolic link) as the
-# bare asset NAME-ARCH-Linux-SET (ARCH as uname -m; SET is `set` of pkg.toml, default
-# full), the files of source/ (the same bytes on each host, else exit 1),
+# each dist/, each ./bin/NAME of each archive (not a symbolic link, not a
+# script) as the bare asset NAME-ARCH-Linux-SET (ARCH as uname -m; SET
+# is `set` of pkg.toml, default full), the files of source/ (the same bytes on each host, else exit 1),
 # and SHA256SUMS of them all. NOTES gets the body of the release.
 # It fails when a source asset of `scripts/pkg.py sources` is missing, when
 # a source file is not one of them, and when a file of a static link
@@ -84,6 +84,9 @@ for h in $hosts; do
             case $t in "$bare/x"/*) ;; *) die "./bin/$(basename "$f") of $(basename "$a") leaves the archive" ;; esac
             [ -f "$t" ] || continue
             [ ! -L "$f" ] || continue
+            # A script (#!, pkgs/NAME/scripts.txt) is not a binary: it
+            # needs its interpreter (T-022). It stays in the archive.
+            [ "$(head -c 2 "$t")" != '#!' ] || continue
             # A name with a character other than A-Z a-z 0-9 . _ - (the [
             # of coreutils, the c++filt of binutils) gets no bare asset: gh
             # release create reads each name as a glob pattern, and GitHub
@@ -171,6 +174,14 @@ EOF
         echo "- $part: \`$asset\`"
     done < "$out.sources"
     echo
+    if [ -f "$pkgdir/scripts.txt" ]; then
+        echo "Each script of the archives needs its interpreter on the host (\`scripts.txt\` of the recipe, T-022). It has no bare asset:"
+        echo
+        grep -v -e '^#' -e '^[[:space:]]*$' "$pkgdir/scripts.txt" | while read -r s_p s_i s_r; do
+            echo "- \`$s_p\` (\`$s_i\`): $s_r"
+        done
+        echo
+    fi
     echo "The files \`*.linked.txt\` give each input file of the static link, its owner, its licence and its source asset."
     echo
     echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool. A tool that is a symbolic link to a multi-call binary (\`ls\` to \`coreutils\`) has no bare asset: make the link to the bare binary, with the name of the tool. A program with a character other than \`A-Z a-z 0-9 . _ -\` in its name (\`c++filt\`) has no bare asset: it is in the archive only."

@@ -1,0 +1,15 @@
+# The scripts of the archives (T-022, scripts/check-scripts.py):
+# PATTERN INTERPRETER REASON. A script needs its interpreter on the host.
+# The build removes the stubs of the commands in Perl or Python.
+./libexec/git-core/git-submodule /bin/sh The command git submodule of upstream (POSIX sh).
+./libexec/git-core/git-mergetool /bin/sh The command git mergetool of upstream (POSIX sh).
+./libexec/git-core/git-difftool--helper /bin/sh The helper of git difftool of upstream (POSIX sh).
+./libexec/git-core/git-filter-branch /bin/sh The command git filter-branch of upstream (POSIX sh).
+./libexec/git-core/git-merge-octopus /bin/sh The strategy git merge -s octopus of upstream (POSIX sh).
+./libexec/git-core/git-merge-one-file /bin/sh The helper of git merge-index of upstream (POSIX sh).
+./libexec/git-core/git-merge-resolve /bin/sh The strategy git merge -s resolve of upstream (POSIX sh).
+./libexec/git-core/git-quiltimport /bin/sh The command git quiltimport of upstream (POSIX sh).
+./libexec/git-core/git-request-pull /bin/sh The command git request-pull of upstream (POSIX sh).
+./libexec/git-core/git-web--browse /bin/sh The helper of git help --web of upstream (POSIX sh).
+./share/git-core/templates/hooks/fsmonitor-watchman.sample /usr/bin/perl A sample hook that git init copies; git does not run a file with the name *.sample.
+./share/git-core/templates/hooks/*.sample /bin/sh A sample hook that git init copies; git does not run a file with the name *.sample.

@@ -1,0 +1,3 @@
+# The scripts of the archives (T-022, scripts/check-scripts.py):
+# PATTERN INTERPRETER REASON. A script needs its interpreter on the host.
+./bin/gdb-add-index /bin/sh A command of upstream (POSIX sh): it adds a .gdb_index section to a file with gdb, objcopy and readelf.

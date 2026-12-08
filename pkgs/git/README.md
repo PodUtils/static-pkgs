@@ -33,12 +33,20 @@ The source, one copy for all hosts:
 ## Use
 
 Unpack the archive into a directory, and run `DIR/bin/git`. Put
-`DIR/bin` in `PATH` as an option. A program of `libexec/git-core` that is
-a shell script (`git-sh-setup`, `git-mergetool` and others) needs
-`/bin/sh` on the host; `git` and each ELF program need no file of the
-host. The build has no Perl and no Python: `git send-email`, `git svn`,
-`git cvsserver`, `git p4` and the other commands in Perl or Python are
-stubs that give an error.
+`DIR/bin` in `PATH` as an option. `git` and each ELF program need no file of the host.
+
+Scripts (T-022, `scripts.txt` of this directory): the commands of
+`libexec/git-core` in POSIX sh (`git submodule`, `git mergetool`, `git
+difftool`, `git filter-branch`, `git merge -s octopus` and `-s resolve`,
+`git merge-one-file`, `git quiltimport`, `git request-pull`, `git help
+--web`) need `/bin/sh` and the POSIX tools (`sed`, `awk` and others) on
+the host. The static `busybox` or `dash` of this repository can supply
+them. The sample hooks of `share/git-core/templates/hooks` are data: git
+does not run a file with the name `*.sample` (`fsmonitor-watchman.sample`
+is in Perl). The build has no Perl and no Python, and it removes the
+stubs of the commands in Perl or Python: `git send-email`, `git svn`,
+`git cvsserver`, `git p4`, `git instaweb`, `git archimport`, `git
+cvsimport` and `git cvsexportcommit` are not git commands.
 
 The CA certificates for HTTPS: libcurl reads each file of the directory
 `/etc/ssl/certs` of the host (the CA path of the build), and Mbed TLS
@@ -84,7 +92,9 @@ git reads the system configuration from `/etc/gitconfig`.
    `gitexecdir=libexec/git-core`, `SKIP_DASHED_BUILT_INS`, `NO_GETTEXT`,
    `NO_PERL`, `NO_PYTHON`, `NO_TCLTK`, `NO_RUST`, `NO_OPENSSL`,
    `EXPATDIR` (expat for `git-http-push`), `NO_REGEX` (the regex of `compat/`: musl has no
-   `REG_STARTEND`), and `LDFLAGS=-static -Wl,-Map=/work/maps/`.
+   `REG_STARTEND`), and `LDFLAGS=-static -Wl,-Map=/work/maps/`. It
+   removes each stub of a command in Perl or Python (a sh script that
+   only writes "git was built without support").
 6. It checks that each ELF file is static, that `git` reports
    `git version 2.56.1` and finds its exec path, that libcurl has
    `HTTP2`, that `git-remote-https` runs and has nghttp2, and that

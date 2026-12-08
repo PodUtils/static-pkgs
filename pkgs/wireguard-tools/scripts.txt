@@ -1,0 +1,3 @@
+# The scripts of the archives (T-022, scripts/check-scripts.py):
+# PATTERN INTERPRETER REASON. A script needs its interpreter on the host.
+./bin/wg-quick /bin/bash The main command of upstream to start and stop an interface. It needs bash at /bin/bash (the static bash of the package bash) and ip of iproute2.

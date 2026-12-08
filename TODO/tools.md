@@ -471,6 +471,46 @@ files of its library with a shebang.
    in an archive, and fails on a script that the policy does not name.
 3. A release `.N` for each changed package.
 
+## Decision
+
+* 2026-12-08: The policy. Keep a command of upstream in POSIX sh; it
+  needs `/bin/sh` and its tools on the host, and the README tells so.
+  Keep a script of another interpreter only when it is the main
+  interface of the package (`wg-quick`, `/bin/bash`; the static `bash`
+  of this repository supplies it). Keep a file of a library that the
+  interpreter of the package reads (`python3`). Remove each other script.
+  A script has no bare asset, and the body of the release lists each
+  script with its interpreter.
+* 2026-12-08: The check. The file `scripts.txt` of a package (for
+  example `pkgs/git/scripts.txt`) gives each script: `PATTERN
+  INTERPRETER REASON`. `scripts/check-scripts.py`, run by
+  `scripts/build.sh` after each build of each package, fails on a script
+  that no line names, on a line that names no script, and on a syntax
+  error of `sh -n` or `bash -n`. The scan of the 127 amd64 archives of the
+  111 current releases found scripts in 6 packages only.
+* 2026-12-08: The list. `git`: remove the 9 stubs of the commands in
+  Perl or Python (`bin/git-cvsserver`, `libexec/git-core/git-archimport`,
+  `git-cvsexportcommit`, `git-cvsimport`, `git-cvsserver`,
+  `git-instaweb`, `git-p4`, `git-send-email`, `git-svn`); keep the 10 sh
+  commands (`git-submodule`, `git-mergetool`, `git-difftool--helper`,
+  `git-filter-branch`, `git-merge-octopus`, `git-merge-one-file`,
+  `git-merge-resolve`, `git-quiltimport`, `git-request-pull`,
+  `git-web--browse`) and the 14 sample hooks (data: git does not run
+  `*.sample`; `fsmonitor-watchman.sample` is Perl). `xclip`: keep
+  `xclip-copyfile`, `xclip-cutfile`, `xclip-pastefile` (sh). `gdb`: keep
+  `gdb-add-index` (sh). `findutils`: keep `updatedb` (sh; it also needs
+  `/usr/bin/sort`, and `BINDIR` and `LIBEXECDIR`). `wireguard-tools`:
+  keep `wg-quick` (bash). `python3`: keep `fetch_macholib` (sh) and
+  `rot_13.py` (`/usr/bin/env`), files of its library.
+* 2026-12-08: Each kept script ran in a scratch container with the
+  static busybox at `/bin/sh` (and the static bash at `/bin/bash` for
+  `wg-quick`): `xclip-copyfile`, `gdb-add-index`, `updatedb` (a
+  database for `locate`), `wg-quick --help`, `git submodule add` and
+  `status`. Next releases: `git-2.56.1.3`, `xclip-0.13.2`,
+  `gdb-18.1.2`, `findutils-4.11.0.3`, `wireguard-tools-1.0.20260223.2`
+  (no bare asset of a script, the list in the body). `python3` needs no
+  new release.
+
 ## Prove
 
 ```sh

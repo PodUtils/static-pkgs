@@ -1,0 +1,4 @@
+# The scripts of the archives (T-022, scripts/check-scripts.py):
+# PATTERN INTERPRETER REASON. A script needs its interpreter on the host.
+./lib/python3.*/ctypes/macholib/fetch_macholib /bin/sh A file of the library of upstream (for macOS); python3 does not run it.
+./lib/python3.*/encodings/rot_13.py /usr/bin/env A module of the library of upstream; python3 imports it and does not run its shebang.

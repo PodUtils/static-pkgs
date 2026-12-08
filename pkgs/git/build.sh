@@ -12,7 +12,8 @@
 #                                       Mbed TLS, curl
 # and /out/dist:
 #   git-RELEASE-linux-ARCH.tar.gz       ./bin/git, ./libexec/git-core/,
-#                                       ./share/git-core/templates/
+#                                       ./share/git-core/templates/ (no
+#                                       stub of a Perl or Python command)
 #   git-RELEASE-linux-ARCH.linked.txt   each input file of the static links
 #   git-RELEASE-linux-ARCH.components.txt  each package of Alpine
 set -eu
@@ -235,6 +236,23 @@ cp -a /work/dst/usr/bin /work/dst/usr/libexec "$stage/"
 mkdir -p "$stage/share/git-core"
 cp -a /work/dst/usr/share/git-core/templates "$stage/share/git-core/"
 find /work/dst -mindepth 3 -maxdepth 3 | sort
+# The stubs of the commands in Perl or Python (NO_PERL, NO_PYTHON): sh
+# scripts that only write "git was built without support". Remove them
+# (T-022): with no stub, git tells that the command is not a git command.
+find "$stage/bin" "$stage/libexec" -type f | sort | while read -r f; do
+    [ "$(head -c 2 "$f")" = '#!' ] || continue
+    grep -qF 'fatal: git was built without support for' "$f" || continue
+    [ "$(wc -l < "$f")" -le 5 ] || die "$f is not a stub"
+    echo "$f"
+done > /work/stubs.txt
+[ -s /work/stubs.txt ] || die "no stub of a command in Perl or Python"
+while read -r f; do
+    say "remove the stub $f"
+    rm -f "$f"
+done < /work/stubs.txt
+for p in bin/git-cvsserver libexec/git-core/git-svn libexec/git-core/git-send-email libexec/git-core/git-p4; do
+    [ ! -e "$stage/$p" ] || die "$p stays"
+done
 for p in git-remote-https git-http-push; do
     [ -f "$stage/libexec/git-core/$p" ] || die "no libexec/git-core/$p"
 done

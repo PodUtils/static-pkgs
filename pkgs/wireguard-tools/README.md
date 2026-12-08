@@ -25,6 +25,14 @@ The source, one copy for all hosts: `wireguard-tools-1.0.20260223.tar.xz`
 `bash`, `ip` (the package `iproute2`), and `resolvconf` for `DNS =` and
 `nft` or `iptables` for some options.
 
+## Scripts
+
+`./bin/wg-quick` is the bash script of upstream (`#!/bin/bash`), the
+main command to start and stop an interface. It needs bash at
+`/bin/bash`: the static `bash` of this repository can supply it. It also
+needs `ip` (the package `iproute2`). `scripts.txt` of this directory
+lists it (T-022). It is not a bare asset: a bare asset is a binary.
+
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and

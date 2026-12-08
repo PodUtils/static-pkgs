@@ -48,6 +48,15 @@ pip at build time (the module is in the archive: `python3 -m ensurepip`),
 `python3-config` and the static libpython. `python3 --version` reports
 the version.
 
+## Scripts
+
+Two files of the library have a shebang:
+`lib/python3.*/ctypes/macholib/fetch_macholib` (`#!/bin/sh`, for macOS)
+and `lib/python3.*/encodings/rot_13.py` (`#!/usr/bin/env python`).
+`python3` imports the module and does not run the shebang; it does not
+use `fetch_macholib`. The archive has the interpreter, so no file of the
+host is necessary. `scripts.txt` of this directory lists them (T-022).
+
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
