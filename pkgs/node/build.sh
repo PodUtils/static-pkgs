@@ -143,10 +143,14 @@ LDFLAGS=-Wl,-Map=/work/maps/ ./configure --fully-static $dest
 # src/codegen/arm/assembler-arm.cc of V8 stops with "#error
 # CAN_USE_ARMV7_INSTRUCTIONS should match CAN_USE_VFP3_INSTRUCTIONS".
 # arm_version 6 defines neither: V8 takes its baseline, ARMv6 with VFPv2.
-# make runs gyp again for the changed config.gypi.
+# make runs gyp again for the changed config.gypi (JSON: configure.py
+# writes it with json.dumps).
 if [ "$PKG_ARCH" = armv6 ]; then
-    sed -i "s/'arm_version': 'default'/'arm_version': '6'/" config.gypi
-    grep -q "'arm_version': '6'" config.gypi || die "config.gypi has no arm_version 6"
+    sed -i 's/"arm_version": "default"/"arm_version": "6"/' config.gypi
+    grep -q '"arm_version": "6"' config.gypi || {
+        grep arm_ config.gypi >&2
+        die "config.gypi has no arm_version 6"
+    }
 fi
 # s390x: the makefiles of gyp (out/) must not define the simulator.
 if [ "$PKG_ARCH" = s390x ]; then
