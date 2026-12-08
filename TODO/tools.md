@@ -510,6 +510,11 @@ files of its library with a shebang.
   `gdb-18.1.2`, `findutils-4.11.0.3`, `wireguard-tools-1.0.20260223.2`
   (no bare asset of a script, the list in the body). `python3` needs no
   new release.
+* 2026-12-08: Local amd64 builds: `wireguard-tools 1.0.20260223.2`,
+  `xclip 0.13.2` and `git 2.56.1.3` pass `check-scripts.py` (1, 3 and 24
+  scripts) and `check.sh`; the build of git removes the 9 stubs.
+  `scripts/assemble.sh` on the assets of wireguard-tools gives no bare
+  asset `wg-quick-*` and the list of scripts in the body.
 
 ## Prove
 
