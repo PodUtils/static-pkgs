@@ -218,7 +218,8 @@ echo "guest: $name $release for $host: $(grep -c '^dist ' "$dir/want.txt") asset
 # 4. The initramfs.
 cp "$root/scripts/guest-init.sh" "$dir/ovl/init"
 chmod 0755 "$dir/ovl/init"
-printf 'HOST=%s\nNAME=%s\nRELEASE=%s\nCHECK=%s\nAS="%s"\n' "$host" "$name" "$release" "$check" "$as" > "$dir/ovl/gc/env"
+printf 'HOST=%s\nNAME=%s\nRELEASE=%s\nCHECK=%s\nAS="%s"\nPERS=%s\n' "$host" "$name" "$release" "$check" "$as" \
+    "$(gc host "$host" personality)" > "$dir/ovl/gc/env"
 gc cpio "$dir/initramfs.cpio" "$rfs/rootfs.tar" "$dir/ovl"
 
 # 5. The guest.

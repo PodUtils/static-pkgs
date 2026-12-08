@@ -12,7 +12,8 @@ host: one field of the guest of HOST: qemu (the name of the system
 emulator), args (the words of the machine for qemu), console (the
 serial console of the kernel), alpine (the Alpine architecture of the
 root file system), kernel (the file of the kernel) and modules (the
-modules of the kernel to load, or nothing).
+modules of the kernel to load, or nothing) and personality (a command
+that runs check.sh, or nothing).
 pins: one line KIND<TAB>SHA256<TAB>URL for each download of the guest of
 HOST. KIND is podos (a file of the signed SHA256SUMS of the podos
 release), alpine (a file that Alpine signs; URL.asc is its signature)
@@ -85,18 +86,20 @@ ALPINE_SUMS = {
 # The image that runs apk on the host (the image of pkg.toml).
 IMAGE = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 
-# HOST: qemu, args, console, alpine, kernel, modules.
+# HOST: qemu, args, console, alpine, kernel, modules, personality (a
+# command that runs check.sh: linux32 gives `uname -m` armv8l, a name of
+# the host in scripts/pkg.py).
 GUESTS = {
-    "arm64": ("aarch64", "-M virt -cpu max", "ttyAMA0", "aarch64", "tcg-arm64-Image", ""),
-    "armv7": ("aarch64", "-M virt -cpu max", "ttyAMA0", "armv7", "vmlinuz-virt", "tun"),
-    "armv6": ("aarch64", "-M virt -cpu max", "ttyAMA0", "armhf", "vmlinuz-virt", "tun"),
-    "riscv64": ("riscv64", "-M virt", "ttyS0", "riscv64", "tcg-riscv64-Image", ""),
-    "ppc64le": ("ppc64", "-M pseries -cpu power9", "hvc0", "ppc64le", "tcg-ppc64le-vmlinux", ""),
-    "s390x": ("s390x", "-M s390-ccw-virtio", "ttysclp0", "s390x", "tcg-s390x-bzImage", ""),
+    "arm64": ("aarch64", "-M virt -cpu max", "ttyAMA0", "aarch64", "tcg-arm64-Image", "", ""),
+    "armv7": ("aarch64", "-M virt -cpu max", "ttyAMA0", "armv7", "vmlinuz-virt", "tun", "linux32"),
+    "armv6": ("aarch64", "-M virt -cpu max", "ttyAMA0", "armhf", "vmlinuz-virt", "tun", "linux32"),
+    "riscv64": ("riscv64", "-M virt", "ttyS0", "riscv64", "tcg-riscv64-Image", "", ""),
+    "ppc64le": ("ppc64", "-M pseries -cpu power9", "hvc0", "ppc64le", "tcg-ppc64le-vmlinux", "", ""),
+    "s390x": ("s390x", "-M s390-ccw-virtio", "ttysclp0", "s390x", "tcg-s390x-bzImage", "", ""),
     "loongarch64": ("loongarch64", "-M virt -cpu la464 -device virtio-rng-pci", "ttyS0", "loongarch64",
-                    "tcg-loongarch64-vmlinux", ""),
+                    "tcg-loongarch64-vmlinux", "", ""),
 }
-FIELDS = ("qemu", "args", "console", "alpine", "kernel", "modules")
+FIELDS = ("qemu", "args", "console", "alpine", "kernel", "modules", "personality")
 MARK = "@gc "
 END = re.compile(r"^@gc-end (user|root) (\d+)$")
 
@@ -112,7 +115,7 @@ def guest(host: str) -> tuple:
 
 
 def pins(host: str) -> list[str]:
-    qemu, _, _, alpine, kernel, _ = guest(host)
+    qemu, _, _, alpine, kernel, _, _ = guest(host)
     out = []
     for f in (f"qemu-system-{qemu}-11.1.3-linux-amd64.tar.gz", "qemu-data-11.1.3-linux-amd64.tar.gz", kernel):
         if f in PODOS:
