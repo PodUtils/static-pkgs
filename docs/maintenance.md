@@ -243,3 +243,53 @@ python3 -I scripts/verify_release_test.py
 * `scripts/verify-catalog.sh` verifies the release of each tool with
   `state = "published"` in `catalog/tools.toml`, and writes
   `summary.txt` and `faults.txt` into DIR.
+
+## Check a foreign host in a guest
+
+qemu-user gives no user namespaces, seccomp, ptrace or netlink of
+netfilter. A check of a foreign host under qemu-user skips these tests.
+`scripts/guest-check.sh` (`T-027`) runs the `check.sh` of a published
+release in a system-emulated guest (TCG) with a real kernel.
+
+```sh
+sh scripts/guest-check.sh riscv64 slirp4netns-1.3.7.1
+sh scripts/guest-check.sh --as both armv7 bubblewrap-0.13.1.2 DIR
+GUEST_CHECK_CACHE=CACHE sh scripts/guest-check.sh s390x passt-2026.10.02.2 DIR
+python3 -I scripts/guest_check_test.py
+```
+
+* Hosts: armv7, armv6, riscv64, ppc64le, s390x, loongarch64 and arm64.
+  amd64 and i686 run natively on the runners.
+* The guest: the static `qemu-system-*` and the TCG kernel `tcg-*` of
+  the podos release in `scripts/guest_check.py` (pinned by the SHA-256
+  of its signed `SHA256SUMS`), and the Alpine minirootfs of the
+  architecture (pinned by its SHA-256 and the signature of Alpine).
+  podos has no `qemu-system-arm` and its `tcg-arm64` kernel has no
+  `CONFIG_COMPAT`: armv7 and armv6 use `qemu-system-aarch64` of podos
+  and the kernel `linux-virt` of the Alpine netboot of aarch64, with its
+  module `tun`. The check of armv7 and armv6 runs under `linux32`
+  (`uname -m` gives `armv8l`).
+* The root file system gets `python3`, `binutils`, `util-linux-misc` and
+  `sudo` by `apk --root --arch` in the pinned Alpine image (docker). Add
+  more packages with `GUEST_CHECK_APK="WORD..."`. `packages.txt` in DIR
+  lists the versions. The command needs no root on the host: it writes
+  the initramfs (cpio) itself.
+* The assets of the tag for the host and the source assets go into the
+  guest. The command checks them against `SHA256SUMS` and the bundle
+  (`pod-release verify` of podcrates). In the copy of `scripts/pkg.py`
+  the host has no `emulate`: the check does not skip as under qemu-user.
+* `--as user` (the default) runs the check as the user `check` with
+  `sudo` and no password, as on a runner. `--as root` runs it as root.
+  `--as both` runs both. `/dev/net/tun` has the mode 0666, as with udev.
+* The states are the states of `scripts/verify-release.sh`. The scope
+  of the run as root is `HOST/root`. The guest has no docker: each test
+  in a scratch container is `skip-env`. The step Check of `release.yml`
+  does that test under qemu-user.
+* Variables: `GUEST_CHECK_CACHE` (the downloads and the root file
+  systems for a later run), `GUEST_CHECK_SMP` (2), `GUEST_CHECK_MEM`
+  (2G), `GUEST_CHECK_TIMEOUT` (14400 s), `STATIC_PKGS_DOCKER_ARGS` (for
+  example the CA of a proxy).
+* Exit 0: no fail. 1: a fail. 64: a usage error. 69: a download failed.
+* A new podos release: verify its `SHA256SUMS` with `pod-release verify
+  --identity https://github.com/PodUtils/podos/.github/workflows/release.yml@refs/heads/main`,
+  then change `PODOS_TAG`, `PODOS_SUMS` and `PODOS` together.
