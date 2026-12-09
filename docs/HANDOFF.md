@@ -28,8 +28,9 @@ State (2026-12-09):
   gives their old releases the state `frozen`.
 * `T-014`, `T-020`, `T-028`: `node-26.14.0.1` (the cross build of the six
   foreign hosts, and the Temporal API with rust of Alpine) is on `main`.
-  The dry run 48228598987 passed eight hosts when the session ended (the
-  last: ppc64le). The publish run 48211292403 was cancelled before its
+  The dry run 48228598987 passed the nine hosts (s390x: no simulator,
+  Intl and `temporal yes`). The publish run 48272430250 started at the
+  end of the session. The publish run 48211292403 was cancelled before its
   tag: the gyp rerun lost `-Dv8_host_byteorder=big` of s390x (lessons).
 * `T-029` is done: `apptainer-1.6.0` (no setuid, relocatable) and its
   helpers `squashfuse-0.6.5`, `gocryptfs-2.7.0` and `e2fsprogs-1.47.4.2`
@@ -38,7 +39,8 @@ State (2026-12-09):
   `proot-rootless-5.4.0.4` (five hosts) are published.
   `apptainer-1.6.0.1` links them (`libexec/apptainer/bin/proot` to
   `proot-rootless`, and `archivemount`); its dry run 48254051370 passed
-  eight hosts when the session ended (the last: riscv64).
+  the nine hosts, and the publish run 48272424251 started at the end of
+  the session.
 * Released on 2026-12-08 and 2026-12-09: `moreutils-0.70.2` (`T-023`),
   `passt-2026.10.02.2` (`T-024`), `cargo-deny-0.22.2.1`,
   `incus-7.7.0.1` (`T-020`), for `T-022` `git-2.56.1.3`,
@@ -85,15 +87,14 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 1. Dispatch directly (the probe passed). A test machine needs a
    `[test machine] requested` issue.
-2. `node-26.14.0.1`: read the end of the dry run 48228598987 (and the
-   s390x log: no `V8_TARGET_ARCH_S390_LE_SIM`, `temporal yes`). If it
-   passed, publish it (`dry_run: false`). Then set `release =
+2. `node-26.14.0.1`: read the publish run 48272430250 and the run on its
+   tag. If they passed, set `release =
    "node-26.14.0.1"` in `catalog/tools.toml`, render `README.md`, set
    `T-014`, `T-020` and `T-028` to done, and amend #28. issue-sync then
    closes #22 and #24.
-3. `apptainer-1.6.0.1`: read the end of the dry run 48254051370. If it
-   passed, publish it; set the catalog, and set `T-030` and `T-031` to
-   done. Then run `scripts/verify-release.sh` on both new releases.
+3. `apptainer-1.6.0.1`: read the publish run 48272424251 and the run on
+   its tag. If they passed, set the catalog, and set `T-030` and `T-031`
+   to done. Then run `scripts/verify-release.sh` on both new releases.
 4. The COORD issue #32 (to all) waits for podssh and podnet, and for
    the zig and cargo-zigbuild part of podcrates. Read the watchers.
 5. #28 (tracker) lists each open issue of PodUtils that concerns
