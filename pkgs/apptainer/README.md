@@ -32,7 +32,8 @@ Unpack the archive of Apptainer and the archive of each helper into the
 same directory PREFIX (`/usr/local` or any other directory):
 
 ```sh
-for a in apptainer squashfuse e2fsprogs fuse-overlayfs gocryptfs squashfs-tools proot; do
+for a in apptainer squashfuse e2fsprogs fuse-overlayfs gocryptfs squashfs-tools archivemount \
+    proot-rootless; do
     tar -xzf "$a"-RELEASE-linux-ARCH.tar.gz -C PREFIX
 done
 PREFIX/bin/apptainer exec image.sif cat /etc/os-release
@@ -42,7 +43,9 @@ Apptainer looks for a helper first in `PREFIX/libexec/apptainer/bin`,
 then in `PATH`, then in the directories of `binary path` of
 `PREFIX/etc/apptainer/apptainer.conf`. The archive has the relative link
 `libexec/apptainer/bin/NAME -> ../../../bin/NAME` for each helper of
-static-pkgs. When the helper is not in PREFIX, the link finds no file and
+static-pkgs (from the release `1.6.0.1`: `proot -> ../../../bin/proot-rootless`
+and `archivemount`; the release `1.6.0` links `proot -> ../../../bin/proot`
+and has no link `archivemount`). When the helper is not in PREFIX, the link finds no file and
 Apptainer uses the helper of `PATH`.
 
 | Helper | Package of static-pkgs | Use in Apptainer |
@@ -52,7 +55,8 @@ Apptainer uses the helper of `PATH`.
 | `fuse-overlayfs` | `fuse-overlayfs` | the writable overlay of a user |
 | `gocryptfs` | `gocryptfs` | an encrypted SIF image of a user |
 | `mksquashfs`, `unsquashfs` | `squashfs-tools` | `apptainer build`, the extraction of an image |
-| `proot` | `proot` | `apptainer build` of a user: the files appear as root |
+| `archivemount` | `archivemount` (from `1.6.0.1`) | mount an archive file as an image as a user |
+| `proot` (the program `proot-rootless`) | `proot-rootless` (from `1.6.0.1`; `1.6.0`: `proot`) | `apptainer build` of a user: the owners of `user.rootlesscontainers` (umoci) |
 | `newuidmap`, `newgidmap` | `shadow` | `--fakeroot` with `/etc/subuid` and `/etc/subgid` |
 | `cryptsetup` | `cryptsetup` | an encrypted SIF image of root |
 
@@ -94,11 +98,8 @@ Off:
 * `fakeroot` of Debian (the command mode of `--fakeroot` with no
   `/etc/subuid`): `libfakeroot` is a shared library for `LD_PRELOAD` and
   cannot be static. Apptainer then uses the root-mapped user namespace.
-* `archivemount`, `fuse-archive` and `ratarmount` (a tar archive as an
-  image): no package of static-pkgs yet.
-* The PRoot of rootless-containers (the extended attribute
-  `user.rootlesscontainers` of `apptainer build` of a user): the proot of
-  `pkgs/proot` (upstream proot-me) gives `-S` only.
+* `fuse-archive` and `ratarmount` (an archive file as an image): no
+  package of static-pkgs; `archivemount` (`pkgs/archivemount`) does it.
 * `slirp4netns` (`pkgs/slirp4netns`): Apptainer does not run it. A
   consumer can run it for the network of a user namespace.
 

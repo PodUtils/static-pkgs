@@ -32,8 +32,10 @@ cni=$(sed -n 's|^github.com/containernetworking/plugins@\(v[0-9.]*\)\t.*|\1|p' "
 for p in bridge host-local loopback ptp macvlan ipvlan firewall portmap; do
     ck_line "CNI $p plugin $cni" "$r/libexec/apptainer/cni/$p"
 done
-for h in squashfuse_ll squashfuse fuse2fs fuse-overlayfs gocryptfs mksquashfs unsquashfs proot; do
-    [ "$(readlink "$r/libexec/apptainer/bin/$h")" = "../../../bin/$h" ] || die "no link libexec/apptainer/bin/$h"
+for h in squashfuse_ll squashfuse fuse2fs fuse-overlayfs gocryptfs mksquashfs unsquashfs archivemount \
+    proot:proot-rootless; do
+    [ "$(readlink "$r/libexec/apptainer/bin/${h%%:*}")" = "../../../bin/${h#*:}" ] ||
+        die "no link libexec/apptainer/bin/${h%%:*} -> ../../../bin/${h#*:}"
 done
 ck_line "apptainer version $version" "$b/apptainer" --version
 "$b/apptainer" buildcfg > "$work/buildcfg.txt"

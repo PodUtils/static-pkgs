@@ -54,13 +54,17 @@ cd /
 cp -a /work/dst/usr/local/. /work/stage/
 
 # The helper programs of other packages of static-pkgs: a relative link
-# libexec/apptainer/bin/NAME -> ../../../bin/NAME. Apptainer looks for a
-# helper first in libexec/apptainer/bin. When a consumer unpacks the
-# archive of the helper into the same PREFIX, the link finds it; else
-# Apptainer looks in PATH.
-for h in squashfuse_ll squashfuse fuse2fs fuse-overlayfs gocryptfs mksquashfs unsquashfs proot; do
-    [ ! -e "/work/stage/libexec/apptainer/bin/$h" ] || die "libexec/apptainer/bin/$h is in the install"
-    ln -s "../../../bin/$h" "/work/stage/libexec/apptainer/bin/$h"
+# libexec/apptainer/bin/NAME -> ../../../bin/PROGRAM (NAME:PROGRAM; the
+# same name when no PROGRAM). Apptainer looks for a helper first in
+# libexec/apptainer/bin. When a consumer unpacks the archive of the
+# helper into the same PREFIX, the link finds it; else Apptainer looks in
+# PATH. proot is the program proot-rootless of pkgs/proot-rootless (the
+# persistent chown of user.rootlesscontainers).
+for h in squashfuse_ll squashfuse fuse2fs fuse-overlayfs gocryptfs mksquashfs unsquashfs archivemount \
+    proot:proot-rootless; do
+    n=${h%%:*}
+    [ ! -e "/work/stage/libexec/apptainer/bin/$n" ] || die "libexec/apptainer/bin/$n is in the install"
+    ln -s "../../../bin/${h#*:}" "/work/stage/libexec/apptainer/bin/$n"
 done
 stage_check
 b=/work/stage/bin
