@@ -137,6 +137,8 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
 | apptainer | recipe | [apptainer](pkgs/apptainer/README.md) | - | source | owner |
+| archivemount | recipe | [archivemount](pkgs/archivemount/README.md) | - | source | owner (a helper of apptainer, T-030) |
+| proot-rootless | recipe | [proot-rootless](pkgs/proot-rootless/README.md) | - | source | owner (a helper of apptainer, T-031) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

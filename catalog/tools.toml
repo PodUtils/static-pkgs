@@ -1075,3 +1075,19 @@ release = "squashfuse-0.6.5"
 strategy = "source"
 upstream = "https://github.com/vasi/squashfuse"
 asked-by = "owner (a helper of apptainer, T-029)"
+
+[[tool]]
+name = "archivemount"
+state = "recipe"
+package = "archivemount"
+strategy = "source"
+upstream = "https://git.sr.ht/~nabijaczleweli/archivemount-ng"
+asked-by = "owner (a helper of apptainer, T-030)"
+
+[[tool]]
+name = "proot-rootless"
+state = "recipe"
+package = "proot-rootless"
+strategy = "source"
+upstream = "https://github.com/rootless-containers/PRoot"
+asked-by = "owner (a helper of apptainer, T-031)"

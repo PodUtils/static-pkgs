@@ -1,14 +1,14 @@
 # Progress
 
-`TODO/INDEX.md` holds 31 entries: 4 open, 2 partial, 0 blocked, 25 done.
+`TODO/INDEX.md` holds 31 entries: 2 open, 4 partial, 0 blocked, 25 done.
 
 ## State
 
-- 115 of the 119 tools of `catalog/tools.toml` are published. Each
+- 115 of the 121 tools of `catalog/tools.toml` are published. Each
   release from `coreutils-9.12.1` has `release-index.json` and
   `SHA256SUMS.sigstore.json`. `qemu-11.1.3` and `qemu-11.1.3.1` are in
   use by `PodUtils/podcrates` and `PodUtils/podvm`.
-- 93 of the 116 packages build for the nine hosts.
+- 93 of the 118 packages build for the nine hosts.
 - qemu, qemu-pcache, qemu-pcid and cloud-hypervisor have `moved-to`:
   podos makes their releases (`T-018`).
 - The download cache and the cache of the dep prefixes work.
@@ -27,12 +27,14 @@
    `release-index.json`, bare assets and the Sigstore bundle (GitHub #22,
    #24).
 3. `T-029` (open): Apptainer, no setuid and relocatable, and its helpers
-   squashfuse, gocryptfs and fuse2fs of e2fsprogs. The recipes pass on
-   amd64; next the dry runs of the nine hosts.
+   squashfuse, gocryptfs and fuse2fs of e2fsprogs. The helpers are
+   published; `apptainer-1.6.0` is being published.
 4. `T-028` (open): node with the Temporal API (Rust).
-5. `T-030` (open): archivemount-ng, for tar images of Apptainer.
-6. `T-031` (open): PRoot of rootless-containers, for an unprivileged
-   build of Apptainer.
+5. `T-030` (partial): archivemount-ng, for tar images of Apptainer
+   (`pkgs/archivemount`, 1.3 for upstream 1c). Next: the dry run.
+6. `T-031` (partial): PRoot of rootless-containers
+   (`pkgs/proot-rootless`), for an unprivileged build of Apptainer.
+   Next: the dry run, then `apptainer-1.6.0.1` links it.
 
 ## Questions for the owner
 
