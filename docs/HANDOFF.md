@@ -134,6 +134,9 @@ Lessons of 2026-12-08:
   s390x. Code for glibc that does that itself (abseil) gets `EINVAL`.
 * A run of `release.yml` waits for the run of the same package before
   it (the group of `concurrency`). Cancel a superseded dry run.
+* node: `make` runs gyp again when `config.gypi` changes, with no `-D`
+  of `configure`. Put each value in `config.gypi`, and test the makefiles
+  after `make`. The publish run 48211292403 was cancelled for this.
 * Do not edit a `build.sh` while a build runs it: sh reads the script
   while it runs.
 * After a restart of the worker of this session, remove a stale
