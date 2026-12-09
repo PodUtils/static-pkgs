@@ -1079,16 +1079,18 @@ asked-by = "owner (a helper of apptainer, T-029)"
 
 [[tool]]
 name = "archivemount"
-state = "recipe"
+state = "published"
 package = "archivemount"
+release = "archivemount-1.3"
 strategy = "source"
 upstream = "https://git.sr.ht/~nabijaczleweli/archivemount-ng"
 asked-by = "owner (a helper of apptainer, T-030)"
 
 [[tool]]
 name = "proot-rootless"
-state = "recipe"
+state = "published"
 package = "proot-rootless"
+release = "proot-rootless-5.4.0.4"
 strategy = "source"
 upstream = "https://github.com/rootless-containers/PRoot"
 asked-by = "owner (a helper of apptainer, T-031)"

@@ -4,7 +4,7 @@
 
 ## State
 
-- 116 of the 121 tools of `catalog/tools.toml` are published. Each
+- 118 of the 121 tools of `catalog/tools.toml` are published. Each
   release from `coreutils-9.12.1` has `release-index.json` and
   `SHA256SUMS.sigstore.json`. `qemu-11.1.3` and `qemu-11.1.3.1` are in
   use by `PodUtils/podcrates` and `PodUtils/podvm`.
@@ -29,10 +29,11 @@
 3. `T-028` (open): node with the Temporal API (Rust). It is on `main`;
    the dry run 48228598987 of `node-26.14.0.1` tests it.
 4. `T-030` (partial): archivemount-ng, for tar images of Apptainer
-   (`pkgs/archivemount`, 1.3 for upstream 1c). Being published.
+   (`pkgs/archivemount`, 1.3 for upstream 1c). `archivemount-1.3` is
+   published; `apptainer-1.6.0.1` links it (the dry run 48254051370).
 5. `T-031` (partial): PRoot of rootless-containers
    (`pkgs/proot-rootless`), for an unprivileged build of Apptainer.
-   Being published; then `apptainer-1.6.0.1` links it.
+   `proot-rootless-5.4.0.4` is published; `apptainer-1.6.0.1` links it.
 
 ## Questions for the owner
 

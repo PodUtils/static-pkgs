@@ -23,6 +23,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | actionlint | published | [actionlint](pkgs/actionlint/README.md) | [`actionlint-1.7.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/actionlint-1.7.12.1) | mirror | all projects (survey T-015) |
 | age | published | [age](pkgs/age/README.md) | [`age-1.4.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/age-1.4.0.2) | source | issue #1 |
 | apptainer | published | [apptainer](pkgs/apptainer/README.md) | [`apptainer-1.6.0`](https://github.com/PodUtils/static-pkgs/releases/tag/apptainer-1.6.0) | source | owner |
+| archivemount | published | [archivemount](pkgs/archivemount/README.md) | [`archivemount-1.3`](https://github.com/PodUtils/static-pkgs/releases/tag/archivemount-1.3) | source | owner (a helper of apptainer, T-030) |
 | bash | published | [bash](pkgs/bash/README.md) | [`bash-5.3.20.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bash-5.3.20.1) | source | owner |
 | binutils | published | [binutils](pkgs/binutils/README.md) | [`binutils-2.47.2`](https://github.com/PodUtils/static-pkgs/releases/tag/binutils-2.47.2) | source | owner |
 | bsdtar | published | [libarchive](pkgs/libarchive/README.md) | [`libarchive-3.8.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/libarchive-3.8.11.1) | source | owner |
@@ -92,6 +93,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | pkgconf | published | [pkgconf](pkgs/pkgconf/README.md) | [`pkgconf-3.0.11.1`](https://github.com/PodUtils/static-pkgs/releases/tag/pkgconf-3.0.11.1) | source | owner |
 | procps | published | [procps-ng](pkgs/procps-ng/README.md) | [`procps-ng-4.0.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/procps-ng-4.0.7.1) | source | owner |
 | proot | published | [proot](pkgs/proot/README.md) | [`proot-5.5.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/proot-5.5.0.1) | source | owner |
+| proot-rootless | published | [proot-rootless](pkgs/proot-rootless/README.md) | [`proot-rootless-5.4.0.4`](https://github.com/PodUtils/static-pkgs/releases/tag/proot-rootless-5.4.0.4) | source | owner (a helper of apptainer, T-031) |
 | psmisc | published | [psmisc](pkgs/psmisc/README.md) | [`psmisc-23.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/psmisc-23.7.1) | source | owner |
 | python3 | published | [python3](pkgs/python3/README.md) | [`python3-3.15.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/python3-3.15.2.1) | source | survey T-015 |
 | qemu | published | [qemu](pkgs/qemu/README.md) | [`qemu-11.1.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/qemu-11.1.3.1) | source | podvm (COORD-277) |
@@ -137,8 +139,6 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zstd | published | [zstd](pkgs/zstd/README.md) | [`zstd-1.6.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zstd-1.6.0.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
-| archivemount | recipe | [archivemount](pkgs/archivemount/README.md) | - | source | owner (a helper of apptainer, T-030) |
-| proot-rootless | recipe | [proot-rootless](pkgs/proot-rootless/README.md) | - | source | owner (a helper of apptainer, T-031) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 
