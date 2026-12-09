@@ -989,6 +989,17 @@ with as many features as possible.
    `features-absent.txt`.
 3. Release `node-26.14.0.N`.
 
+## Decision
+
+* 2026-12-09: rust and cargo of Alpine (1.96.1; Node.js needs 1.86).
+  rustc of Alpine has the target `TRIPLE-alpine-linux-*` of each arch of
+  Alpine. A host of `build.cross` gets the package `rust` of the host in
+  its sysroot, and a sysroot of rustc with the std of amd64 and of the
+  host (`cross_rust` of `pkgs/node/cross.sh`). A local probe builds
+  `deps/crates` for riscv64 offline (13 MB `libnode_crates.a`), and a
+  staticlib of Rust links and runs for riscv64, armv6 and s390x under
+  qemu-user. No host goes to `features-absent.txt` for Temporal.
+
 ## Prove
 
 ```sh
