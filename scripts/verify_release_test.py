@@ -57,6 +57,7 @@ def test_bare(tmp: Path) -> None:
         put(d / a, b"archive")
         put(x / a / "bin" / "demo", f"elf {h}".encode())
         put(x / a / "bin" / "c++filt", b"elf")
+        put(x / a / "bin" / "run-demo", b"#!/bin/sh\n")  # a script: no bare asset
         os.symlink("demo", x / a / "bin" / "demo-link")
     put(d / "demo-x86_64-Linux-full", b"elf amd64")
     put(d / "demo-aarch64-Linux-full", b"elf arm64")

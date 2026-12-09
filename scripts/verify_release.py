@@ -247,6 +247,10 @@ def bare(d: Path, xdir: Path, toml: dict, release: str) -> list[str]:
                 n = f"{f.name}-{m}-Linux-{set_name}"
                 if not t.is_file():
                     continue
+                # A script (#!) gets no bare asset (assemble.sh, T-022).
+                with open(t, "rb") as fh:
+                    if fh.read(2) == b"#!":
+                        continue
                 if f.is_symlink() or not bare_ok(f.name, patterns):
                     older[n] = t
                     continue
