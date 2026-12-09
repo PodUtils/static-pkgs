@@ -1051,8 +1051,9 @@ asked-by = "survey T-015"
 
 [[tool]]
 name = "apptainer"
-state = "recipe"
+state = "published"
 package = "apptainer"
+release = "apptainer-1.6.0"
 strategy = "source"
 upstream = "https://apptainer.org"
 asked-by = "owner"

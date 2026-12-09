@@ -1013,7 +1013,7 @@ python3 -I scripts/pkg.py check
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -1111,6 +1111,19 @@ sh scripts/build.sh e2fsprogs 1.47.4.2 amd64 OUT/e2fsprogs
 sh scripts/build.sh apptainer 1.6.0 amd64 OUT/apptainer
 CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/apptainer/check.sh OUT/apptainer/dist 1.6.0 amd64
 ```
+
+## Done
+
+2026-12-09. The helpers `squashfuse-0.6.5`, `gocryptfs-2.7.0` and
+`e2fsprogs-1.47.4.2` (fuse2fs) are published for the nine hosts, and
+`verify-release.sh` gives 0 faults for each. `apptainer-1.6.0` is
+published for the nine hosts (the dry run 48147964147, the run on the tag
+48226377130). On amd64 a user ran a SIF through squashfuse_ll, a
+writable overlay through fuse2fs and fuse-overlayfs, and an encrypted SIF
+through gocryptfs. Not measured: `--net` (root only in a tree with no
+setuid; the CNI plugins need iptables), `--fakeroot` with `/etc/subuid`,
+and exec on the foreign hosts. T-030 and T-031 add archivemount and the
+PRoot of rootless-containers (`apptainer-1.6.0.1`).
 
 # T-030: A static archivemount-ng for the archive images of Apptainer
 

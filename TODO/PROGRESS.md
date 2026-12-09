@@ -1,10 +1,10 @@
 # Progress
 
-`TODO/INDEX.md` holds 31 entries: 2 open, 4 partial, 0 blocked, 25 done.
+`TODO/INDEX.md` holds 31 entries: 1 open, 4 partial, 0 blocked, 26 done.
 
 ## State
 
-- 115 of the 121 tools of `catalog/tools.toml` are published. Each
+- 116 of the 121 tools of `catalog/tools.toml` are published. Each
   release from `coreutils-9.12.1` has `release-index.json` and
   `SHA256SUMS.sigstore.json`. `qemu-11.1.3` and `qemu-11.1.3.1` are in
   use by `PodUtils/podcrates` and `PodUtils/podvm`.
@@ -26,15 +26,13 @@
 2. `T-020` (partial): Re-release node, cargo-deny and incus with
    `release-index.json`, bare assets and the Sigstore bundle (GitHub #22,
    #24).
-3. `T-029` (open): Apptainer, no setuid and relocatable, and its helpers
-   squashfuse, gocryptfs and fuse2fs of e2fsprogs. The helpers are
-   published; `apptainer-1.6.0` is being published.
-4. `T-028` (open): node with the Temporal API (Rust).
-5. `T-030` (partial): archivemount-ng, for tar images of Apptainer
-   (`pkgs/archivemount`, 1.3 for upstream 1c). Next: the dry run.
-6. `T-031` (partial): PRoot of rootless-containers
+3. `T-028` (open): node with the Temporal API (Rust). It is on `main`;
+   the dry run 48228598987 of `node-26.14.0.1` tests it.
+4. `T-030` (partial): archivemount-ng, for tar images of Apptainer
+   (`pkgs/archivemount`, 1.3 for upstream 1c). Being published.
+5. `T-031` (partial): PRoot of rootless-containers
    (`pkgs/proot-rootless`), for an unprivileged build of Apptainer.
-   Next: the dry run, then `apptainer-1.6.0.1` links it.
+   Being published; then `apptainer-1.6.0.1` links it.
 
 ## Questions for the owner
 
