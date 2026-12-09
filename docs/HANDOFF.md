@@ -141,10 +141,10 @@ Lessons of 2026-12-08:
 
 ## Open GitHub issues
 
-`TODO/issues.md` maps each issue to its entries. Open on 2026-12-08: #21
-and #25 to #27 close through issue-sync when their entries are done; #22
-and #24 wait for `node-26.14.0.1`; #28 is the tracker; #29 to #32 are
-COORD messages.
+`TODO/issues.md` maps each issue to its entries. Open on 2026-12-09: #22
+and #24 wait for `node-26.14.0.1`; #28 is the tracker; #32 is a COORD
+message. issue-sync sets the state of each issue from `TODO/github.txt`:
+close a COORD issue there too, else issue-sync opens it again.
 
 ## First steps for a new session
 

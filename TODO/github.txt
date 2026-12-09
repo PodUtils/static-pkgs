@@ -27,7 +27,7 @@
 26 issue closed
 27 issue closed
 28 issue open
-29 issue open
-30 issue open
-31 issue open
+29 issue closed
+30 issue closed
+31 issue closed
 32 issue open
