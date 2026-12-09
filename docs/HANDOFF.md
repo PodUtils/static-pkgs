@@ -18,30 +18,33 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-State (2026-12-08):
+State (2026-12-09):
 
-* 113 of the 116 tools of `catalog/tools.toml` are published. Each
+* 118 of the 121 tools of `catalog/tools.toml` are published. Each
   current release but `node-26.14.0` has `release-index.json`,
-  `SHA256SUMS.sigstore.json` and its bare assets (`verify.yml`, the run
-  48015353665). qemu, qemu-pcache, qemu-pcid and cloud-hypervisor have
-  `moved-to = "PodUtils/podos"` (`T-018`): `release.yml` refuses a
-  non-dry run of them, and `verify` gives their old releases the state
-  `frozen`.
-* `T-014`: 93 of the 113 packages build for the nine hosts. Open: node
-  for the other hosts (a cross build, on `main`). The dry runs
-  48057631117 and 48066533639 pass amd64, arm64, i686 and ppc64le; the
-  dry run 48119089452 (`53ba70c`) tests the fixes of armv7, armv6,
-  riscv64, s390x and loongarch64.
-* `T-029`: Apptainer 1.6.0 (no setuid and relocatable) and its helpers,
-  the new packages squashfuse 0.6.5 and gocryptfs 2.7.0 and fuse2fs of
-  `e2fsprogs-1.47.4.2`. Each builds and passes its check on amd64; a user
-  ran a SIF through squashfuse_ll and fuse2fs. Next: the dry runs of the
-  nine hosts, helpers first.
-* Released on 2026-12-08: `moreutils-0.70.2` (`T-023`),
+  `SHA256SUMS.sigstore.json` and its bare assets. qemu, qemu-pcache,
+  qemu-pcid and cloud-hypervisor have `moved-to = "PodUtils/podos"`
+  (`T-018`): `release.yml` refuses a non-dry run of them, and `verify`
+  gives their old releases the state `frozen`.
+* `T-014`, `T-020`, `T-028`: `node-26.14.0.1` (the cross build of the six
+  foreign hosts, and the Temporal API with rust of Alpine) is on `main`.
+  The dry run 48228598987 passed eight hosts when the session ended (the
+  last: ppc64le). The publish run 48211292403 was cancelled before its
+  tag: the gyp rerun lost `-Dv8_host_byteorder=big` of s390x (lessons).
+* `T-029` is done: `apptainer-1.6.0` (no setuid, relocatable) and its
+  helpers `squashfuse-0.6.5`, `gocryptfs-2.7.0` and `e2fsprogs-1.47.4.2`
+  (fuse2fs) are published for the nine hosts.
+* `T-030`, `T-031`: `archivemount-1.3` (nine hosts) and
+  `proot-rootless-5.4.0.4` (five hosts) are published.
+  `apptainer-1.6.0.1` links them (`libexec/apptainer/bin/proot` to
+  `proot-rootless`, and `archivemount`); its dry run 48254051370 passed
+  eight hosts when the session ended (the last: riscv64).
+* Released on 2026-12-08 and 2026-12-09: `moreutils-0.70.2` (`T-023`),
   `passt-2026.10.02.2` (`T-024`), `cargo-deny-0.22.2.1`,
-  `incus-7.7.0.1` (`T-020`), and for `T-022` `git-2.56.1.3`,
+  `incus-7.7.0.1` (`T-020`), for `T-022` `git-2.56.1.3`,
   `wireguard-tools-1.0.20260223.2`, `xclip-0.13.2`, `gdb-18.1.2`,
-  `findutils-4.11.0.3`.
+  `findutils-4.11.0.3`, and for `T-029` to `T-031` the six releases
+  above.
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
   published releases; `verify.yml` runs them each week (`T-021`).
   `scripts/guest-check.sh` runs the check of a foreign host in a TCG
@@ -80,18 +83,37 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 ## Next steps
 
-1. Dispatch: a session of 2026-12-08 dispatched directly (the probe
-   passed). A test machine needs a `[test machine] requested` issue.
-2. `T-014` and `T-020`: `node-26.14.0.1` for each host that V8 supports
-   (a cross build; branch `node-cross`). Then set `T-014` and `T-020` to
-   done; `verify` then has no fault.
-3. The COORD issue #32 (to all) waits for the answers of podcrates,
-   podssh and podnet. #29, #30 and #31 are closed. Read the
-   watchers.
-4. #28 (tracker) lists each open issue of PodUtils that concerns
-   static-pkgs. Amend its body when a state changes.
-5. Do not change a workflow while a release with `dry_run: false` waits
+1. Dispatch directly (the probe passed). A test machine needs a
+   `[test machine] requested` issue.
+2. `node-26.14.0.1`: read the end of the dry run 48228598987 (and the
+   s390x log: no `V8_TARGET_ARCH_S390_LE_SIM`, `temporal yes`). If it
+   passed, publish it (`dry_run: false`). Then set `release =
+   "node-26.14.0.1"` in `catalog/tools.toml`, render `README.md`, set
+   `T-014`, `T-020` and `T-028` to done, and amend #28. issue-sync then
+   closes #22 and #24.
+3. `apptainer-1.6.0.1`: read the end of the dry run 48254051370. If it
+   passed, publish it; set the catalog, and set `T-030` and `T-031` to
+   done. Then run `scripts/verify-release.sh` on both new releases.
+4. The COORD issue #32 (to all) waits for podssh and podnet, and for
+   the zig and cargo-zigbuild part of podcrates. Read the watchers.
+5. #28 (tracker) lists each open issue of PodUtils that concerns
+   static-pkgs. Amend its body when a state changes. Close a COORD
+   issue in `TODO/github.txt` too.
+6. Not measured for Apptainer: `--net` (root only; the CNI plugins need
+   iptables), `--fakeroot` with `/etc/subuid`, and exec on the foreign
+   hosts.
+7. Do not change a workflow while a release with `dry_run: false` waits
    for its tag.
+
+Lessons of 2026-12-09:
+
+* `verify` and `assemble.sh` must agree: a script (`#!`) in `./bin` gets
+  no bare asset (`apptainer-1.6.0`, `run-singularity`).
+* Ubuntu 24.04 (the runners) restricts a user namespace of a program
+  with no profile of AppArmor: a check of a user namespace skips on that
+  message only when `kernel.apparmor_restrict_unprivileged_userns` is 1.
+* A restart of the container stops each background waiter and dockerd;
+  the watchers start again with the session hook.
 
 Lessons of 2026-12-04:
 
