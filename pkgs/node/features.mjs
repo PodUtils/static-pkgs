@@ -1,10 +1,14 @@
-// The features of WebAssembly that a static node has with no flag.
+// The features of WebAssembly and the Temporal API that a static node
+// has with no flag.
 //
 //   node features.mjs [ABSENT...]
 //
 // Each line: "NAME VALUE". v8 gives process.versions.v8. simd, memory64
 // and jspi give "yes" when a module that needs the feature compiles and
-// runs with the expected result, else "no" and the error. ABSENT: the
+// runs with the expected result, else "no" and the error. temporal gives
+// "yes" when the global Temporal adds a day to a date and gives the
+// offset of a zone from its data (temporal_rs and zoneinfo64 of
+// deps/crates). ABSENT: the
 // features that the host does not have (features-absent.txt). Exit 0 when
 // each feature of ABSENT is "no" and each other feature is "yes", else 1.
 
@@ -57,6 +61,11 @@ const tests = {
     });
     const { instance } = await WebAssembly.instantiate(jspi, { env: { s } });
     return (await WebAssembly.promising(instance.exports.f)()) === 42;
+  },
+  async temporal() {
+    const day = Temporal.PlainDate.from("2026-12-09").add({ days: 1 }).toString();
+    const zone = Temporal.ZonedDateTime.from("2026-07-01T12:00[Europe/Berlin]").offset;
+    return day === "2026-12-10" && zone === "+02:00";
   },
 };
 

@@ -60,7 +60,7 @@ cross_setup() {
     retry apk add clang22 "binutils-$CROSS_APK"
     retry apk add --root "$CROSS_SYSROOT" --arch "$CROSS_APK" --initdb --no-scripts \
         --keys-dir "/usr/share/apk/keys/$CROSS_APK" --repositories-file /etc/apk/repositories \
-        musl-dev libstdc++-dev gcc linux-headers
+        musl-dev libstdc++-dev gcc linux-headers rust
     # The one GCC of the sysroot with the triple of Alpine.
     gdir=$(find "$CROSS_SYSROOT/usr/lib/gcc" -mindepth 2 -maxdepth 2 -type d -path '*-alpine-linux-*/*')
     if [ -z "$gdir" ] || [ "$(echo "$gdir" | wc -l)" != 1 ]; then
@@ -87,5 +87,34 @@ EOF
     printf '#include <stdio.h>\nint main(void) { puts("cross"); return 0; }\n' > /work/cross/t.c
     "$CC" -static-pie -o /work/cross/t /work/cross/t.c
     [ "$(/work/cross/t)" = cross ] || die "a program of $CROSS_TRIPLE does not run: qemu-user is not in binfmt_misc"
-    say "cross: $CROSS_TRIPLE, the sysroot of $CROSS_APK, $(clang --version | head -1)"
+    cross_rust
+    say "cross: $CROSS_TRIPLE, the sysroot of $CROSS_APK, $(clang --version | head -1), $(rustc --version)"
+}
+
+# The Rust of the Temporal API (deps/crates). rustc of Alpine has the
+# targets TRIPLE-alpine-linux-* of each arch of Alpine, and the package
+# rust of the sysroot has the std of the host. /work/rustsys is a sysroot
+# of rustc with the std of amd64 (for the build scripts and the proc
+# macros) and of the host. RUSTFLAGS goes to the units of --target only.
+# rustc reads an rlib of the same release only: the two packages rust
+# must have the same version. Reproduce: rustc --print target-list | grep
+# alpine.
+cross_rust() {
+    native=$(apk list --installed rust | sed -n 's/^\(rust-[^ ]*\) .*/\1/p')
+    host=$(apk --root "$CROSS_SYSROOT" list --installed rust | sed -n 's/^\(rust-[^ ]*\) .*/\1/p')
+    if [ -z "$native" ] || [ "$native" != "$host" ]; then
+        die "rust of amd64 ($native) is not rust of the sysroot ($host)"
+    fi
+    rustc --print target-list | grep -qx "$CROSS_TRIPLE" || die "rustc has no target $CROSS_TRIPLE"
+    mkdir -p /work/rustsys/lib/rustlib
+    ln -s "/usr/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')" /work/rustsys/lib/rustlib/
+    ln -s "$CROSS_SYSROOT/usr/lib/rustlib/$CROSS_TRIPLE" /work/rustsys/lib/rustlib/
+    RUSTFLAGS=--sysroot=/work/rustsys
+    export RUSTFLAGS
+    # A staticlib of Rust for the host, linked into a C program by CC.
+    printf '#[no_mangle]\npub extern "C" fn rust_value() -> i32 { 42 }\n' > /work/cross/r.rs
+    rustc --edition 2021 -O --crate-type staticlib --target "$CROSS_TRIPLE" "$RUSTFLAGS" -o /work/cross/libr.a /work/cross/r.rs
+    printf 'int rust_value(void);\nint main(void) { return rust_value() == 42 ? 0 : 1; }\n' > /work/cross/r.c
+    "$CC" -static-pie -o /work/cross/r /work/cross/r.c /work/cross/libr.a
+    /work/cross/r || die "a staticlib of Rust for $CROSS_TRIPLE does not run"
 }

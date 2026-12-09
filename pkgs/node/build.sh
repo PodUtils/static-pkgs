@@ -49,6 +49,10 @@ retry apk upgrade
 # and the runtime of GCC is in the link.
 retry apk add python3 g++ make linux-headers
 retry apk add binutils curl diffutils file git gpg gpgv gzip tar xz
+# The Temporal API of V8: cargo builds the crates of deps/crates
+# (temporal_rs, temporal_capi, the crates of ICU4X) offline from
+# deps/crates/vendor into the static library node_crates.
+retry apk add rust cargo
 sysroot=
 dest=
 if [ -n "${PKG_CROSS:-}" ]; then
@@ -174,7 +178,7 @@ fi
 # link to /work/maps/OUTPUT.map; the one of node gives linked.txt.
 cd "$tree"
 # shellcheck disable=SC2086 # dest is a list of words.
-LDFLAGS=-Wl,-Map=/work/maps/ ./configure --fully-static $dest
+LDFLAGS=-Wl,-Map=/work/maps/ ./configure --fully-static --v8-enable-temporal-support $dest
 # armv6: configure gives arm_version "default" for an ARM that is not
 # ARMv7, and tools/v8_gypfiles/toolchain.gypi then defines
 # CAN_USE_ARMV7_INSTRUCTIONS with no CAN_USE_VFP3_INSTRUCTIONS:
@@ -199,12 +203,27 @@ if [ "$PKG_ARCH" = s390x ]; then
     sed -i 's/"icu_endianness": "l"/"icu_endianness": "b"/' config.gypi
     grep -q '"icu_endianness": "b"' config.gypi || die "config.gypi has no icu_endianness b"
 fi
+# s390x: make runs gyp again for a changed config.gypi with no -D of
+# configure: config.gypi also gets v8_host_byteorder "big" (cross.sh),
+# and node_byteorder "big" (process.config).
+if [ "$PKG_ARCH" = s390x ]; then
+    sed -i 's/"node_byteorder": "little"/"node_byteorder": "big", "v8_host_byteorder": "big"/' config.gypi
+    grep -q '"v8_host_byteorder": "big"' config.gypi || die "config.gypi has no v8_host_byteorder big"
+fi
+# A host of build.cross: cargo builds node_crates for the target of
+# Alpine of the host (cross.sh), and gyp takes the static library from
+# out/Release/obj/gen/TRIPLE/release/ (deps/crates/crates.gyp).
+if [ -n "$sysroot" ]; then
+    sed -i "s/\"cargo_rust_target\": \"\"/\"cargo_rust_target\": \"$CROSS_TRIPLE\"/" config.gypi
+    grep -q "\"cargo_rust_target\": \"$CROSS_TRIPLE\"" config.gypi || die "config.gypi has no cargo_rust_target $CROSS_TRIPLE"
+fi
+grep -q '"v8_enable_temporal_support": 1' config.gypi || die "configure gives no Temporal"
+LDFLAGS=-Wl,-Map=/work/maps/ make -j"$(nproc)"
 # s390x: the makefiles of gyp (out/) must not define the simulator.
 if [ "$PKG_ARCH" = s390x ]; then
     grep -rqs V8_TARGET_ARCH_S390X out || die "the makefiles of out/ do not define V8_TARGET_ARCH_S390X"
     ! grep -rqs V8_TARGET_ARCH_S390_LE_SIM out || die "the build of s390x defines V8_TARGET_ARCH_S390_LE_SIM"
 fi
-LDFLAGS=-Wl,-Map=/work/maps/ make -j"$(nproc)"
 bin=$tree/out/Release/node
 [ -x "$bin" ] || die "no out/Release/node"
 cd /
@@ -239,11 +258,17 @@ cat "/out/dist/node-$suffix.features.txt"
 apk list --installed > /work/apk.list
 [ -z "$sysroot" ] || apk --root "$sysroot" list --installed > /work/apk-sysroot.list
 python3 -I /scripts/link-inputs.py /work/maps/node.map "$tree/out" > /work/inputs.txt
+grep -q '/libnode_crates\.a$' /work/inputs.txt || die "the link of node has no libnode_crates.a (Temporal)"
+crates=$(sed -n 's/^license *= *"\(.*\)"$/\1/p' "$tree"/deps/crates/vendor/*/Cargo.toml | sort -u | paste -sd ';' -)
+crates="$crates;std of Rust: $(apk list --installed rust | sed -n 's/^[^(]*(\(.*\)) \[installed\]$/\1/p')"
 {
     echo "# The input files of the static link of node."
     echo "# FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE"
     while read -r f; do
         case $f in
+            # node_crates: the crates of deps/crates/vendor and the std
+            # of Rust (rust of Alpine), with their licences.
+            "$tree"/*/libnode_crates.a) printf '%s\tnode\t%s\t%s\t%s\n' "$f" "$PKG_VERSION" "$crates" "$name" ;;
             "$tree"/*) printf '%s\tnode\t%s\t-\t%s\n' "$f" "$PKG_VERSION" "$name" ;;
             *)
                 root=/ list=/work/apk.list rel=$f

@@ -5,7 +5,9 @@ Linux host (amd64, arm64, i686, armv7, armv6, riscv64, ppc64le, s390x,
 loongarch64). It runs the `unkernel` rung of podvm: Linux on
 wasm64, which needs JSPI, memory64 and SIMD of WebAssembly. V8 14.6 has
 each of them with no flag; Node.js 24 (V8 13.6) needs
-`--experimental-wasm-jspi`.
+`--experimental-wasm-jspi`. It also has the Temporal API (the global
+`Temporal`, from the Rust crate temporal_rs) from the release
+`26.14.0.2`.
 
 ## Assets
 
@@ -16,7 +18,7 @@ For each host ARCH (`amd64`, `arm64`, `i686`, `armv7`, `armv6`,
 | Asset | Member or contents |
 | --- | --- |
 | `node-RELEASE-linux-ARCH.tar.gz` | `./bin/node` |
-| `node-RELEASE-linux-ARCH.features.txt` | the V8 version, and for each feature of WebAssembly (`simd`, `memory64`, `jspi`) `yes` when it runs with no flag, else `no` and the error (`features.mjs`, "Hosts") |
+| `node-RELEASE-linux-ARCH.features.txt` | the V8 version, and for each feature of WebAssembly (`simd`, `memory64`, `jspi`) and `temporal` `yes` when it runs with no flag, else `no` and the error (`features.mjs`, "Hosts") |
 | `node-RELEASE-linux-ARCH.linked.txt` | each input file of the static link, its owner, its licence and its source asset |
 | `node-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build (of the container, and of the sysroot of a cross build), its version and licence |
 
@@ -26,6 +28,22 @@ The source, one copy for all hosts:
 | --- | --- |
 | `node-v26.14.0.tar.xz` | the release tarball of upstream, with the source of each dependency in `deps/` |
 | `SHASUMS256.txt`, `SHASUMS256.txt.sig` | the SHA-256 of the files of the release of upstream, and its signature by a release key of Node.js |
+
+## Temporal
+
+`configure --v8-enable-temporal-support` stops when it finds no cargo
+or rustc. `build.sh` installs `rust` and `cargo` of Alpine. cargo builds
+`deps/crates` (temporal_rs, temporal_capi and the crates of ICU4X)
+offline (`--frozen`) from `deps/crates/vendor` of the tarball into the
+static library `node_crates`. A host of `build.cross` also gets `rust`
+of Alpine of the host in the sysroot: rustc of Alpine has the target
+`TRIPLE-alpine-linux-*` of each arch of Alpine, and `/work/rustsys` gives
+it the std of amd64 and of the host (`cross_rust` of `cross.sh`; the two
+packages must have the same version). `config.gypi` gets
+`cargo_rust_target`. `linked.txt` gives the licences of `libnode_crates.a`
+(the licences of the vendored crates and of the std of Rust; none is
+copyleft). `features.mjs` adds a day to a `Temporal.PlainDate` and reads
+the offset of a `Temporal.ZonedDateTime` in Europe/Berlin.
 
 ## Hosts
 
