@@ -1,0 +1,59 @@
+# The static PRoot of rootless-containers: proot with the persistent
+# chown of the extended attribute user.rootlesscontainers, for the builds
+# of Apptainer as a user. scripts/pkg.py reads this file. Each pin is
+# exact: the image by its digest, each git source by its commit, each
+# tarball by its SHA-256 and, when upstream signs it, by its signature.
+name = "proot-rootless"
+version = "5.4.0.4"
+summary = "PRoot 5.4.0-rootless.4 of rootless-containers (the persistent chown of user.rootlesscontainers) with talloc 2.5.0 and protobuf-c 1.5.2, fully static with musl"
+licence = "GPL-2.0-or-later"
+licence-note = "PRoot is GPL-2.0-or-later (COPYING of the source); src/rootlesscontainers/ is Apache-2.0 (COPYING.APACHE2); lib/uthash (the dep uthash, headers) is BSD-1-Clause. talloc is LGPL-3.0-or-later, libprotobuf-c is BSD-2-Clause. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6"]
+
+[source]
+repo = "https://github.com/rootless-containers/PRoot.git"
+ref = "v5.4.0-rootless.4"
+commit = "ca000c867133c9ec59bb3d9da0c5fffe17f67daf"
+note = "The version of upstream is 5.4.0-rootless.4: pkg.toml writes it 5.4.0.4, because a version of static-pkgs has digits and dots only; proot -V reports 5.4.0-rootless.4. The tag is the tag object 63a093f87fae80554789b680e0458476be255765, with no signature, and upstream publishes no source tarball: the source asset is the git archive of the commit. Apptainer 1.6.0 bundles 5.4.0-rootless.3 in its rpm; rootless.4 adds only the header libgen.h for basename(3) of musl. The program is bin/proot-rootless, so that it does not replace bin/proot of pkgs/proot in one PREFIX."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "uthash"
+version = "2.3.0"
+repo = "https://github.com/troydhanson/uthash.git"
+ref = "v2.3.0"
+commit = "e493aa90a2833b4655927598f169c31cfcdf7861"
+licence = "BSD-1-Clause"
+note = "The pin of pkgs/proot. The submodule lib/uthash of PRoot at v5.4.0-rootless.4 is this commit (the tag v2.3.0 of uthash, a light tag). The git archive of PRoot has no submodule: the build puts the git archive of uthash at lib/uthash. Headers only."
+
+[[dep]]
+name = "talloc"
+version = "2.5.0"
+tarball = "https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz"
+tarball-sha256 = "912afa237510ae542a7733998eb18a12bcda35ab6729c8e2ddb43e8d0ebab007"
+signature = "https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.asc"
+signer = "9147A339719518EE9011BCB54793916113084025"
+licence = "LGPL-3.0-or-later"
+note = "The pin and the key of pkgs/proot: the Samba Library Distribution Key; it signs the uncompressed tar. The build links talloc.c and lib/replace/replace.c (LGPL-3.0-or-later)."
+
+[[dep]]
+name = "protobuf-c"
+version = "1.5.2"
+tarball = "https://github.com/protobuf-c/protobuf-c/releases/download/v1.5.2/protobuf-c-1.5.2.tar.gz"
+tarball-sha256 = "e2c86271873a79c92b58fef7ebf8de1aa0df4738347a8bd5d4e65a80a16d0d24"
+licence = "BSD-2-Clause"
+note = "Upstream signs no tarball; the SHA-256 is the one of the formula protobuf-c of Homebrew for the same URL (2026-12-09). The tag v1.5.2 is the commit 4719fdd7760624388c2c5b9d6759eb6a47490626. The build links the runtime library libprotobuf-c only (no protoc-c)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
