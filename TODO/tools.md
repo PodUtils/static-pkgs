@@ -1047,9 +1047,21 @@ release must be static (no `PT_INTERP`, no `DT_NEEDED`).
   `exec --writable` (fuse2fs mounts the overlay partition with
   `offset=`, fuse-overlayfs joins them). With `/dev/fuse` mode 0600,
   squashfuse_ll of the user fails to open it.
-* Not measured: the other eight hosts, `exec` on a GitHub runner, an
-  encrypted SIF image (gocryptfs, cryptsetup), `--net`, `--fakeroot`
-  with `/etc/subuid`.
+* Measured (2026-12-09, amd64, the published squashfuse-0.6.5,
+  gocryptfs-2.7.0, e2fsprogs-1.47.4.2 and a local build of apptainer
+  1.6.0, in an Alpine container as a user with `/dev/fuse`): `apptainer
+  build --passphrase` makes a SIF image with a partition "Gocryptfs
+  squashfs", and `exec --passphrase` runs it (squashfuse_ll, then
+  gocryptfs, then squashfuse_ll of the plain image).
+* `--net` is not measured: the non-setuid tree allows `--net` as root
+  only ("network requires root or a suid installation"), and root of
+  this VM, also in a privileged container, stops with "Requesting
+  capability set 0x000001ffffffffff while permitted capability set is
+  0x000001fffeffffff" (no CAP_SYS_RESOURCE). The CNI plugins bridge and
+  firewall need `iptables` on the host ("failed to locate iptables").
+* Not measured: `exec` on a GitHub runner (the dry run 48147964147
+  passed the check on nine hosts), an encrypted SIF image of root
+  (cryptsetup), `--fakeroot` with `/etc/subuid`.
 
 ## Approach
 
@@ -1096,7 +1108,7 @@ CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/apptainer/check.s
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -1111,8 +1123,14 @@ image as a user.
 * Read: the rpm spec of Apptainer 1.6.0 bundles archivemount-ng `1b`
   (C++, libarchive, libfuse 3); its upstream is
   git.sr.ht/~nabijaczleweli/archivemount-ng, and Debian has the tarball.
-* Not measured: a static build with musl, and the source asset of each
-  part.
+* Measured (2026-12-09, amd64, local): `scripts/build.sh archivemount
+  1.3` and its `check.sh` pass (archivemount 1c, libarchive 3.8.11 with
+  zlib, bzip2, xz, zstd and lz4, libfuse 3.18.3; `linked.txt` 0
+  faults). As root in a container with `/dev/fuse`, archivemount mounts
+  a tar.gz and a file reads. With apptainer 1.6.0.1 (local) in one
+  PREFIX, as a user: `apptainer exec --bind d.tar.gz:/data:archive-src=/`
+  reads a file of the archive.
+* Not measured: the other eight hosts.
 
 ## Approach
 
@@ -1121,11 +1139,20 @@ image as a user.
 2. Add the link `libexec/apptainer/bin/archivemount` to the archive of
    Apptainer in its next release.
 
+## Decision
+
+* The source is the signed `.orig.tar.gz` of Debian (the same files as
+  the signed tag `1c` of sr.ht): pkg.py refuses the `~` of the URL of
+  sr.ht. The version is `1.3` for `1c` (pkg.py takes digits and dots).
+* Done: `pkgs/archivemount` and the link in `pkgs/apptainer` (release
+  `1.6.0.1`). Open: a dry run of nine hosts and the releases.
+
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
-sh scripts/build.sh archivemount VERSION amd64 OUT/archivemount
+sh scripts/build.sh archivemount 1.3 amd64 OUT/archivemount
+CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/archivemount/check.sh OUT/archivemount/dist 1.3 amd64
 ```
 
 # T-031: The PRoot of rootless-containers for the builds of Apptainer as a user
@@ -1135,7 +1162,7 @@ sh scripts/build.sh archivemount VERSION amd64 OUT/archivemount
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -1151,8 +1178,18 @@ file of the image belongs to root.
 * Read: the rpm spec of Apptainer 1.6.0 (`PRoot_version
   5.4.0-rootless.3`, github.com/rootless-containers/PRoot); the fork
   needs protobuf-c and talloc.
-* Not measured: a static build with musl, and the hosts of the fork
-  (`pkgs/proot` builds five hosts).
+* Measured (2026-12-09, amd64, local): `scripts/build.sh proot-rootless
+  5.4.0.4` and its `check.sh` pass: `-V` gives 5.4.0-rootless.4, and a
+  chown under `-0` stays in `user.rootlesscontainers` (the real owner
+  stays). With apptainer 1.6.0.1 (local) as a user in a container:
+  `apptainer build t.sif oci:DIR` of an OCI layout with a file of owner
+  1234:5678 gives that file the owner 1234/5678 in the squashfs
+  (`unsquashfs -lln`). With `APPTAINER_IGNORE_PROOT=1`, or with the
+  proot of the release proot-5.5.0.1 at the link, the owner is 0/0.
+  A sandbox source loses the attribute in the copy of the build: the
+  owner is 0/0 with each proot.
+* Not measured: the hosts arm64, i686, armv7 and armv6. PRoot 5.4.0 has
+  code for x86_64, x86, arm, arm64 and sh4 only (`src/arch.h`).
 
 ## Approach
 
@@ -1162,8 +1199,23 @@ file of the image belongs to root.
 2. Point the link `libexec/apptainer/bin/proot` of the archive of
    Apptainer to it in its next release.
 
+## Decision
+
+* The package is `proot-rootless` with the program `bin/proot-rootless`:
+  `bin/proot` of `pkgs/proot` stays in the same PREFIX. Apptainer looks
+  for the name `proot` only (`FindBin`: `libexec/apptainer/bin`, then
+  `PATH`), so `pkgs/apptainer` (release `1.6.0.1`) links
+  `libexec/apptainer/bin/proot -> ../../../bin/proot-rootless`.
+* The tag is `v5.4.0-rootless.4` (Apptainer 1.6.0 pins rootless.3;
+  rootless.4 adds the header libgen.h for musl). The version is
+  `5.4.0.4` (pkg.py takes digits and dots).
+* Done: `pkgs/proot-rootless` and the link. Open: a dry run of the five
+  hosts and the releases.
+
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
+sh scripts/build.sh proot-rootless 5.4.0.4 amd64 OUT/proot-rootless
+CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/proot-rootless/check.sh OUT/proot-rootless/dist 5.4.0.4 amd64
 ```
