@@ -691,7 +691,7 @@ installs `openssh-keygen`.
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -706,6 +706,18 @@ not run them: the build image has no wine.
   `scripts/check-pe.py`; no `--version` ran.
 * Alpine 3.24 has `wine` (about 418 MiB). The runner of the check is
   ubuntu-24.04.
+* Read: `release.yml` runs `check.sh` on the runner (ubuntu-24.04) as
+  the user of the runner, with docker. `ck_scratch` of
+  `scripts/pkgchecklib.sh` already uses docker there.
+* Measured 2026-12-10: `apk add wine` in a container of `build.image`
+  gives wine-11.0 (about 17 s). Under it, with `--network none`,
+  `tailscale.exe --version` and `tailscaled.exe --version` of the
+  windows-amd64 build give `1.106.4`, the commit
+  `495fc46e0376ace00c2c941cafd9d43a7be01e73` and the long version
+  `1.106.4-t495fc46e0-g8c22e2f8a` (exit 0). The check of windows-amd64
+  takes 50 s. With a `wine` on PATH that gives `1.106.3`, the check
+  stops ("gives '1.106.3', not '1.106.4'"); with a `wine` that fails,
+  the check stops ("wine tailscale.exe --version fails").
 
 ## Approach
 
@@ -714,11 +726,30 @@ not run them: the build image has no wine.
    the image), and compare with the version of pkg.toml.
 2. Keep the exact skip only when wine cannot start.
 
+## Decision
+
+* 2026-12-10: `check-windows.sh` runs both programs under the `wine` of
+  the host, else under wine of Alpine in a container of `build.image`
+  (`apk add wine`, `docker commit`, then `docker run --network none`).
+  It compares the first line with `version`, the line `tailscale
+  commit` with `source.commit`, and the long version with
+  `VERSION-tCOMMIT9-gQUEUE9` and the line `other commit`. A failure of
+  `apk add` or of wine stops the check. It skips the step only with no
+  `wine` command and no `docker` command. `release.yml` does not change.
+
 ## Prove
 
 ```sh
 sh pkgs/tailscale-ws/check.sh OUT/dist 1.106.4 windows-amd64
 ```
+
+## Done
+
+2026-12-10. The command of Prove passes on the local build of
+windows-amd64 (wine-11.0 of Alpine in a container of `build.image`):
+both programs give `1.106.4` and the long version
+`1.106.4-t495fc46e0-g8c22e2f8a`. Not measured: the check on a runner of
+GitHub.
 
 # T-037: The notes of a release name no signer for a tarball with no signature
 

@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**38 entries: 1 open, 2 partial, 0 blocked, 35 done.**
+**38 entries: 0 open, 2 partial, 0 blocked, 36 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 1 | 1 | 0 | 16 | 18 |
+| P2 | 0 | 1 | 0 | 17 | 18 |
 | P3 | 0 | 1 | 0 | 9 | 10 |
-| **All** | 1 | 2 | 0 | 35 | 38 |
+| **All** | 0 | 2 | 0 | 36 | 38 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -74,6 +74,6 @@ entries.
 | [T-033](tools.md) | P2 | L | M3 | feature | partial | A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34) |
 | [T-034](tools.md) | P3 | S | M3 | chore | partial | The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35) |
 | [T-035](pipeline.md) | P3 | S | M3 | feature | done | Check the SSH signature of a signed git tag |
-| [T-036](pipeline.md) | P2 | S | M3 | feature | open | Run the Windows programs of tailscale-ws in the check |
+| [T-036](pipeline.md) | P2 | S | M3 | feature | done | Run the Windows programs of tailscale-ws in the check |
 | [T-037](pipeline.md) | P3 | S | M3 | defect | done | The notes of a release name no signer for a tarball with no signature |
 | [T-038](pipeline.md) | P3 | M | M3 | feature | done | Check the SSH signatures of the other SSH-signed tags |
