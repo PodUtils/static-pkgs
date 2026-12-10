@@ -4,9 +4,9 @@
 # signature.
 name = "criu"
 version = "4.3.1"
-summary = "CRIU 4.3.1 (criu: checkpoint and restore of Linux processes) with protobuf-c, libnl, libnet, libcap, libuuid and LZ4, fully static with musl"
+summary = "CRIU 4.3.1 (criu: checkpoint and restore of Linux processes) with protobuf-c, libnl, libnet, libuuid and LZ4, fully static with musl"
 licence = "GPL-2.0-only"
-licence-note = "criu is GPL-2.0-only (COPYING of the source); the files in lib/ are LGPL-2.1-only, and the files in images/ (the protobuf schemas) are MIT. libnl is LGPL-2.1-only, libnet is BSD-2-Clause, libprotobuf-c is BSD-2-Clause, libcap is BSD-3-Clause OR GPL-2.0-only, libuuid of util-linux is BSD-3-Clause, LZ4 (lib/) is BSD-2-Clause. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+licence-note = "criu is GPL-2.0-only (COPYING of the source); the files in lib/ are LGPL-2.1-only, and the files in images/ (the protobuf schemas) are MIT. libnl is LGPL-2.1-only, libnet is BSD-2-Clause, libprotobuf-c is BSD-2-Clause, libcap (its header sys/capability.h only) is BSD-3-Clause OR GPL-2.0-only, libuuid of util-linux is BSD-3-Clause, LZ4 (lib/) is BSD-2-Clause. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
 hosts = ["amd64"]
 
 [source]
@@ -56,7 +56,7 @@ tarball-sha256 = "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb
 signature = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.sign"
 signer = "38A644698C69787344E954CE29EE848AE2CCF3F4"
 licence = "BSD-3-Clause OR GPL-2.0-only"
-note = "The pin and the key of pkgs/libcap: Andrew G. Morgan, the maintainer of libcap; kernel.org signs the tar that xz holds."
+note = "The pin and the key of pkgs/libcap: Andrew G. Morgan, the maintainer of libcap; kernel.org signs the tar that xz holds. criu uses its header sys/capability.h only; the link has no file of libcap."
 
 [[dep]]
 name = "util-linux"

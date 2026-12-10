@@ -20,6 +20,7 @@ export PKG_CONFIG="pkgconf --static"
 dep_ac protobuf-c --disable-protoc CFLAGS="-O2 -fPIC"
 dep_ac libnl --disable-cli --disable-debug CFLAGS="-O2 -fPIC"
 dep_ac libnet --disable-doxygen-doc --disable-samples CFLAGS="-O2 -fPIC"
+# libcap: the header sys/capability.h only (criu links no libcap).
 dep_libcap
 dep_ac util-linux --disable-all-programs --enable-libuuid --disable-nls --without-python \
     --without-systemd --without-udev CFLAGS="-O2 -fPIC"
@@ -43,5 +44,5 @@ b=/work/stage/bin
 line=$($b/criu --version | head -n1)
 [ "$line" = "Version: $PKG_VERSION" ] || die "criu --version gives '$line'"
 pack criu /work/stage
-linked dep:protobuf-c dep:libnl dep:libnet dep:libcap dep:util-linux dep:lz4
+linked dep:protobuf-c dep:libnl dep:libnet dep:util-linux dep:lz4
 finish
