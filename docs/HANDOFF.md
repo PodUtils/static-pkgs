@@ -71,8 +71,12 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 ## Next steps
 
-1. Dispatch directly (the probe passed). A test machine needs a
-   `[test machine] requested` issue.
+1. The dispatch probe failed on 2026-12-10: `gh workflow run` gives
+   HTTP 422 "Actions has been disabled for this user". Each run of a
+   workflow needs a `[gh action] requested` issue (`docs/maintenance.md`,
+   "A run of a workflow"), until Q-004 has an answer. Do not push to
+   `main` while a request for `main` or a release waits. A test machine
+   needs a `[test machine] requested` issue.
 2. `T-032`: the package gvx (rungvx with the patches of GitHub #33).
 3. `T-033`: the package tailscale-ws, linux hosts, patches P1 to P6.
    Read GitHub #35 for the answers to Q-001 to Q-003.

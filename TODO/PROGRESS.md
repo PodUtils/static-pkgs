@@ -41,3 +41,7 @@
   Authenticode signatures. These need keys that are not
   `github.token`. Who holds the keys, and does a secret of the
   repository hold them?
+- Q-004 (GitHub #35): The dispatch probe failed on 2026-12-10 (HTTP 422,
+  "Actions has been disabled for this user"). Each run now needs a
+  `[gh action] requested` issue. Can the owner enable the dispatch of
+  workflows for the account of the session?
