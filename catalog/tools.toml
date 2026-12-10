@@ -771,6 +771,15 @@ upstream = "https://github.com/tailscale/tailscale"
 asked-by = "owner"
 
 [[tool]]
+name = "tailscale-ws"
+state = "recipe"
+package = "tailscale-ws"
+strategy = "source"
+upstream = "https://github.com/tailscale/tailscale"
+asked-by = "GitHub #34"
+notes = "tailscaled, tailscale and derper from the tag of upstream with the patch queue P1 to P6 (DERP over WebSocket for each region, the rebind fix, a deeper DERP write queue); T-033."
+
+[[tool]]
 name = "tailcat"
 state = "published"
 package = "tailcat"

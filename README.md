@@ -140,6 +140,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
 | rungvx | recipe | [gvx](pkgs/gvx/README.md) | - | source | podvm (GitHub #33, T-032) |
+| tailscale-ws | recipe | [tailscale-ws](pkgs/tailscale-ws/README.md) | - | source | GitHub #34 |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

@@ -1380,7 +1380,7 @@ CHECK_STATIC=PATH sh pkgs/gvx/check.sh OUT/gvx/dist 0.37.10002026120700 amd64
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -1399,9 +1399,21 @@ each release of upstream.
   measurements; P3 has a diff against v1.106.4. P2, P5 and P6 are
   small. P7, P8 and P9 are larger and start as a canary.
 * `pkgs/tailscale` is a mirror of the stock binaries and stays.
-* Not measured: the build in the container of static-pkgs, a Windows
-  target of `release.yml`, and an automatic rebuild on a release of
-  upstream.
+* Measured 2026-12-10: v1.106.4 is the latest stable tag (commit
+  `495fc46e0376ace00c2c941cafd9d43a7be01e73`). Its `go.mod` asks for go
+  1.27.4; Alpine 3.24 has Go 1.26.12. `git archive` of a tag with
+  `gzip -n` gives the bytes of the tarball of GitHub (v1.106.3: the pin
+  of `pkgs/tailscale`).
+* Measured: on v1.106.4, a DERP connection over WebSocket reports no
+  local address (`derphttp.Client.LocalAddr` gives "client not
+  connected"), and `maybeCloseDERPsOnRebind` closes it. The tests of P3
+  and P6 fail on v1.106.4 and pass with the patches.
+* Measured: Go 1.27.4 cross-builds `tailscaled`, `tailscale` and
+  `derper` of the patched tree for amd64, arm64, 386, arm (6, 7),
+  riscv64, ppc64le, s390x, loong64 and windows amd64.
+* Not measured: a Windows target of `release.yml`, an automatic rebuild
+  on a release of upstream, and the throughput of the binaries of this
+  package.
 
 ## Approach
 
@@ -1416,11 +1428,30 @@ each release of upstream.
 4. A scheduled workflow polls the tags of upstream and publishes when
    each check passes (the owner, 2026-12-10). Sigstore only.
 
+## Decision
+
+* 2026-12-10: step 1 (Linux, P1 to P6). `pkgs/tailscale-ws` builds Go
+  1.27.4 from its signed source (a `[[dep]]`) with the Go of Alpine as
+  the bootstrap toolchain, applies `patches/` with `git apply` (a patch
+  that does not apply stops the build), runs `go mod vendor` and `go
+  mod verify`, runs `TestRelayPatch*` of the packages that the patches
+  change, and builds from `vendor/` with `CGO_ENABLED=0`, `-trimpath`,
+  `-buildvcs=false` and the tag `ts_debug_websockets`. The version
+  comes from `cmd/mkversion` of upstream: short `1.106.4`, long
+  `1.106.4-t495fc46e0-gQUEUE`; `QUEUE` is the git tree ID of `patches/`.
+  The source assets add the vendor tree (MPL-2.0 modules are in the
+  links). Knobs: `TS_DERP_WS_REGIONS` (empty), `TS_DERP_WRITE_QUEUE_DEPTH`
+  (256), `TS_PREFER_DERP_REGION` (unset).
+* Next steps: Windows amd64 with the installer, and the scheduled
+  workflow (the rulings of the owner of 2026-12-10, `docs/decisions.md`);
+  then P7, P8 and P9 as a canary.
+
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
-sh scripts/build.sh tailscale-ws VERSION amd64 OUT/tailscale-ws
+sh scripts/build.sh tailscale-ws 1.106.4 amd64 OUT/tailscale-ws
+CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/tailscale-ws/dist 1.106.4 amd64
 ```
 
 # T-034: The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35)

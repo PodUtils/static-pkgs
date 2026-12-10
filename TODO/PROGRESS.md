@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 35 entries: 2 open, 2 partial, 0 blocked, 31 done.
+`TODO/INDEX.md` holds 35 entries: 1 open, 3 partial, 0 blocked, 31 done.
 
 ## State
 
@@ -21,7 +21,7 @@
 
 ## Work order
 
-1. `T-033` (open): A patched static Tailscale, tailscale-ws (GitHub #34).
+1. `T-033` (partial): A patched static Tailscale, tailscale-ws (GitHub #34).
    The owner puts it first (2026-12-10). Steps: the linux hosts with
    patches P1 to P6; windows-amd64 with the installer; the scheduled
    publish on each tag of upstream; Sigstore only (`docs/decisions.md`,
