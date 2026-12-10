@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 38 entries: 1 open, 2 partial, 0 blocked, 35 done.
+`TODO/INDEX.md` holds 38 entries: 0 open, 2 partial, 0 blocked, 36 done.
 
 ## State
 
@@ -29,10 +29,11 @@
    published (2026-12-10). The scheduled
    publish (`tailscale-ws-upstream.yml`) is on `main`. The Windows step
    (windows-amd64, `scripts/check-pe.py`, the NSIS installer) is on
-   `main` and ships as `tailscale-ws-1.106.4.1` after its dry run.
-   `T-036` runs the Windows programs in the check.
-2. `T-036` (open): Run the Windows programs of tailscale-ws in the check.
-3. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+   `main`, with the hosts i686, armv7, armv6, riscv64, ppc64le, s390x
+   and loongarch64 (a Go cross build) and the run of the Windows
+   programs under wine. It ships as `tailscale-ws-1.106.4.1`
+   after its dry run.
+2. `T-034` (partial): The relay with the sibling projects (GitHub #35).
 
 ## Questions for the owner
 
