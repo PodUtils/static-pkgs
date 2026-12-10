@@ -258,7 +258,11 @@ scripts/image.sh       the FROM scratch image of a release, and its check
 scripts/mirror.sh      the build of a mirror package ([mirror] of pkg.toml)
 scripts/mirror-check.sh  the check of a mirror package
 scripts/catalog.py     checks catalog/tools.toml, writes the table above
-.github/workflows/     release.yml (build and publish), lint.yml
+scripts/bump-tailscale-ws.py  updates pkgs/tailscale-ws to the latest
+                       stable tag of upstream (T-033)
+.github/workflows/     release.yml (build and publish), lint.yml,
+                       tailscale-ws-upstream.yml (the scheduled publish
+                       of tailscale-ws)
 ```
 
 The container gets `pkgs/NAME/` read-only at `/recipe`, an empty `/out`,

@@ -207,6 +207,89 @@ dispatch the release again from the current `main`.
    push with the record.
 6. Notify consuming repositories by a COORD issue (`COORD-NNN: subject (to OTHER)`).
 
+## The scheduled publish of tailscale-ws
+
+`.github/workflows/tailscale-ws-upstream.yml` publishes each new stable
+tag of upstream Tailscale as a release of `tailscale-ws` (`T-033`; the
+owner, 2026-12-10, "tailscale-ws automatic publish"). It applies to
+`tailscale-ws` only. It runs each 6 hours (minute 41) and on a manual
+dispatch.
+
+1. When a run of `release.yml` for `tailscale-ws` is queued or running,
+   the run stops with no change. The next run tries again.
+2. `scripts/bump-tailscale-ws.py` reads `releases/latest` of
+   `tailscale/tailscale`. A stable tag is `vX.Y.Z` with an even `Y`, not
+   a prerelease and not a draft. For a newer tag, it gets the commit of
+   the tag (`git ls-remote`), downloads the tarball of GitHub and gets its
+   SHA-256, and reads the `go` line of `go.mod`. When the Go version
+   changes, it gets the SHA-256 from `https://go.dev/dl/?mode=json&include=all`
+   and checks the signature (`.asc`) with the key of
+   `pkgs/tailscale-ws/keys/`. It applies each patch of `pkg.toml` in
+   order (`git apply`, as the build does). Then it writes `pkg.toml`, and
+   the `release` of the tool in `catalog/tools.toml` when the tool is
+   published. A fault writes no file.
+3. The job runs the checks with no network: `scripts/pkg.py check`,
+   `sh -n`, `shellcheck -s sh`, the self-tests, `scripts/catalog.py
+   render` and `check`. It makes sure that the tag does not exist and that
+   only `pkgs/tailscale-ws/pkg.toml`, `catalog/tools.toml` and `README.md`
+   change.
+4. The job commits the bump to `main` as `Azathothas
+   <ajamx101@gmail.com>` ("tailscale-ws: Update to the upstream tag
+   vX.Y.Z (scheduled publish)") and pushes it with `github.token`. A push
+   by `github.token` starts no workflow, so the job then starts
+   `release.yml` (`package=tailscale-ws`, `release=X.Y.Z`,
+   `dry_run=false`) with `gh workflow run`.
+5. `release.yml` builds, runs `check.sh` and the tests of the patches
+   (`TestRelayPatch*`), and pushes the tag only when all pass (section "A
+   release"). Then the run on the tag signs and publishes.
+
+The exit codes of `scripts/bump-tailscale-ws.py` (stdout has one line):
+
+| Exit | Meaning | stdout | The workflow |
+| --- | --- | --- | --- |
+| 0 | `pkg.toml` has the new tag | `X.Y.Z` | checks, commit, push, `release.yml` |
+| 10 | no new stable tag | the current version | stops (green) |
+| 20 | a patch does not apply to the new tag | `PATCH TAG` | one issue, stops |
+| 21 | upstream has a patch (`git apply --reverse --check` passes) | `PATCH TAG` | one issue, stops |
+| 1 | another fault (the network, a SHA-256, a signature, the form of `pkg.toml`) | - | fails (red) |
+| 2 | a usage fault | - | fails (red) |
+
+A failed patch: the workflow opens one issue `tailscale-ws: patch PATCH
+does not apply to TAG` (exit 20) or `tailscale-ws: upstream took PATCH`
+(exit 21), or updates the body of the open issue with that title. The
+body gives the output of `git apply --check` (the file and the line of
+the hunk). Nothing ships until a session fixes the patch queue:
+
+1. Treat the issue as a finding of the team (the author is
+   `github-actions[bot]`). Map it into `TODO/` (`T-033`).
+2. Reproduce it: `python3 -I scripts/bump-tailscale-ws.py --dry-run`.
+   For exit 20, rebase the patch on the new tag (`git format-patch`) and
+   keep its reason and its test. For exit 21, remove the patch from
+   `patches/` and from `patches` of `pkg.toml`, and record why.
+3. Run the tests of the patches in a local build (`sh scripts/build.sh
+   tailscale-ws VERSION amd64 OUTDIR`), push the change of the queue, and
+   close the issue. The next scheduled run makes the bump.
+
+A bump with no release: when the last change of `pkg.toml` is a
+scheduled publish, no release of its version exists, and no run of
+`release.yml` is queued or running, the workflow opens one issue
+`tailscale-ws: the release X.Y.Z is not published`. Read the failed run of
+`release.yml`, fix the cause, and dispatch `release.yml` again (or
+release `X.Y.Z.1`).
+
+The catalog: on a bump of a published tool, `catalog/tools.toml` names
+the new release before the run on the tag publishes it. Until then,
+`scripts/catalog.py check --releases` of `lint.yml` fails.
+
+To stop it: disable the workflow (`gh workflow disable
+tailscale-ws-upstream.yml -R PodUtils/static-pkgs`, or Actions, the
+workflow, "Disable workflow"). `gh workflow enable` starts it again. A run
+in progress stops with "Cancel run". A test of the script with no change:
+`python3 -I scripts/bump-tailscale-ws.py --dry-run` (`--tag TAG` for
+another tag; `--pkg-toml COPY --catalog COPY` for a copy;
+`--fetch-prefix https://fetch.web.pkgforge.dev/` in a session, where the
+proxy refuses `api.github.com`).
+
 ## Verify a published release
 
 `scripts/verify-release.sh` (`T-021`) verifies one release after the
