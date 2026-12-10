@@ -72,4 +72,4 @@ entries.
 | [T-031](tools.md) | P3 | M | M3 | feature | done | The PRoot of rootless-containers for the builds of Apptainer as a user |
 | [T-032](tools.md) | P2 | M | M3 | feature | open | A static rungvx of gvx with the patches of the TUN, inotify, netlink, console and link socket (GitHub #33) |
 | [T-033](tools.md) | P2 | L | M3 | feature | open | A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34) |
-| [T-034](tools.md) | P3 | S | M3 | chore | partial | Relay of the questions of the lead session to the operator (GitHub #35) |
+| [T-034](tools.md) | P3 | S | M3 | chore | partial | The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35) |

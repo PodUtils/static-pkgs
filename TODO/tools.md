@@ -1360,8 +1360,11 @@ each release of upstream.
    a `git format-patch` file with its reason and a test.
 2. Each behaviour change other than P3 and P4 is off until its knob
    turns it on. No region, host or tailnet is compiled in.
-3. A Windows asset and a scheduled check for a new tag of upstream need
-   changes of `release.yml`; record each as its own step.
+3. windows-amd64 (`tailscaled.exe`, `tailscale.exe`) with the installer;
+   a check of the PE file replaces `check-static.sh` (the owner,
+   2026-12-10).
+4. A scheduled workflow polls the tags of upstream and publishes when
+   each check passes (the owner, 2026-12-10). Sigstore only.
 
 ## Prove
 
@@ -1370,7 +1373,7 @@ python3 -I scripts/pkg.py check
 sh scripts/build.sh tailscale-ws VERSION amd64 OUT/tailscale-ws
 ```
 
-# T-034: Relay of the questions of the lead session to the operator (GitHub #35)
+# T-034: The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35)
 
 **Source:** GitHub #35
 **Category:** chore
@@ -1381,19 +1384,25 @@ sh scripts/build.sh tailscale-ws VERSION amd64 OUT/tailscale-ws
 
 ## Problem
 
-The operator reads the work of an unattended session on GitHub. The
-questions, blockers and requests for rulings of the lead need one place.
+The sibling projects of PodUtils pin the releases of static-pkgs and
+send asks by COORD issues. They need one place that lists the new
+releases to pin, the open asks of static-pkgs to them, and where they
+answer.
 
 ## Premise
 
-* GitHub #35 is that place. The lead amends its body (Q-NNN); the
-  operator answers by a comment.
+* GitHub #35 is that place (the owner, 2026-12-10, "Questions"). #28
+  lists the issues of the siblings that concern static-pkgs; #35 lists
+  what static-pkgs gives and asks.
+* The questions of the lead to the owner go to the chat of the session,
+  not to #35.
 
 ## Approach
 
-1. The lead adds each question to the body of #35 and to `Questions for
-   the owner` of `TODO/PROGRESS.md`.
-2. The lead copies each answer into `docs/decisions.md` and acts on it.
+1. The lead amends the body of #35 when a release, a COORD issue or an
+   answer changes.
+2. A sibling answers by a comment or by a COORD issue in its own
+   repository. The lead acts only on a member of the team.
 3. This entry stays `partial` while the relay is in use.
 
 ## Prove

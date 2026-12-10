@@ -47,6 +47,12 @@ and superseded rulings. `AGENTS.md` holds the short session rules.
 | 2026-12-03 | Sources with no tag | "use the sha256 or version as replacement for the missing tags". A `[source]` can be a tarball alone, pinned by its SHA-256 and the version, with no git tag and commit (`scripts/pkglib2.sh` `pkg_source_tarball`, `scripts/mirror.sh`). |
 | 2026-12-03 | Licences and mirrors | "I already accept licenses, other projects already redistribute binaries, stop being a lawyer". A licence question does not block a tool. A mirror of the static binaries of upstream is valid when they link copyleft libraries with no source asset (shellcheck, dwarfs). |
 | 2026-12-03 | Recipe source | The recipes of `pkgforge/soarpkgs` at the commit `55c774a5e24d9f17af69911a4d70884dfb566626` (later commits removed the recipes) are the reference for the source of each tool of the list. `fakeroot` is not wanted. |
+| 2026-12-10 | Dispatch by issue | The dispatch of workflows is disabled for the account of the session (HTTP 422). Request each run by a `[gh action] requested` issue (`docs/maintenance.md`, "A run of a workflow"). |
+| 2026-12-10 | tailscale-ws first | `T-033` (GitHub #34) goes before each other entry. |
+| 2026-12-10 | tailscale-ws automatic publish | A scheduled workflow polls the release tags of tailscale/tailscale. On a new tag it builds `tailscale-ws`, runs each check and the tests of the patches, and publishes only when all pass. This applies to `tailscale-ws` only. |
+| 2026-12-10 | tailscale-ws Windows | Build windows-amd64 (`tailscaled.exe`, `tailscale.exe`) from the same patched tree, with the installer, in the first Windows release. A check of the PE file replaces `check-static.sh` for Windows. |
+| 2026-12-10 | tailscale-ws signatures | Sigstore only (`SHA256SUMS.sigstore.json`). No minisign and no Authenticode until the owner gives keys. |
+| 2026-12-10 | Questions | The lead asks the owner in the chat of the session, with a recommendation, and then works unattended. The lead decides trivial questions itself. GitHub #35 is the relay with the sibling projects of PodUtils, not with the owner. |
 
 ## Calls made without a ruling
 

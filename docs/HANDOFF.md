@@ -31,8 +31,9 @@ State (2026-12-10):
   published (2026-12-09). `scripts/verify-release.sh` gives 0 faults for
   each. `T-014`, `T-020`, `T-028`, `T-030` and `T-031` are done.
 * New requests: GitHub #33 (`T-032`, rungvx of gvx with five patches)
-  and GitHub #34 (`T-033`, tailscale-ws). Q-001 to Q-003 of #34 wait
-  for the owner in GitHub #35 (the relay, `T-034`).
+  and GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
+  `docs/decisions.md`). GitHub #35 is the relay with the sibling
+  projects (`T-034`). Ask the owner in the chat of the session.
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
   published releases; `verify.yml` runs them each week (`T-021`).
   `scripts/guest-check.sh` runs the check of a foreign host in a TCG
@@ -74,12 +75,12 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 1. The dispatch probe failed on 2026-12-10: `gh workflow run` gives
    HTTP 422 "Actions has been disabled for this user". Each run of a
    workflow needs a `[gh action] requested` issue (`docs/maintenance.md`,
-   "A run of a workflow"), until Q-004 has an answer. Do not push to
+   "A run of a workflow"; the owner, 2026-12-10). Do not push to
    `main` while a request for `main` or a release waits. A test machine
    needs a `[test machine] requested` issue.
 2. `T-033` first (the owner, 2026-12-10), then `T-032` (gvx).
 3. `T-033`: the package tailscale-ws, linux hosts, patches P1 to P6.
-   Read GitHub #35 for the answers to Q-001 to Q-003.
+   Then windows-amd64 with the installer, and the scheduled publish.
 4. COORD-011 (#32, to all): podos, podvm, podssh and podnet answered.
    podcrates keeps zig 0.16.0 and cargo-zigbuild 0.23.4 (an open entry of podcrates).
    Close #32 with `Result:` when podcrates moves, and set it closed in
@@ -155,7 +156,7 @@ Lessons of 2026-12-08:
 
 `TODO/issues.md` maps each issue to its entries. Open on 2026-12-10: #28
 is the tracker; #32 is a COORD message; #33 (`T-032`) and #34 (`T-033`)
-are requests; #35 is the relay with the operator (`T-034`). issue-sync
+are requests; #35 is the relay with the sibling projects (`T-034`). issue-sync
 sets the state of each issue from `TODO/github.txt`: close a COORD issue
 there too, else issue-sync opens it again. issue-sync fails on an open
 issue that is not in the record after three days.
