@@ -1094,3 +1094,12 @@ release = "proot-rootless-5.4.0.4"
 strategy = "source"
 upstream = "https://github.com/rootless-containers/PRoot"
 asked-by = "owner (a helper of apptainer, T-031)"
+
+[[tool]]
+name = "rungvx"
+state = "recipe"
+package = "gvx"
+strategy = "source"
+upstream = "https://github.com/gfire-sigs/gvx"
+asked-by = "podvm (GitHub #33, T-032)"
+notes = "gVisor systrap behind a rootless CLI, with the patches of gfire-sigs/gvx#472, #473, #474, #475 and #478. The recipe waits for a run of release.yml."
