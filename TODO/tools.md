@@ -1417,9 +1417,14 @@ each release of upstream.
   a start of `tailscaled` in userspace mode, `scripts/pkg.py linked`).
   105 modules are in the links: Apache-2.0, BSD-3-Clause, MIT,
   BSD-2-Clause, ISC and `FTL OR GPL-2.0-or-later`.
+* Measured 2026-12-10: `scripts/bump-tailscale-ws.py` gives exit 10
+  against upstream. On a copy of `pkg.toml` set to v1.106.3 and Go
+  1.27.3, it gives exit 0 and the pins of v1.106.4 and Go 1.27.4 of
+  `pkg.toml` (the signature of Go passes, each patch applies); with a
+  changed context line in P3, it gives exit 20 and writes no file.
 * Not measured: the build of arm64 (CI), a Windows target of
-  `release.yml`, an automatic rebuild on a release of upstream, and the
-  throughput of the binaries of this package.
+  `release.yml`, a scheduled run on GitHub, and the throughput of the
+  binaries of this package.
 
 ## Approach
 
@@ -1432,7 +1437,9 @@ each release of upstream.
    a check of the PE file replaces `check-static.sh` (the owner,
    2026-12-10).
 4. A scheduled workflow polls the tags of upstream and publishes when
-   each check passes (the owner, 2026-12-10). Sigstore only.
+   each check passes (the owner, 2026-12-10). Sigstore only. State
+   2026-12-10: done in the recipe (`tailscale-ws-upstream.yml`,
+   `scripts/bump-tailscale-ws.py`); not run on GitHub yet.
 
 ## Decision
 
@@ -1448,8 +1455,23 @@ each release of upstream.
   The source assets add the vendor tree (the source of each module).
   Knobs: `TS_DERP_WS_REGIONS` (empty), `TS_DERP_WRITE_QUEUE_DEPTH`
   (256), `TS_PREFER_DERP_REGION` (unset).
-* Next steps: Windows amd64 with the installer, and the scheduled
-  workflow (the rulings of the owner of 2026-12-10, `docs/decisions.md`);
+* 2026-12-10: step 4 (the scheduled publish). `tailscale-ws-upstream.yml`
+  runs each 6 hours and on a dispatch. `scripts/bump-tailscale-ws.py`
+  reads `releases/latest` of upstream (a stable tag: `vX.Y.Z`, even `Y`,
+  no prerelease), gets the commit (the peeled tag), the SHA-256 of the
+  tarball, and the `go` line of `go.mod`; on a new Go, the SHA-256 of
+  go.dev and the signature by the key of `keys/`. It applies each patch
+  in order and writes `pkg.toml` (and the catalog of a published tool)
+  by an atomic rename. Exit 0 bumped, 10 no new tag, 20 a patch does not
+  apply, 21 upstream has a patch, 1 another fault. On 0 the workflow runs
+  the checks with no network, pushes the bump to `main` with
+  `github.token`, and starts `release.yml` with `dry_run: false`; the
+  build, `check.sh` and the tests of the patches decide the publish. On
+  20 or 21 it opens or updates one issue and ships nothing. It stops
+  while a run of `release.yml` for `tailscale-ws` is queued or running
+  (`docs/maintenance.md`, "The scheduled publish of tailscale-ws").
+* Next steps: Windows amd64 with the installer (the ruling of the owner
+  of 2026-12-10, `docs/decisions.md`); the first scheduled run on GitHub;
   then P7, P8 and P9 as a canary.
 
 ## Prove
@@ -1458,6 +1480,9 @@ each release of upstream.
 python3 -I scripts/pkg.py check
 sh scripts/build.sh tailscale-ws 1.106.4 amd64 OUT/tailscale-ws
 CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/tailscale-ws/dist 1.106.4 amd64
+python3 -I scripts/bump_tailscale_ws_test.py
+python3 -I scripts/bump-tailscale-ws.py --dry-run   # exit 10 while v1.106.4 is the latest tag
+actionlint .github/workflows/tailscale-ws-upstream.yml
 ```
 
 # T-034: The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35)
