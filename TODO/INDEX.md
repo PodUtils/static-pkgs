@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**44 entries: 4 open, 2 partial, 0 blocked, 38 done.**
+**44 entries: 3 open, 3 partial, 0 blocked, 38 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 3 | 0 | 0 | 18 | 21 |
+| P2 | 2 | 1 | 0 | 18 | 21 |
 | P3 | 1 | 2 | 0 | 10 | 13 |
-| **All** | 4 | 2 | 0 | 38 | 44 |
+| **All** | 3 | 3 | 0 | 38 | 44 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ entries.
 | [T-038](pipeline.md) | P3 | M | M3 | feature | done | Check the SSH signatures of the other SSH-signed tags |
 | [T-039](tools.md) | P3 | S | M3 | defect | done | The installer of tailscale-ws keeps stale stock files |
 | [T-040](tools.md) | P2 | M | M3 | feature | open | A static ntfs-3g with ntfsprogs (GitHub #42) |
-| [T-041](tools.md) | P2 | S | M3 | feature | open | A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42) |
+| [T-041](tools.md) | P2 | S | M3 | feature | partial | A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42) |
 | [T-042](tools.md) | P3 | M | M3 | feature | partial | A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42) |
 | [T-043](tools.md) | P3 | M | M3 | feature | open | A static criu, if feasible (GitHub #42) |
 | [T-044](tools.md) | P2 | L | M3 | feature | open | tailscale-ws P7: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43) |

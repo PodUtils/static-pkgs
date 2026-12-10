@@ -1765,7 +1765,7 @@ sh scripts/build.sh ntfs-3g VERSION amd64 OUT/ntfs-3g
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -1780,7 +1780,23 @@ A launcher of User-Mode Linux machines checkpoints a machine with
   `uml_mkcow` are small C with no dependency.
 * GitHub #42 asks for one home: podos owns the UML kernels
   (PodUtils/podos#46). static-pkgs builds the static tools of PodUtils
-  (AGENTS.md section 1), so static-pkgs takes it.
+  (AGENTS.md section 1), so static-pkgs takes it. podos can still ship
+  a client of its own.
+* Measured 2026-12-10: the tarball of user-mode-linux.sourceforge.net
+  is 50159 bytes, SHA-256 `f815f591...b69b60e`, no signature. The Debian
+  orig tarball 20070815.4 is a repack (other Makefiles, another tunctl).
+  Debian 20070815.4-2.1 has two patches: `fix-build-gcc14-2.patch`
+  (`moo/cow_sys.h`) and `fix-build-gcc14.patch` (`umlfs/` only).
+* Measured: with GCC 15.2 of alpine:3.24.4, `moo/` and `tunctl/` build
+  as they are; `uml_switch/` stops on an implicit declaration of
+  `memcpy` and `strcmp`; `mconsole/` needs readline (GPL-3.0-or-later,
+  not compatible with GPL-2.0-only).
+* Measured: on s390x (qemu-user), `uml_moo` of 20070815 takes a sector
+  that the COW bitmap marks from the backing file: it reads the bitmap
+  as `unsigned long` words, the UML kernel reads bytes.
+* Measured: AddressSanitizer finds three overflows in `uml_mconsole`
+  (a machine name of 11 or more characters, the `%128[` of sscanf, a
+  command of spaces only).
 
 ## Approach
 
@@ -1790,11 +1806,29 @@ A launcher of User-Mode Linux machines checkpoints a machine with
    compare; `uml_mconsole` against a fake mconsole server (a unix
    datagram socket that answers `version`).
 
+## Decision
+
+* `pkgs/uml-utilities`: the tarball of upstream (a source with no tag),
+  `fix-build-gcc14-2.patch` of the Debian tarball (a pinned `[[dep]]`
+  from snapshot.debian.org), and five local patches (no readline,
+  `string.h`, `-V`/`--version`, the bitmap in bytes, the bounds). Each
+  patch file has its reason and a reproducer.
+* Programs: `uml_mconsole`, `uml_moo`, `uml_mkcow`, `tunctl`,
+  `uml_switch`. Not `uml_net` (setuid by design) and not the other
+  directories.
+* `check.sh` with `umltest.py`: COW write and merge (`-b`, `-d -b`),
+  a fake mconsole socket (byte order of the host), three ports on
+  `uml_switch`, `tunctl` in `unshare -rn`.
+* Built and checked 2026-12-10: amd64, i686, riscv64 and s390x
+  (qemu-user). The other five hosts are not built locally.
+* Left: a release (`release.yml`, the nine hosts).
+
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
-sh scripts/build.sh uml-utilities VERSION amd64 OUT/uml-utilities
+sh scripts/build.sh uml-utilities 20070815 amd64 OUT/uml-utilities
+CHECK_STATIC=PATH sh pkgs/uml-utilities/check.sh OUT/uml-utilities/dist 20070815 amd64
 ```
 
 # T-042: A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42)
