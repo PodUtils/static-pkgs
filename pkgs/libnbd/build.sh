@@ -16,8 +16,9 @@ set -eu
 . /pkgs/fuse3/fuselib.sh
 
 # meson, samurai: libfuse. openssl: the check of the signature of
-# signify of libfuse.
-start meson samurai openssl
+# signify of libfuse. bash: configure of libnbd asks for bash 4 (for its
+# tests); with no bash, its test of the version gives an error of sh.
+start meson samurai openssl bash
 pkg_source
 export PKG_CONFIG="pkgconf --static"
 dep_libfuse3 libfuse
@@ -54,7 +55,7 @@ done
 stage_check
 b=/work/stage/bin
 for p in $progs; do
-    $b/$p --version > /work/v.txt 2>&1 || die "$p --version fails: $(cat /work/v.txt)"
+    "$b/$p" --version > /work/v.txt 2>&1 || die "$p --version fails: $(cat /work/v.txt)"
     sed -n 1p /work/v.txt | grep -qx "$p $PKG_VERSION" || die "$p --version gives '$(sed -n 1p /work/v.txt)'"
     sed -n 2p /work/v.txt | grep -qx "libnbd $PKG_VERSION" || die "$p does not link libnbd $PKG_VERSION"
 done
