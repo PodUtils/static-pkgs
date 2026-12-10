@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**43 entries: 4 open, 1 partial, 0 blocked, 38 done.**
+**44 entries: 5 open, 1 partial, 0 blocked, 38 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 2 | 0 | 0 | 18 | 20 |
+| P2 | 3 | 0 | 0 | 18 | 21 |
 | P3 | 2 | 1 | 0 | 10 | 13 |
-| **All** | 4 | 1 | 0 | 38 | 43 |
+| **All** | 5 | 1 | 0 | 38 | 44 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -82,3 +82,4 @@ entries.
 | [T-041](tools.md) | P2 | S | M3 | feature | open | A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42) |
 | [T-042](tools.md) | P3 | M | M3 | feature | open | A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42) |
 | [T-043](tools.md) | P3 | M | M3 | feature | open | A static criu, if feasible (GitHub #42) |
+| [T-044](tools.md) | P2 | L | M3 | feature | open | tailscale-ws P7: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43) |

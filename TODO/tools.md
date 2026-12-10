@@ -1867,3 +1867,48 @@ seccomp mode with criu.
 python3 -I scripts/pkg.py check
 sh scripts/build.sh criu VERSION amd64 OUT/criu
 ```
+
+# T-044: tailscale-ws P7: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43)
+
+**Source:** GitHub #43
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** L
+**Status:** open
+
+## Problem
+
+A node with no `CAP_NET_ADMIN` cannot force its UDP receive buffer
+(`SO_RCVBUFFORCE`) and stays at the default ceiling (416 KiB). On Colab
+CPU runtimes, the socket drops WireGuard datagrams in bursts
+(`UdpRcvbufErrors`), and inbound traffic over a direct path of 260 to
+300 ms stays at 1.4 to 3 MB/s, with any number of TCP streams.
+`tailscale-ws-1.106.4.2` does the same as stock: P1 to P6 do not change
+the UDP receive of magicsock.
+
+## Premise
+
+* Read: GitHub #43 (author of the team), with its measurements of
+  2026-12-10.
+* Not measured here: a Colab runtime. A local reproduction needs a
+  capped `net.core.rmem_max` and a delay of about 280 ms.
+
+## Approach
+
+1. A counter of the drops (`SO_RXQ_OVFL`, or `RcvbufErrors` of
+   `/proc/net/snmp`) in `tailscale debug metrics` and in the log.
+2. When the buffer cannot be forced: a receive goroutine for each socket
+   with `runtime.LockOSThread`, larger `recvmmsg` batches, and the
+   decrypt handed off through a queue.
+3. Check that UDP GRO is on where the kernel has it, and log it once.
+4. Later steps (larger): more than one socket for one peer pair; a
+   fallback to the private WebSocket DERP region when the drops climb.
+5. Each change is a patch of the queue with a test (`TestRelayPatchP7`).
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh tailscale-ws 1.106.4.3 amd64 OUT/tailscale-ws
+```
