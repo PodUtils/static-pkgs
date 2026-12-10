@@ -11,7 +11,9 @@ Exit 0 when each case passes, else 1.
 """
 
 import importlib.util
+import io
 import sys
+import tarfile
 import tempfile
 import tomllib
 from pathlib import Path
@@ -87,12 +89,21 @@ def fault(name: str, fn, *args) -> None:
         case(name, "no fault", "a fault")
 
 
+def rel(tag: str, **kw) -> dict:
+    return dict({"tag_name": tag, "prerelease": False, "draft": False}, **kw)
+
+
 def test_tags() -> None:
-    case("stable even minor", b.stable({"tag_name": "v1.106.4"}), "1.106.4")
-    case("odd minor is not stable", b.stable({"tag_name": "v1.107.0"}), None)
-    case("prerelease", b.stable({"tag_name": "v1.106.4", "prerelease": True}), None)
-    case("draft", b.stable({"tag_name": "v1.106.4", "draft": True}), None)
-    case("suffix", b.stable({"tag_name": "v1.106.4-pre"}), None)
+    case("stable even minor", b.stable(rel("v1.106.4")), "1.106.4")
+    case("odd minor is not stable", b.stable(rel("v1.107.0")), None)
+    case("prerelease", b.stable(rel("v1.106.4", prerelease=True)), None)
+    case("draft", b.stable(rel("v1.106.4", draft=True)), None)
+    case("no prerelease field", b.stable({"tag_name": "v1.106.4", "draft": False}), None)
+    case("a string prerelease", b.stable(rel("v1.106.4", prerelease="false")), None)
+    case("suffix", b.stable(rel("v1.106.4-pre")), None)
+    case("a final newline", b.stable(rel("v1.106.4\n")), None)
+    case("a leading zero", b.stable(rel("v1.0106.4")), None)
+    case("a tag that is not a string", b.stable(rel(["v1.106.4"])), None)
     case("order", b.key("1.108.0") > b.key("1.106.10") > b.key("1.106.9"), True)
     ls = f"{T1}\trefs/tags/v1.2.4\n{C2}\trefs/tags/v1.2.4^{{}}\n"
     case("peel annotated", b.peel(ls, "v1.2.4"), (C2, T1))
@@ -170,6 +181,23 @@ def diff(old: str, new: str) -> str:
     return f"diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-{old}\n+{new}\n"
 
 
+NEWFILE = "diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+x\n"
+
+
+def test_created() -> None:
+    two = diff("one", "two") + NEWFILE.format(path="t_test.go") + NEWFILE.format(path="u.go")
+    case("created files", b.created(two), (["t_test.go", "u.go"], 3))
+    case("created none", b.created(diff("one", "two")), ([], 1))
+    body = "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n--- /dev/null\n-+++ b/z\n"
+    case("a body line is not a header", b.created(body), ([], 1))
+    case("a glob path", b.created(NEWFILE.format(path="a*.go")), None)
+    real = sorted((HERE.parent / "pkgs" / "tailscale-ws" / "patches").glob("*.patch"))
+    for p in real:
+        news, count = b.created(p.read_text(encoding="utf-8"))
+        case(f"{p.name}: it creates its test and changes a file",
+             (any(n.endswith("_test.go") for n in news), len(news) < count), (True, True))
+
+
 def test_patches(d: Path) -> None:
     patches = []
     for i, (o, n) in enumerate([("one", "two"), ("two", "three")]):
@@ -177,9 +205,16 @@ def test_patches(d: Path) -> None:
         patches[-1].write_text(diff(o, n))
     bad = d / "bad.patch"
     bad.write_text(diff("zero", "nine"))
+    withtest = d / "withtest.patch"
+    withtest.write_text(diff("one", "two") + NEWFILE.format(path="x/relaypatch_p1_test.go"))
+    onlynew = d / "onlynew.patch"
+    onlynew.write_text(NEWFILE.format(path="a.txt"))
     for name, text, queue, want in [("stacked patches apply", "one", patches, 0),
                                     ("a patch does not apply", "one", [patches[0], bad], 20),
-                                    ("upstream has the patch", "two", patches, 21)]:
+                                    ("upstream has the patch", "two", patches, 21),
+                                    ("upstream has a patch with a new test", "two", [withtest], 21),
+                                    ("a patch with a new test does not apply", "zero", [withtest], 20),
+                                    ("a patch of new files only is not 21", "x", [onlynew], 20)]:
         tree = Path(tempfile.mkdtemp(dir=d)) / "src"
         tree.mkdir()
         (tree / "a.txt").write_text(text + "\n")
@@ -189,6 +224,27 @@ def test_patches(d: Path) -> None:
             case("the output names the file", "a.txt" in out, True)
         if want == 0:
             case("the queue is applied", (tree / "a.txt").read_text(), "three\n")
+
+
+def test_extract(d: Path) -> None:
+    for name, files, ok in [("a tarball", ["t-1/go.mod"], True), ("a tarball with .git", ["t-1/.git/config"], False),
+                            ("a tarball of two tops", ["t-1/go.mod", "u/x"], False)]:
+        tgz = d / f"{len(files)}{ok}.tar.gz"
+        with tarfile.open(tgz, "w:gz") as t:
+            for f in files:
+                info = tarfile.TarInfo(f)
+                t.addfile(info, io.BytesIO(b""))
+        dest = Path(tempfile.mkdtemp(dir=d)) / "src"
+        if ok:
+            case(name, b.extract(tgz, dest).name, "t-1")
+        else:
+            fault(name, b.extract, tgz, dest)
+    net = b.Net()
+    net.token = "T"
+    req, other = net.request("https://api.github.com/x"), net.request("https://go.dev/x")
+    case("the token is not sent on a redirect", (req.headers.get("Authorization"),
+                                                req.unredirected_hdrs.get("Authorization")), (None, "Bearer T"))
+    case("the token goes to api.github.com only", other.has_header("Authorization"), False)
 
 
 def test_write(d: Path) -> None:
@@ -208,9 +264,12 @@ def main() -> int:
     test_go()
     test_rewrite()
     test_catalog()
+    test_created()
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "p").mkdir()
         (Path(d) / "w").mkdir()
+        (Path(d) / "x").mkdir()
+        test_extract(Path(d) / "x")
         test_patches(Path(d) / "p")
         test_write(Path(d) / "w")
     print(f"bump_tailscale_ws_test: {len(FAILED)} failures")

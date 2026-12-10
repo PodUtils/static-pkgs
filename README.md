@@ -260,6 +260,8 @@ scripts/mirror-check.sh  the check of a mirror package
 scripts/catalog.py     checks catalog/tools.toml, writes the table above
 scripts/bump-tailscale-ws.py  updates pkgs/tailscale-ws to the latest
                        stable tag of upstream (T-033)
+scripts/bump_tailscale_ws_toml.py  the pkg.toml part of
+                       bump-tailscale-ws.py
 .github/workflows/     release.yml (build and publish), lint.yml,
                        tailscale-ws-upstream.yml (the scheduled publish
                        of tailscale-ws)

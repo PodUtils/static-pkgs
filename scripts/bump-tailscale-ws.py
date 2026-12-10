@@ -37,16 +37,23 @@ Exit codes (stdout has one line):
   10  no new stable tag: nothing changes; stdout is the current version
   20  a patch does not apply to the new tag: "PATCH TAG"; stderr and
       --report give the file and the hunk (the output of git apply)
-  21  upstream has a patch (git apply --reverse --check passes): "PATCH TAG"
+  21  upstream has a patch: "PATCH TAG". git apply --reverse --check
+      passes with --exclude of each file that the patch creates (its test
+      relaypatch_pN_test.go is not in upstream)
   1   another fault: nothing changes
   2   a usage fault (argparse)
 
-The self-test is scripts/bump_tailscale_ws_test.py.
+Only checked values (the version X.Y.Z, the object IDs, the SHA-256
+values, the date) go to a command, a URL, a file or stdout.
+scripts/bump_tailscale_ws_toml.py (loaded by its path) changes the text of
+pkg.toml and of the catalog. The self-test is
+scripts/bump_tailscale_ws_test.py.
 """
 
 import argparse
 import datetime
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -60,25 +67,26 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+_spec = importlib.util.spec_from_file_location("bump_tailscale_ws_toml", HERE / "bump_tailscale_ws_toml.py")
+T = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(T)
+Fault, TOOL, TARBALL, GO_DL = T.Fault, T.TOOL, T.TARBALL, T.GO_DL
+bounded, rewrite, go_dep, catalog_text = T.bounded, T.rewrite, T.go_dep, T.catalog_text
 PKG_TOML = ROOT / "pkgs" / "tailscale-ws" / "pkg.toml"
 CATALOG = ROOT / "catalog" / "tools.toml"
 API = "https://api.github.com/repos/tailscale/tailscale"
-TARBALL = "https://github.com/tailscale/tailscale/archive/refs/tags/{tag}.tar.gz"
 GO_JSON = "https://go.dev/dl/?mode=json&include=all"
-GO_DL = "https://go.dev/dl/"
-TAG = re.compile(r"^v([0-9]+)\.([0-9]+)\.([0-9]+)$")
-VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
-HEX40 = re.compile(r"^[0-9a-f]{40}$")
-HEX64 = re.compile(r"^[0-9a-f]{64}$")
+# fullmatch only: "$" of re.match also matches before a final newline.
+TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+HEX40 = re.compile(r"[0-9a-f]{40}")
+HEX64 = re.compile(r"[0-9a-f]{64}")
 GO_LINE = re.compile(r"^go[ \t]+([0-9][^ \t\r\n]*)[ \t]*$", re.M)
-TOOL = "tailscale-ws"
 NEW, PATCH_FAILS, UPSTREAM_HAS = 0, 20, 21
 NO_NEW = 10
-
-
-class Fault(Exception):
-    pass
 
 
 def say(msg: str) -> None:
@@ -91,8 +99,9 @@ def key(version: str) -> tuple[int, ...]:
 
 def stable(release: dict) -> str | None:
     """The version X.Y.Z of a stable release, else None."""
-    m = TAG.match(str(release.get("tag_name", "")))
-    if not m or release.get("prerelease") or release.get("draft"):
+    m = TAG.fullmatch(str(release.get("tag_name", "")))
+    # A value that is not exactly false (a missing field, a string) is not stable.
+    if not m or release.get("prerelease") is not False or release.get("draft") is not False:
         return None
     if int(m.group(2)) % 2:
         return None
@@ -111,7 +120,7 @@ def peel(lines: str, tag: str) -> tuple[str, str | None]:
     if direct is None:
         raise Fault(f"git ls-remote gives no tag {tag}")
     commit, obj = (peeled, direct) if peeled else (direct, None)
-    if not HEX40.match(commit) or (obj and not HEX40.match(obj)):
+    if not HEX40.fullmatch(commit) or (obj and not HEX40.fullmatch(obj)):
         raise Fault(f"git ls-remote gives no object ID for {tag}")
     return commit, obj
 
@@ -119,7 +128,7 @@ def peel(lines: str, tag: str) -> tuple[str, str | None]:
 def go_version(gomod: str) -> str:
     """The go line of go.mod: X.Y.Z (the build asks for this form)."""
     found = GO_LINE.findall(gomod)
-    if len(found) != 1 or not VERSION.match(found[0]):
+    if len(found) != 1 or not VERSION.fullmatch(found[0]):
         raise Fault(f"go.mod has no single line 'go X.Y.Z' (found {found})")
     return found[0]
 
@@ -135,7 +144,7 @@ def go_source(entries: list, version: str) -> tuple[str, str]:
                 name = f"go{version}.src.tar.gz"
                 if f.get("kind") == "source" and f.get("filename") == name:
                     sha = str(f.get("sha256", ""))
-                    if not HEX64.match(sha):
+                    if not HEX64.fullmatch(sha):
                         raise Fault(f"go.dev gives no SHA-256 for {name}")
                     return name, sha
     raise Fault(f"go.dev gives no source file of go{version}")
@@ -150,126 +159,6 @@ def validsig(status: str, signer: str) -> bool:
     return False
 
 
-def bounded(version: str) -> re.Pattern:
-    return re.compile(r"(?<![0-9.])" + re.escape(version) + r"(?![0-9])")
-
-
-def subst(obj, swaps: list[tuple[re.Pattern, str]]):
-    if isinstance(obj, str):
-        for rx, new in swaps:
-            obj = rx.sub(new, obj)
-        return obj
-    if isinstance(obj, list):
-        return [subst(x, swaps) for x in obj]
-    if isinstance(obj, dict):
-        return {k: subst(v, swaps) for k, v in obj.items()}
-    return obj
-
-
-def blocks(text: str) -> list[list[str]]:
-    """The lines of text, cut before each table header."""
-    out: list[list[str]] = [[]]
-    for line in text.splitlines(keepends=True):
-        if line.startswith("["):
-            out.append([])
-        out[-1].append(line)
-    return out
-
-
-def set_key(block: list[str], name: str, value: str, where: str) -> None:
-    rx = re.compile(r'^(' + re.escape(name) + r'\s*=\s*)"[^"\n]*"[ \t]*(\r?\n?)$')
-    hits = [i for i, line in enumerate(block) if rx.match(line)]
-    if len(hits) != 1:
-        raise Fault(f"{where}: {len(hits)} lines '{name} = \"...\"', not one")
-    i = hits[0]
-    block[i] = rx.sub(lambda m: m.group(1) + json.dumps(value) + m.group(2), block[i])
-
-
-def value_of(block: list[str], name: str) -> str | None:
-    for line in block:
-        m = re.match(r'^' + re.escape(name) + r'\s*=\s*"([^"\n]*)"', line)
-        if m:
-            return m.group(1)
-    return None
-
-
-def rewrite(text: str, new: dict) -> str:
-    """The text of pkg.toml with the values of new: version, tag, commit,
-    sha256, note, and go, go_sha256 (go is None when Go stays)."""
-    old = tomllib.loads(text)
-    oldv, oldgo = old["version"], go_dep(old)["version"]
-    bs = blocks(text)
-    source = [b for b in bs if b and b[0].strip() == "[source]"]
-    gos = [b for b in bs if b and b[0].strip() == "[[dep]]" and value_of(b, "name") == "go"]
-    if len(source) != 1 or len(gos) != 1:
-        raise Fault("pkg.toml needs one [source] and one [[dep]] go")
-    set_key(source[0], "commit", new["commit"], "[source]")
-    set_key(source[0], "tarball-sha256", new["sha256"], "[source]")
-    if new["go"]:
-        set_key(gos[0], "tarball-sha256", new["go_sha256"], "[[dep]] go")
-    out = "".join("".join(b) for b in bs)
-    swaps = [(bounded(oldv), new["version"])]
-    if new["go"]:
-        swaps.append((bounded(oldgo), new["go"]))
-    for rx, v in swaps:
-        out = rx.sub(v, out)
-    bs = blocks(out)
-    set_key([b for b in bs if b and b[0].strip() == "[source]"][0], "note", new["note"], "[source]")
-    out = "".join("".join(b) for b in bs)
-    verify(old, tomllib.loads(out), new, swaps)
-    return out
-
-
-def go_dep(p: dict) -> dict:
-    deps = [d for d in p.get("dep", []) if d.get("name") == "go"]
-    if len(deps) != 1:
-        raise Fault("pkg.toml needs one [[dep]] go")
-    return deps[0]
-
-
-def verify(old: dict, got: dict, new: dict, swaps) -> None:
-    """Fail unless got is old with the versions swapped and only the
-    values of new changed."""
-    want = subst(old, swaps)
-    want["source"]["commit"] = new["commit"]
-    want["source"]["tarball-sha256"] = new["sha256"]
-    want["source"]["note"] = new["note"]
-    if new["go"]:
-        go_dep(want)["tarball-sha256"] = new["go_sha256"]
-    if got != want:
-        diff = sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k))
-        raise Fault(f"the new pkg.toml is not the expected one (keys {diff})")
-    v, tag, src, go = new["version"], f"v{new['version']}", got["source"], go_dep(got)
-    checks = [
-        (got["version"] == v, "version"),
-        (src["ref"] == tag, "source.ref"),
-        (src["tarball"] == TARBALL.format(tag=tag), "source.tarball"),
-        (go["version"] == (new["go"] or go_dep(old)["version"]), "dep go version"),
-        (go["tarball"] == f"{GO_DL}go{go['version']}.src.tar.gz", "dep go tarball"),
-        (go["signature"] == f"{GO_DL}go{go['version']}.src.tar.gz.asc", "dep go signature"),
-        (got.get("patches") == old.get("patches"), "patches"),
-    ]
-    bad = [label for ok, label in checks if not ok]
-    if bad:
-        raise Fault(f"the new pkg.toml has wrong values: {', '.join(bad)}")
-
-
-def catalog_text(text: str, version: str) -> str | None:
-    """The catalog with the release of the published tool tailscale-ws set
-    to tailscale-ws-version; None when the tool is not published."""
-    bs = blocks(text)
-    tools = [b for b in bs if b and b[0].strip() == "[[tool]]" and value_of(b, "name") == TOOL]
-    if len(tools) != 1:
-        raise Fault(f"the catalog has {len(tools)} tools {TOOL}, not one")
-    if value_of(tools[0], "state") != "published":
-        return None
-    set_key(tools[0], "release", f"{TOOL}-{version}", f"the catalog, tool {TOOL}")
-    out = "".join("".join(b) for b in bs)
-    tool = [t for t in tomllib.loads(out)["tool"] if t.get("name") == TOOL][0]
-    if tool.get("release") != f"{TOOL}-{version}":
-        raise Fault("the new catalog has a wrong release")
-    return out
-
 
 def note(tag: str, released: str, today: str, obj: str | None) -> str:
     kind = f"the tag object {obj}" if obj else "a lightweight tag"
@@ -280,10 +169,33 @@ def note(tag: str, released: str, today: str, obj: str | None) -> str:
             "of go mod vendor (each module checked against go.sum) after the patches.")
 
 
+def created(patch: str) -> tuple[list[str], int] | None:
+    """The files that patch creates ("--- /dev/null" in the header of a
+    file), and the count of the files of patch; None for a path that git
+    quotes or that is a glob of --exclude."""
+    news, count, header, null = [], 0, False, False
+    for line in patch.splitlines():
+        if line.startswith("diff --git "):
+            count, header, null = count + 1, True, False
+        elif header and line.startswith("@@"):
+            header = False
+        elif header and line == "--- /dev/null":
+            null = True
+        elif header and null and line.startswith("+++ "):
+            path = line[4:]
+            if not path.startswith("b/") or any(c in path for c in '"\\*?[\t'):
+                return None
+            news.append(path[2:])
+    return news, count
+
+
 def patch_check(tree: Path, patches: list[Path]) -> tuple[int, Path | None, str]:
     """Apply each patch in order to tree. (0, None, '') when all apply;
     (20, patch, output) for a patch that does not apply; (21, patch, output)
-    for a patch that upstream has (the reverse applies)."""
+    for a patch that upstream has: the reverse applies to each file that
+    the patch changes, not counting the files that the patch creates (its
+    test, relaypatch_pN_test.go, is not in upstream). A patch that only
+    creates files is never 21."""
     env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(tree.parent), LC_ALL="C")
     env.pop("GIT_DIR", None)
     env.pop("GIT_WORK_TREE", None)
@@ -297,8 +209,10 @@ def patch_check(tree: Path, patches: list[Path]) -> tuple[int, Path | None, str]
             if done.returncode != 0:
                 return PATCH_FAILS, p, done.stderr
             continue
-        if apply("--reverse", "--check").returncode == 0:
-            return UPSTREAM_HAS, p, fwd.stderr
+        files = created(p.read_text(encoding="utf-8"))
+        if files and len(files[0]) < files[1]:
+            if apply("--reverse", "--check", *(f"--exclude={f}" for f in files[0])).returncode == 0:
+                return UPSTREAM_HAS, p, fwd.stderr
         return PATCH_FAILS, p, fwd.stderr
     return 0, None, ""
 
@@ -308,13 +222,17 @@ class Net:
         self.prefix = prefix
         self.token = "" if prefix else (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "")
 
-    def open(self, url: str):
-        headers = {"User-Agent": "static-pkgs-bump-tailscale-ws"}
+    def request(self, url: str) -> urllib.request.Request:
+        req = urllib.request.Request(self.prefix + url, headers={"User-Agent": "static-pkgs-bump-tailscale-ws"})
         if url.startswith("https://api.github.com/"):
-            headers["Accept"] = "application/vnd.github+json"
+            req.add_header("Accept", "application/vnd.github+json")
             if self.token:
-                headers["Authorization"] = f"Bearer {self.token}"
-        req = urllib.request.Request(self.prefix + url, headers=headers)
+                # An unredirected header: urllib does not send it to the target of a redirect.
+                req.add_unredirected_header("Authorization", f"Bearer {self.token}")
+        return req
+
+    def open(self, url: str):
+        req = self.request(url)
         for n in range(4):
             try:
                 return urllib.request.urlopen(req, timeout=120)
@@ -367,7 +285,11 @@ def check_signature(data: Path, sig: Path, key: Path, signer: str, work: Path) -
 def extract(tarball: Path, dest: Path) -> Path:
     dest.mkdir()
     with tarfile.open(tarball, "r:gz") as t:
-        tops = {m.name.split("/", 1)[0] for m in t.getmembers()}
+        members = t.getmembers()
+        tops = {m.name.split("/", 1)[0] for m in members}
+        # A .git of the tarball would be the repository of each git apply in the tree.
+        if any(".git" in m.name.split("/") for m in members):
+            raise Fault("the tarball has a .git entry")
         if len(tops) != 1:
             raise Fault(f"the tarball has {len(tops)} top directories, not one")
         t.extractall(dest, filter="data")
@@ -401,15 +323,19 @@ def bump(args, net: Net, work: Path) -> int:
     text = pkg_path.read_text(encoding="utf-8")
     pkg = tomllib.loads(text)
     current = str(pkg.get("version", ""))
-    if pkg.get("name") != TOOL or not VERSION.match(current):
+    if pkg.get("name") != TOOL or not VERSION.fullmatch(current):
         raise Fault(f"{pkg_path} is not the pkg.toml of {TOOL} with a version X.Y.Z")
     rel = net.json(f"{API}/releases/tags/{args.tag}" if args.tag else f"{API}/releases/latest")
+    if not isinstance(rel, dict):
+        raise Fault("the release of upstream is not a JSON object")
     version = stable(rel)
-    tag = str(rel.get("tag_name"))
     if version is None:
-        say(f"the release {tag} is not a stable release (vX.Y.Z, even Y, no prerelease): no change")
+        say(f"the release {str(rel.get('tag_name'))!r} is not a stable release (vX.Y.Z, even Y, "
+            "no prerelease, no draft): no change")
         print(current)
         return NO_NEW
+    # Only checked values go to a command, a URL or a file: the tag comes from version.
+    tag = f"v{version}"
     if key(version) <= key(current):
         say(f"upstream {tag} is not newer than {current}: no change")
         print(current)
@@ -426,7 +352,8 @@ def bump(args, net: Net, work: Path) -> int:
     go_new = go_version(gomod)
     dep = go_dep(pkg)
     new = {"version": version, "commit": commit, "sha256": sha, "go": None, "go_sha256": None,
-           "note": note(tag, str(rel.get("published_at", ""))[:10] or "an unknown date",
+           "note": note(tag, released if DATE.fullmatch(released := str(rel.get("published_at"))[:10])
+                        else "an unknown date",
                         datetime.datetime.now(datetime.timezone.utc).date().isoformat(), obj)}
     if go_new != dep["version"]:
         say(f"go.mod of {tag} asks for go {go_new}, not {dep['version']}")
@@ -448,9 +375,11 @@ def bump(args, net: Net, work: Path) -> int:
         what = "upstream has the patch" if code == UPSTREAM_HAS else "the patch does not apply"
         say(f"{bad.name}: {what} on {tag}:\n{out.rstrip()}")
         if args.report:
+            # The fence is longer than each run of backticks in the output.
+            fence = "`" * max([3] + [len(r) + 1 for r in re.findall("`+", out)])
             Path(args.report).write_text(
                 f"{what.capitalize()}: `{bad.name}` on the upstream tag `{tag}` (commit `{commit}`).\n\n"
-                f"Output of `git apply --check`:\n\n```\n{out.rstrip()}\n```\n\n"
+                f"Output of `git apply --check`:\n\n{fence}\n{out.rstrip()}\n{fence}\n\n"
                 "The scheduled publish ships nothing until a session changes the patch queue "
                 "(docs/maintenance.md, \"The scheduled publish of tailscale-ws\").\n", encoding="utf-8")
         print(f"{bad.name} {tag}")
