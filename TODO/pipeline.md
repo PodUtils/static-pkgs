@@ -630,7 +630,7 @@ cloud-hypervisor-55.0 have the state `frozen` (`T-018`).
 **Milestone:** M3
 **Priority:** P3
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -642,7 +642,13 @@ the commit of the tag but not its signature.
 
 * Read: the tag object `c227af77a9e6f1e52662e1532f77193a1c1b7a5b` of
   gfire-sigs/gvx has an SSH signature (T-032).
-* Not measured: which other pinned tags have an SSH signature.
+* Measured 2026-12-10: 8 pinned tags of `[source]` have an SSH
+  signature: cloud-hypervisor `v55.0`, cosign `v3.1.6`, gvx, openssh
+  `V_10_6_P2` (the build checks the OpenPGP signature of the tarball),
+  pkgconf `pkgconf-3.0.11`, tailcat `v0.8.0`, tailscale-ws `v1.106.4`,
+  zig `0.17.1`. 56 have an OpenPGP signature, 17 are unsigned tag
+  objects, 40 are lightweight tags. The fetch of `libaio-0.3.113`
+  (pagure.io, a dep of qemu) failed through the proxy.
 
 ## Approach
 
@@ -656,6 +662,27 @@ the commit of the tag but not its signature.
 ```sh
 sh scripts/build.sh gvx 0.37.10002026120700 amd64 OUT/gvx
 ```
+
+## Done
+
+2026-12-10, commit `243e627`. `tag_check` of `scripts/pkglib.sh`: with
+no OpenPGP signer and with `keys/allowed_signers`, it checks that the
+tag object names the commit and runs `git verify-tag` with
+`gpg.format=ssh`, `gpg.ssh.program=ssh-keygen` and that file. A package
+with no such file has the behaviour of before. `pkgs/gvx/keys/allowed_signers`
+holds the key of lemon-mint (`https://github.com/lemon-mint.keys` and
+the SSH signing keys of GitHub, fingerprint
+`SHA256:ve/NDFd6D745dY0dDdW40vg16Yc8XL+RUO2f7QfUTnE`). The build of gvx
+installs `openssh-keygen`.
+
+* `sh scripts/build.sh gvx 0.37.10002026120700 amd64 OUT` passes: two
+  times `Good "git" signature for ice.lemons.mint@gmail.com`.
+* `tag_check` in the pinned Alpine container: another key fails (`No
+  principal matched`), a changed tag object fails (`incorrect
+  signature`), no `ssh-keygen` fails, no `allowed_signers` passes as
+  before.
+* The dep cache key has the SHA-256 of `scripts/pkglib.sh`: this change
+  gives a new key to each dep of each package (one rebuild of each dep).
 
 # T-036: Run the Windows programs of tailscale-ws in the check
 
