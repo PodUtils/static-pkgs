@@ -1,0 +1,53 @@
+# The static programs of libnbd of PodUtils: nbdinfo, nbdcopy, nbddump
+# and nbdfuse, the clients of an NBD server (as qemu-nbd) with no
+# /dev/nbd* device (GitHub #42). scripts/pkg.py reads this file. Each pin
+# is exact: the image by its digest, the git source by its commit, each
+# tarball by its SHA-256 and, when upstream signs it, by its signature
+# (libfuse: signify, build.sh checks it).
+name = "libnbd"
+version = "1.24.4"
+summary = "libnbd 1.24.4 (nbdinfo, nbdcopy, nbddump, nbdfuse) with libfuse 3.18.3 and libxml2 2.15.4 (NBD URIs), no TLS, fully static with musl"
+licence = "LGPL-2.1-or-later"
+licence-note = "libnbd and its programs are LGPL-2.1-or-later (COPYING.LIB of the source). libfuse3 is LGPL-2.1-only, libxml2 is MIT. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
+
+[source]
+repo = "https://gitlab.com/nbdkit/libnbd.git"
+ref = "v1.24.4"
+commit = "95ce522e7deb04174fde499770c8166dcf6eae08"
+tarball = "https://download.libguestfs.org/libnbd/1.24-stable/libnbd-1.24.4.tar.gz"
+tarball-sha256 = "19dc521f2b8142ecd45d3009e191b60b76105b1c522b03ce0582adf74864b83b"
+signature = "https://download.libguestfs.org/libnbd/1.24-stable/libnbd-1.24.4.tar.gz.sig"
+signer = "F7774FB1AD074A7E8C8767EA91738F73E1B768A0"
+note = "1.24 is the stable branch of libnbd (an even minor number); 1.24.4 is its latest release (2026-10-13). The signer is Richard W.M. Jones, the maintainer of libnbd; the key comes from keyserver.ubuntu.com (keys.openpgp.org has the key with no user ID). The tag v1.24.4 is the tag object d75004a56f53db1645066ec9a92520752c9cd47e, with no signature. The tarball is the commit with configure, the files of the generator and the manual pages of make dist."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "libfuse"
+version = "3.18.3"
+tarball = "https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz"
+tarball-sha256 = "bcd19582c5e30f7fe45dd86a5540e998590aa01903afc7ebcbeea6c8ac5421ee"
+licence = "LGPL-2.1-only"
+note = "The pin of pkgs/fuse3. libfuse signs with signify, not with OpenPGP: build.sh checks fuse-3.18.3.tar.gz.sig with keys/fuse-3.18.pub (signify/fuse-3.18.pub of the tag fuse-3.18.3). The build links lib/ only (libfuse3, LGPL-2.1-only) into nbdfuse."
+
+[[dep]]
+name = "libxml2"
+version = "2.15.4"
+tarball = "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz"
+tarball-sha256 = "98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821"
+licence = "MIT"
+note = "libnbd parses an NBD URI (nbd://, nbd+unix://) with the URI functions of libxml2; with no libxml2, nbd_connect_uri fails (lib/uri.c). GNOME signs no tarball; the SHA-256 is the one of libxml2-2.15.4.sha256sum of download.gnome.org. The tag v2.15.4 of gitlab.gnome.org/GNOME/libxml2 is the commit 96498992efa48d52b0e8b83058bd88dbdaf153c1. The build links the minimum library with threads."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
