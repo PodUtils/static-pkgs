@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 35 entries: 1 open, 3 partial, 0 blocked, 31 done.
+`TODO/INDEX.md` holds 37 entries: 3 open, 3 partial, 0 blocked, 31 done.
 
 ## State
 
@@ -26,13 +26,18 @@
    patches P1 to P6; windows-amd64 with the installer; the scheduled
    publish on each tag of upstream; Sigstore only (`docs/decisions.md`,
    2026-12-10). The dry run 48550278768 passed amd64 and arm64; the
-   publish waits for its `[gh action] requested` issue. The scheduled
-   publish (`tailscale-ws-upstream.yml`) is on `main`.
+   publish runs 48556646446 and 48563458585 (#38) run. The scheduled
+   publish (`tailscale-ws-upstream.yml`) is on `main`. The Windows step
+   (windows-amd64, `scripts/check-pe.py`, the NSIS installer) is on
+   `main` and ships as `tailscale-ws-1.106.4.1` after its dry run.
+   `T-036` runs the Windows programs in the check.
 2. `T-032` (partial): A static rungvx of gvx with five patches (GitHub #33).
-   The dry run 48550284907 passed amd64 and arm64; the publish waits for
-   its `[gh action] requested` issue.
-3. `T-035` (open): Check the SSH signature of a signed git tag (gvx).
-4. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+   The dry run 48550284907 passed amd64 and arm64; the publish runs
+   48556652310 and 48563424796 (#38) run.
+3. `T-036` (open): Run the Windows programs of tailscale-ws in the check.
+4. `T-035` (open): Check the SSH signature of a signed git tag (gvx).
+5. `T-037` (open): The notes name no signer for a tarball with no signature.
+6. `T-034` (partial): The relay with the sibling projects (GitHub #35).
 
 ## Questions for the owner
 

@@ -656,3 +656,69 @@ the commit of the tag but not its signature.
 ```sh
 sh scripts/build.sh gvx 0.37.10002026120700 amd64 OUT/gvx
 ```
+
+# T-036: Run the Windows programs of tailscale-ws in the check
+
+**Source:** T-033 (the review of the Windows step, 2026-12-10)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+AGENTS.md section 2 asks each binary to report its version, and its
+check to test it. `pkgs/tailscale-ws/check-windows.sh` finds the long
+version as a string in `tailscale.exe` and `tailscaled.exe`, but it does
+not run them: the build image has no wine.
+
+## Premise
+
+* Measured (2026-12-10): the Windows programs build and pass
+  `scripts/check-pe.py`; no `--version` ran.
+* Alpine 3.24 has `wine` (about 418 MiB). The runner of the check is
+  ubuntu-24.04.
+
+## Approach
+
+1. Run `tailscale.exe --version` and `tailscaled.exe --version` under
+   wine in the check of the host windows-amd64 (wine of the runner or of
+   the image), and compare with the version of pkg.toml.
+2. Keep the exact skip only when wine cannot start.
+
+## Prove
+
+```sh
+sh pkgs/tailscale-ws/check.sh OUT/dist 1.106.4 windows-amd64
+```
+
+# T-037: The notes of a release name no signer for a tarball with no signature
+
+**Source:** T-033 (the review of the Windows step, 2026-12-10)
+**Category:** defect
+**Milestone:** M3
+**Priority:** P3
+**Effort:** S
+**Status:** open
+
+## Problem
+
+For a tarball with no `source.signer`, `scripts/assemble.sh` writes
+"signed by \`\`" in the notes of the release and prints `pkg: no key
+source.signer`. 38 packages have this text.
+
+## Premise
+
+* Read: the review of 2026-12-10 ran assemble.sh on jq-1.8.2.2 and
+  tailscale-ws.
+
+## Approach
+
+1. Write "pinned by its SHA-256" when `source.signer` is absent.
+
+## Prove
+
+```sh
+sh scripts/assemble.sh   # on a scratch copy of the dist of a package with no signer
+```
