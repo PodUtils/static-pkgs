@@ -727,7 +727,7 @@ sh pkgs/tailscale-ws/check.sh OUT/dist 1.106.4 windows-amd64
 **Milestone:** M3
 **Priority:** P3
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -742,13 +742,35 @@ source.signer`. 38 packages have this text.
 
 ## Approach
 
-1. Write "pinned by its SHA-256" when `source.signer` is absent.
+1. Write "pinned by its SHA-256" when `source.signer` is absent. Keep
+   the text for a package with a signer.
+2. Write no `Upstream:` line for a tarball with no git source (17
+   packages, as bash): the line had empty values and `pkg: no key`
+   messages.
 
 ## Prove
 
 ```sh
 sh scripts/assemble.sh   # on a scratch copy of the dist of a package with no signer
 ```
+
+## Done
+
+2026-12-10. `scripts/assemble.sh` tests each key with `pkg get ... > /dev/null
+2>&1` before it uses the key. `scripts/pkg.py` is not changed.
+Measured on the dist and source files of the published releases
+`tree-2.2.1.1` (no signer) and `jq-1.8.2.2` (signer), 9 hosts each:
+
+* `assemble.sh` on main and on the fix gave the same exit code 0. The
+  log of tree on main has 1 line `pkg: no key source.signer`. The log
+  with the fix has 0 lines.
+* The notes of jq are identical. The notes of tree differ in one line:
+  the text "signed by (empty)" became `pinned by its SHA-256.`
+* The same lines for the other kinds, run on main and on the fix:
+  tailscale and shellcheck (mirror, no signer) have the same change as
+  tree. node (`source.sums`, signer) is identical. bash (tarball only,
+  signer) loses the line `Upstream:` with empty values and 3 stderr
+  messages.
 
 # T-038: Check the SSH signatures of the other SSH-signed tags
 

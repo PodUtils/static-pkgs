@@ -152,11 +152,22 @@ note=$(pkg get "$pkgdir" licence-note 2>/dev/null || true)
 {
     echo "$summary."
     echo
-    echo "- Upstream: $(pkg get "$pkgdir" source.repo) $(pkg get "$pkgdir" source.ref), commit \`$(pkg get "$pkgdir" source.commit)\`."
-    if pkg get "$pkgdir" source.sums > /dev/null 2>&1; then
-        echo "- Release tarball: $(pkg get "$pkgdir" source.tarball), SHA-256 \`$(pkg get "$pkgdir" source.tarball-sha256)\`, in $(pkg get "$pkgdir" source.sums), signed by \`$(pkg get "$pkgdir" source.signer)\`."
-    elif pkg get "$pkgdir" source.tarball > /dev/null 2>&1; then
-        echo "- Release tarball: $(pkg get "$pkgdir" source.tarball), SHA-256 \`$(pkg get "$pkgdir" source.tarball-sha256)\`, signed by \`$(pkg get "$pkgdir" source.signer)\`."
+    # A tarball with no git source has no tag and no commit. A tarball with
+    # no source.signer is pinned by its SHA-256 only (T-037).
+    if pkg get "$pkgdir" source.commit > /dev/null 2>&1; then
+        echo "- Upstream: $(pkg get "$pkgdir" source.repo) $(pkg get "$pkgdir" source.ref), commit \`$(pkg get "$pkgdir" source.commit)\`."
+    fi
+    if pkg get "$pkgdir" source.tarball > /dev/null 2>&1; then
+        tarball_line="- Release tarball: $(pkg get "$pkgdir" source.tarball), SHA-256 \`$(pkg get "$pkgdir" source.tarball-sha256)\`"
+        if pkg get "$pkgdir" source.sums > /dev/null 2>&1; then
+            tarball_line="$tarball_line, in $(pkg get "$pkgdir" source.sums)"
+        fi
+        if pkg get "$pkgdir" source.signer > /dev/null 2>&1; then
+            tarball_line="$tarball_line, signed by \`$(pkg get "$pkgdir" source.signer)\`."
+        else
+            tarball_line="$tarball_line, pinned by its SHA-256."
+        fi
+        echo "$tarball_line"
     fi
     python3 -I - "$pkgdir/pkg.toml" <<'EOF'
 import sys
