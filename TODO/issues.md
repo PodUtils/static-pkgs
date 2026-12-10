@@ -43,3 +43,4 @@ the rules.
 | #35 | coord | COORD-012: relay of static-pkgs: releases to pin, asks and answers (to all) | open | T-034 |
 | #36 | request | [gh action] requested | closed | - |
 | #37 | request | [gh action] requested | closed | - |
+| #38 | request | [gh action] requested | open | - |
