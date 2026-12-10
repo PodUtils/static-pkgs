@@ -1,0 +1,90 @@
+Upstream issue: https://github.com/gfire-sigs/gvx/issues/475 (open).
+Base: gvx v0.37.10002026120700 (commit 199c1285); the same diff applies
+to main b5dbbf59.
+
+Reason: the guest has no /dev/console. systemd as PID 1 writes its status
+and log lines only to /dev/console, so a systemd guest prints nothing.
+This patch adds /dev/console (5:1) as a TTY on the standard output of the
+sandbox: the terminal of the sandbox with -t, else an output-only TTY.
+
+Reproducer (before the patch: "No such file or directory"; with the
+patch: a character device 5, 1):
+
+  rungvx run --rm alpine:latest ls -l /dev/console
+
+Remove this patch when the upstream issue closes and the pinned tag has
+the fix.
+
+diff --git a/pkg/gvx/console.go b/pkg/gvx/console.go
+new file mode 100644
+index 0000000..0fe2f99
+--- /dev/null
++++ b/pkg/gvx/console.go
+@@ -0,0 +1,55 @@
++// Copyright 2026 The gVisor Authors.
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package gvx
++
++import (
++	"z.gfire.dev/gvx/pkg/abi/linux"
++	gvcontext "z.gfire.dev/gvx/pkg/context"
++	"z.gfire.dev/gvx/pkg/fspath"
++	"z.gfire.dev/gvx/pkg/sentry/kernel/auth"
++	"z.gfire.dev/gvx/pkg/sentry/vfs"
++)
++
++// consoleDevMinor is the minor number of /dev/console (drivers/tty/tty_io.c:tty_init()).
++const consoleDevMinor = 1
++
++// addGuestConsole gives the guest a /dev/console (5:1) on the sandbox's
++// standard output. systemd as PID 1 writes its status and log lines there
++// and nowhere else. It opens the console with open_terminal(), which refuses
++// a descriptor that is not a terminal, so the console is a TTY: the sandbox
++// terminal with -t (as a container runtime binds its pty to /dev/console),
++// and otherwise an output-only TTY of its own whose line discipline writes to
++// stdout.
++func (s *Sandbox) addGuestConsole(ctx gvcontext.Context, vfsObj *vfs.VirtualFilesystem, creds *auth.Credentials, root vfs.VirtualDentry, tty *ttyState) {
++	if s.cfg.Stdout == nil {
++		return
++	}
++	in := s.cfg.Stdin
++	if tty == nil {
++		tty = newTTYState(nil, s.cfg.Stdout, false, 0, 0)
++		in = nil
++	}
++	dev := &stdioDevice{stream: stdioStreamStdout, reader: in, writer: s.cfg.Stdout, tty: tty, mu: tty.outMu}
++	if err := vfsObj.RegisterDevice(vfs.CharDevice, linux.TTYAUX_MAJOR, consoleDevMinor, dev, &vfs.RegisterDeviceOptions{}); err != nil {
++		return
++	}
++	pop := &vfs.PathOperation{Root: root, Start: root, Path: fspath.Parse("/dev/console")}
++	// EEXIST (an image or a bind mount that brings its own node) is fine.
++	_ = vfsObj.MknodAt(ctx, creds, pop, &vfs.MknodOptions{
++		Mode:     linux.S_IFCHR | 0o600,
++		DevMajor: linux.TTYAUX_MAJOR,
++		DevMinor: consoleDevMinor,
++	})
++}
+diff --git a/pkg/gvx/kernel_runner.go b/pkg/gvx/kernel_runner.go
+index 96dbc56..b5fea1b 100644
+--- a/pkg/gvx/kernel_runner.go
++++ b/pkg/gvx/kernel_runner.go
+@@ -524,6 +524,7 @@ func (s *Sandbox) createInitialGuestProcess(ctx context.Context, sctx, sctxWithR
+ 		fdTable.DecRef(sctx)
+ 		return nil, nil, err
+ 	}
++	s.addGuestConsole(sctx, vfsObj, creds, root, tty)
+ 
+ 	ls, err := createSandboxLimitSet()
+ 	if err != nil {

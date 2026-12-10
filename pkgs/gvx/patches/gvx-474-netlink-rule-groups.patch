@@ -1,0 +1,56 @@
+Upstream issue: https://github.com/gfire-sigs/gvx/issues/474 (open).
+Base: gvx v0.37.10002026120700 (commit 199c1285); the same diff applies
+to main b5dbbf59.
+
+Reason: a bind of NETLINK_ROUTE with RTMGRP_IPV4_RULE fails with
+EOPNOTSUPP, because the rule groups are not in supportedGroups. The
+network monitor of tailscaled asks for that group and falls back to
+polling. This patch accepts RTNLGRP_IPV4_RULE and RTNLGRP_IPV6_RULE (they
+carry no events yet).
+
+Reproducer (before the patch: "monitor_linux: AF_NETLINK RTMGRP failed,
+falling back to polling"; with the patch: no such line):
+
+  rungvx run --rm alpine:latest sh -c 'apk add -q tailscale
+    tailscaled --tun=userspace-networking --state=mem: \
+      --socket=/run/ts.sock > /tmp/ts.log 2>&1 &
+    sleep 8; grep RTMGRP /tmp/ts.log'
+
+Remove this patch when the upstream issue closes and the pinned tag has
+the fix.
+
+diff --git a/pkg/abi/linux/netlink.go b/pkg/abi/linux/netlink.go
+index b3061ca..f9f9deb 100644
+--- a/pkg/abi/linux/netlink.go
++++ b/pkg/abi/linux/netlink.go
+@@ -198,6 +198,8 @@ const (
+ 	RTNLGRP_LINK        = 1
+ 	RTNLGRP_IPV4_IFADDR = 5
+ 	RTNLGRP_IPV4_ROUTE  = 7
++	RTNLGRP_IPV4_RULE   = 8
+ 	RTNLGRP_IPV6_IFADDR = 9
+ 	RTNLGRP_IPV6_ROUTE  = 11
++	RTNLGRP_IPV6_RULE   = 19
+ )
+diff --git a/pkg/sentry/socket/netlink/socket.go b/pkg/sentry/socket/netlink/socket.go
+index 7159f39..28a88ec 100644
+--- a/pkg/sentry/socket/netlink/socket.go
++++ b/pkg/sentry/socket/netlink/socket.go
+@@ -63,11 +63,16 @@ const (
+ 	maxSendBufferSize = 4 << 20 // 4MB
+ 
+ 	// supportedGroups is the set of multicast groups that are supported.
++	// The rule groups can be joined but carry no events yet: a monitor
++	// that also asks for them (tailscaled's does) still gets the link,
++	// address and route events instead of failing the whole bind.
+ 	supportedGroups = 1<<(linux.RTNLGRP_LINK-1) |
+ 		1<<(linux.RTNLGRP_IPV4_IFADDR-1) |
+ 		1<<(linux.RTNLGRP_IPV4_ROUTE-1) |
++		1<<(linux.RTNLGRP_IPV4_RULE-1) |
+ 		1<<(linux.RTNLGRP_IPV6_IFADDR-1) |
+-		1<<(linux.RTNLGRP_IPV6_ROUTE-1)
++		1<<(linux.RTNLGRP_IPV6_ROUTE-1) |
++		1<<(linux.RTNLGRP_IPV6_RULE-1)
+ )
+ 
+ var errNoFilter = syserr.New("no filter attached", errno.ENOENT)

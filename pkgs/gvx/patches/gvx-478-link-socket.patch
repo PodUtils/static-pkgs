@@ -1,0 +1,77 @@
+Upstream issue: https://github.com/gfire-sigs/gvx/issues/478 (open).
+Base: gvx v0.37.10002026120700 (commit 199c1285); the same diff applies
+to main b5dbbf59.
+
+Reason: the link network mode of the SDK (guest eth0 on a stream of IP
+packets, each with a 4-byte big-endian length) has no flag of the CLI. A
+launcher that is not a Go program cannot use it. This patch adds
+"rungvx run --link-socket PATH": rungvx connects to the Unix stream
+socket PATH and gives it to the sandbox as Config.LinkConn. The flag
+with --network is an error.
+
+Reproducer (before the patch: "flag provided but not defined:
+-link-socket"; with the patch: "--link-socket: dial unix /nonexistent"):
+
+  rungvx run --rm --link-socket /nonexistent alpine:latest true
+
+pkgs/gvx/check.sh also runs a sandbox with --link-socket on a socket of
+a test.
+
+Remove this patch when the upstream issue closes and the pinned tag has
+the fix.
+
+diff --git a/pkg/rungvx/run_flags.go b/pkg/rungvx/run_flags.go
+index d605e5c..42efefa 100644
+--- a/pkg/rungvx/run_flags.go
++++ b/pkg/rungvx/run_flags.go
+@@ -18,6 +18,7 @@ import (
+ 	"flag"
+ 	"fmt"
+ 	"io"
++	"net"
+ 	"os"
+ 	"runtime"
+ 	"strings"
+@@ -193,6 +194,7 @@ type sandboxFlagValues struct {
+ 	dynamicPortAddrs       multiStringFlag
+ 	allowVolumeAttach      bool
+ 	allowBindAttach        bool
++	linkSocket             string
+ }
+ 
+ func registerAlias(names []string, define func(name string)) {
+@@ -312,6 +314,7 @@ func (f *sandboxFlagValues) registerResourceAndCheckpointFlags(fs *flag.FlagSet)
+ 	fs.StringVar(&f.controlTokenFile, "control-token-file", "", "Path for the control authentication token file (forces token auth on POSIX Unix sockets)")
+ 	fs.BoolVar(&f.allowVolumeAttach, "allow-volume-attach", false, "Allow POSIX SCM_RIGHTS ext4lite volume attachment via `rungvx mount add --type volume` under lockdown")
+ 	fs.BoolVar(&f.allowBindAttach, "allow-bind-attach", false, "Allow POSIX SCM_RIGHTS hostfs bind attachment via `rungvx mount add --type bind` under lockdown")
++	fs.StringVar(&f.linkSocket, "link-socket", "", "Attach guest eth0 to a Unix stream socket that carries 4-byte big-endian length-prefixed IP packets (the SDK's link mode)")
+ }
+ 
+ // buildPortForwards parses repeatable -p / --publish flags with tuning applied.
+@@ -565,6 +568,18 @@ func (f *sandboxFlagValues) buildBaseConfig(fs *flag.FlagSet, stdin io.Reader, s
+ 		stderrOut = sw
+ 	}
+ 
++	var linkConn net.Conn
++	if path := strings.TrimSpace(f.linkSocket); path != "" {
++		if flagVisited(fs, "net") || flagVisited(fs, "network") {
++			return gvx.Config{}, false, fmt.Errorf("--link-socket selects the link network; do not combine it with --network")
++		}
++		c, err := net.Dial("unix", path)
++		if err != nil {
++			return gvx.Config{}, false, fmt.Errorf("--link-socket: %w", err)
++		}
++		netMode, linkConn = gvx.NetModeLink, c
++	}
++
+ 	cfg := gvx.Config{
+ 		Platform:               backend,
+ 		AllowUnconfinedSystrap: f.allowUnconfinedSystrap,
+@@ -618,6 +633,7 @@ func (f *sandboxFlagValues) buildBaseConfig(fs *flag.FlagSet, stdin io.Reader, s
+ 		DynamicPortAddrs:       append([]string(nil), f.dynamicPortAddrs...),
+ 		AllowVolumeAttach:      f.allowVolumeAttach,
+ 		AllowBindAttach:        f.allowBindAttach,
++		LinkConn:               linkConn,
+ 	}
+ 	cfg.NetworkBandwidth.TXBPS, cfg.NetworkBandwidth.RXBPS = f.netTXBPS, f.netRXBPS
+ 	if err := cfg.NetworkBandwidth.Validate(); err != nil {

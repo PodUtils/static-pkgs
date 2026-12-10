@@ -1,0 +1,421 @@
+Upstream issue: https://github.com/gfire-sigs/gvx/issues/472 (open).
+Base: gvx v0.37.10002026120700 (commit 199c1285); the same diff applies
+to main b5dbbf59.
+
+Reason: TUNSETIFF with IFF_VNET_HDR fails with EINVAL in the guest.
+wireguard-go (tailscaled, wireguard-go) always asks for IFF_VNET_HDR, then
+requires TUNSETOFFLOAD with TSO and writes coalesced TCP packets with a
+partial checksum. This patch accepts IFF_VNET_HDR, TUNGETFEATURES,
+TUNSETOFFLOAD, TUNGETVNETHDRSZ and TUNSETVNETHDRSZ. On a write, it
+completes a partial checksum in the device (as skb_checksum_help() of
+Linux) and injects a TCP GSO packet whole. On a read, it writes a zero
+virtio_net_hdr before each packet.
+
+Reproducer (before the patch: "ioctl(TUNSETIFF): Invalid argument"; with
+the patch: vnet_hdr-ok):
+
+  rungvx run --rm alpine:latest sh -c 'apk add -q iproute2
+    ip tuntap add dev t1 mode tun vnet_hdr && echo vnet_hdr-ok'
+
+Remove this patch when the upstream issue closes and the pinned tag has
+the fix.
+
+diff --git a/pkg/abi/linux/ioctl_tun.go b/pkg/abi/linux/ioctl_tun.go
+index a2f85a5..46f0226 100644
+--- a/pkg/abi/linux/ioctl_tun.go
++++ b/pkg/abi/linux/ioctl_tun.go
+@@ -19,6 +19,11 @@ var (
+ 	TUNSETIFF     = IOW('T', 202, 4)
+ 	TUNSETPERSIST = IOW('T', 203, 4)
+ 	TUNGETIFF     = IOR('T', 210, 4)
++
++	TUNGETFEATURES  = IOR('T', 207, 4)
++	TUNSETOFFLOAD   = IOW('T', 208, 4)
++	TUNGETVNETHDRSZ = IOR('T', 215, 4)
++	TUNSETVNETHDRSZ = IOW('T', 216, 4)
+ )
+ 
+ // Flags from net/if_tun.h
+@@ -30,4 +35,6 @@ const (
+ 	IFF_TUN_EXCL = 0x8000
+ 	// According to linux/if_tun.h "This flag has no real effect"
+ 	IFF_ONE_QUEUE = 0x2000
++	// IFF_VNET_HDR prefixes each packet with a struct virtio_net_hdr.
++	IFF_VNET_HDR = 0x4000
+ )
+diff --git a/pkg/sentry/devices/tundev/tundev.go b/pkg/sentry/devices/tundev/tundev.go
+index 38d1d67..646e5d2 100644
+--- a/pkg/sentry/devices/tundev/tundev.go
++++ b/pkg/sentry/devices/tundev/tundev.go
+@@ -26,6 +26,7 @@ import (
+ 	"z.gfire.dev/gvx/pkg/context"
+ 	"z.gfire.dev/gvx/pkg/errors/linuxerr"
+ 	"z.gfire.dev/gvx/pkg/hostarch"
++	"z.gfire.dev/gvx/pkg/marshal/primitive"
+ 	"z.gfire.dev/gvx/pkg/sentry/arch"
+ 	"z.gfire.dev/gvx/pkg/sentry/inet"
+ 	"z.gfire.dev/gvx/pkg/sentry/kernel"
+@@ -105,6 +106,7 @@ func (fd *tunFD) Ioctl(ctx context.Context, uio usermem.IO, sysno uintptr, args
+ 			if warnRateLimiter.Allow() {
+ 				ctx.Warningf("Unsupported tun flags: %x", linuxFlags)
+ 			}
++			return 0, err
+ 		}
+ 		req.IFName[len(req.IFName)-1] = 0
+ 		if err := fd.device.SetIff(ctx, stack.Stack, req.Name(), flags); err != nil {
+@@ -125,6 +127,31 @@ func (fd *tunFD) Ioctl(ctx context.Context, uio usermem.IO, sysno uintptr, args
+ 		_, err := req.CopyOut(t, data)
+ 		return 0, err
+ 
++	case linux.TUNGETFEATURES:
++		features := primitive.Uint32(linux.IFF_TUN | linux.IFF_TAP | linux.IFF_NO_PI |
++			linux.IFF_ONE_QUEUE | linux.IFF_VNET_HDR | linux.IFF_TUN_EXCL)
++		_, err := features.CopyOut(t, data)
++		return 0, err
++
++	case linux.TUNSETOFFLOAD:
++		return 0, fd.device.SetOffload(args[2].Uint())
++
++	case linux.TUNGETVNETHDRSZ:
++		size, err := fd.device.VnetHdrSize()
++		if err != nil {
++			return 0, err
++		}
++		v := primitive.Int32(size)
++		_, err = v.CopyOut(t, data)
++		return 0, err
++
++	case linux.TUNSETVNETHDRSZ:
++		var v primitive.Int32
++		if _, err := v.CopyIn(t, data); err != nil {
++			return 0, err
++		}
++		return 0, fd.device.SetVnetHdrSize(int(v))
++
+ 	default:
+ 		return 0, linuxerr.ENOTTY
+ 	}
+@@ -167,11 +194,11 @@ func (fd *tunFD) Write(ctx context.Context, src usermem.IOSequence, opts vfs.Wri
+ 	if src.NumBytes() == 0 {
+ 		return 0, unix.EINVAL
+ 	}
+-	mtu, err := fd.device.MTU()
++	maxSize, err := fd.device.MaxWriteSize()
+ 	if err != nil {
+ 		return 0, err
+ 	}
+-	if int64(mtu) < src.NumBytes() {
++	if maxSize < src.NumBytes() {
+ 		return 0, unix.EMSGSIZE
+ 	}
+ 	data := buffer.NewView(int(src.NumBytes()))
+diff --git a/pkg/sentry/socket/netstack/tun.go b/pkg/sentry/socket/netstack/tun.go
+index 141c7c4..3028080 100644
+--- a/pkg/sentry/socket/netstack/tun.go
++++ b/pkg/sentry/socket/netstack/tun.go
+@@ -35,6 +35,9 @@ func TUNFlagsToLinux(flags tun.Flags) uint16 {
+ 	if flags.Exclusive {
+ 		ret |= linux.IFF_TUN_EXCL
+ 	}
++	if flags.VnetHdr {
++		ret |= linux.IFF_VNET_HDR
++	}
+ 	return ret
+ }
+ 
+@@ -43,7 +46,7 @@ func LinuxToTUNFlags(flags uint16) (tun.Flags, error) {
+ 	// Linux adds IFF_NOFILTER (the same value as IFF_NO_PI unfortunately)
+ 	// when there is no sk_filter. See __tun_chr_ioctl() in
+ 	// net/drivers/tun.c.
+-	if flags&^uint16(linux.IFF_TUN|linux.IFF_TAP|linux.IFF_NO_PI|linux.IFF_ONE_QUEUE|linux.IFF_TUN_EXCL) != 0 {
++	if flags&^uint16(linux.IFF_TUN|linux.IFF_TAP|linux.IFF_NO_PI|linux.IFF_ONE_QUEUE|linux.IFF_TUN_EXCL|linux.IFF_VNET_HDR) != 0 {
+ 		return tun.Flags{}, linuxerr.EINVAL
+ 	}
+ 	return tun.Flags{
+@@ -51,5 +54,6 @@ func LinuxToTUNFlags(flags uint16) (tun.Flags, error) {
+ 		TAP:          flags&linux.IFF_TAP != 0,
+ 		NoPacketInfo: flags&linux.IFF_NO_PI != 0,
+ 		Exclusive:    flags&linux.IFF_TUN_EXCL != 0,
++		VnetHdr:      flags&linux.IFF_VNET_HDR != 0,
+ 	}, nil
+ }
+diff --git a/pkg/tcpip/link/tun/device.go b/pkg/tcpip/link/tun/device.go
+index 415e49d..f2888d5 100644
+--- a/pkg/tcpip/link/tun/device.go
++++ b/pkg/tcpip/link/tun/device.go
+@@ -15,12 +15,14 @@
+ package tun
+ 
+ import (
++	"encoding/binary"
+ 	"fmt"
+ 
+ 	"z.gfire.dev/gvx/pkg/buffer"
+ 	"z.gfire.dev/gvx/pkg/context"
+ 	"z.gfire.dev/gvx/pkg/errors/linuxerr"
+ 	"z.gfire.dev/gvx/pkg/tcpip"
++	"z.gfire.dev/gvx/pkg/tcpip/checksum"
+ 	"z.gfire.dev/gvx/pkg/tcpip/header"
+ 	"z.gfire.dev/gvx/pkg/tcpip/link/channel"
+ 	"z.gfire.dev/gvx/pkg/tcpip/link/packetsocket"
+@@ -38,6 +40,24 @@ const (
+ 	// Queue length for outbound packet, arriving at fd side for read. Overflow
+ 	// causes packet drops. gVisor implementation-specific.
+ 	defaultDevOutQueueLen = 1024
++
++	// include/uapi/linux/virtio_net.h. The header is in the guest's byte
++	// order, little-endian on every gVisor architecture.
++	virtioNetHdrFNeedsCsum = 1
++	virtioNetHdrGSONone    = 0
++	virtioNetHdrGSOTCPV4   = 1
++	virtioNetHdrGSOTCPV6   = 4
++	virtioNetHdrGSOECN     = 0x80
++
++	// TUNSETOFFLOAD bits that SetOffload accepts: checksum offload and TCP
++	// segmentation offload. They describe what a reader can take, and the
++	// device never hands a reader a GSO or partially checksummed packet, so
++	// accepting them changes nothing on the read side. UFO and USO are
++	// refused, as on Linux before 6.2, so writers never send UDP GSO packets.
++	tunFCsum   = 0x01
++	tunFTSO4   = 0x02
++	tunFTSO6   = 0x04
++	tunFTSOECN = 0x08
+ )
+ 
+ var zeroMAC [6]byte
+@@ -61,6 +81,12 @@ type Device struct {
+ 	//
+ 	// +checklocks:mu
+ 	flags Flags
++
++	// vnetHdrSize is the TUNSETVNETHDRSZ size; zero means the default,
++	// header.VirtioNetHeaderSize. It applies only with Flags.VnetHdr.
++	//
++	// +checklocks:mu
++	vnetHdrSize int
+ }
+ 
+ // Flags set properties of a Device
+@@ -71,6 +97,82 @@ type Flags struct {
+ 	TAP          bool
+ 	NoPacketInfo bool
+ 	Exclusive    bool
++	// VnetHdr is IFF_VNET_HDR: a virtio_net_hdr precedes each packet.
++	VnetHdr bool
++}
++
++// VnetHdrSize services TUNGETVNETHDRSZ.
++//
++// +checklocksexclude:d.mu
++func (d *Device) VnetHdrSize() (int, error) {
++	d.mu.RLock()
++	defer d.mu.RUnlock()
++	if d.endpoint == nil {
++		return 0, linuxerr.EBADFD
++	}
++	return d.vnetHdrSizeLocked(), nil
++}
++
++// +checklocksread:d.mu
++func (d *Device) vnetHdrSizeLocked() int {
++	if d.vnetHdrSize == 0 {
++		return header.VirtioNetHeaderSize
++	}
++	return d.vnetHdrSize
++}
++
++// SetVnetHdrSize services TUNSETVNETHDRSZ. Like Linux, it refuses a size
++// smaller than struct virtio_net_hdr.
++//
++// +checklocksexclude:d.mu
++func (d *Device) SetVnetHdrSize(size int) error {
++	d.mu.Lock()
++	defer d.mu.Unlock()
++	if d.endpoint == nil {
++		return linuxerr.EBADFD
++	}
++	if size < header.VirtioNetHeaderSize {
++		return linuxerr.EINVAL
++	}
++	d.vnetHdrSize = size
++	return nil
++}
++
++// SetOffload services TUNSETOFFLOAD with the rules of Linux's
++// drivers/net/tun.c:set_offload(): TSO needs checksum offload, and any other
++// bit gives EINVAL.
++//
++// +checklocksexclude:d.mu
++func (d *Device) SetOffload(offloads uint32) error {
++	d.mu.RLock()
++	attached := d.endpoint != nil
++	d.mu.RUnlock()
++	if !attached {
++		return linuxerr.EBADFD
++	}
++	if offloads&tunFCsum != 0 {
++		offloads &^= tunFCsum | tunFTSO4 | tunFTSO6 | tunFTSOECN
++	}
++	if offloads != 0 {
++		return linuxerr.EINVAL
++	}
++	return nil
++}
++
++// MaxWriteSize returns the largest write the device accepts: a virtio_net_hdr
++// and a GSO packet of up to 64 KiB with IFF_VNET_HDR, the MTU otherwise.
++//
++// +checklocksexclude:d.mu
++func (d *Device) MaxWriteSize() (int64, error) {
++	d.mu.RLock()
++	vnet := d.flags.VnetHdr
++	hdrSize := d.vnetHdrSizeLocked()
++	d.mu.RUnlock()
++	if vnet {
++		return int64(hdrSize) + maxMTU, nil
++	}
++	mtu, err := d.MTU()
++	return int64(mtu), err
+ }
+ 
+ // SetPersistent sets whether the attached interface persists without open files.
+@@ -227,6 +329,7 @@ func (d *Device) Write(data *buffer.View) (int64, error) {
+ 	d.mu.RLock()
+ 	endpoint := d.endpoint
+ 	flags := d.flags
++	vnetHdrSize := d.vnetHdrSizeLocked()
+ 	d.mu.RUnlock()
+ 	if endpoint == nil {
+ 		return 0, linuxerr.EBADFD
+@@ -251,6 +354,23 @@ func (d *Device) Write(data *buffer.View) (int64, error) {
+ 		data.TrimFront(PacketInfoHeaderSize)
+ 	}
+ 
++	// virtio_net_hdr (IFF_VNET_HDR), as in drivers/net/tun.c:tun_get_user().
++	// Its checksum offsets count from the start of the frame, so it is
++	// applied before a TAP Ethernet header is removed.
++	var groSegmentSize uint16
++	if flags.VnetHdr {
++		if data.Size() < vnetHdrSize {
++			return 0, linuxerr.EINVAL
++		}
++		var vnetHdr [header.VirtioNetHeaderSize]byte
++		copy(vnetHdr[:], data.AsSlice())
++		data.TrimFront(vnetHdrSize)
++		var err error
++		if groSegmentSize, err = applyVirtioNetHdr(vnetHdr[:], data.AsSlice()); err != nil {
++			return 0, err
++		}
++	}
++
+ 	// Ethernet header (TAP only).
+ 	var ethHdr header.Ethernet
+ 	if flags.TAP {
+@@ -294,10 +414,45 @@ func (d *Device) Write(data *buffer.View) (int64, error) {
+ 	})
+ 	defer pkt.DecRef()
+ 	copy(pkt.LinkHeader().Push(len(ethHdr)), ethHdr)
++	pkt.GROSegmentSize = groSegmentSize
+ 	endpoint.InjectInbound(protocol, pkt)
+ 	return dataLen, nil
+ }
+ 
++// applyVirtioNetHdr applies a writer's virtio_net_hdr to the packet that
++// follows it and returns the TCP segment size of a GSO packet, or zero.
++//
++// A GSO packet is several TCP segments that the writer coalesced. It is
++// injected whole, as fdbased injects host GRO packets, and the TCP receiver
++// measures its MSS from the segment size. VIRTIO_NET_HDR_F_NEEDS_CSUM means
++// the transport checksum holds only the pseudo-header sum (CHECKSUM_PARTIAL).
++// It is completed here, as Linux's skb_checksum_help() would, so the stack
++// verifies an ordinary packet.
++func applyVirtioNetHdr(vh, pkt []byte) (uint16, error) {
++	var gsoSize uint16
++	switch vh[1] &^ virtioNetHdrGSOECN {
++	case virtioNetHdrGSONone:
++	case virtioNetHdrGSOTCPV4, virtioNetHdrGSOTCPV6:
++		gsoSize = binary.LittleEndian.Uint16(vh[4:])
++		if gsoSize == 0 {
++			return 0, linuxerr.EINVAL
++		}
++	default:
++		// UDP fragmentation and UDP segmentation are never offered.
++		return 0, linuxerr.EINVAL
++	}
++	if vh[0]&virtioNetHdrFNeedsCsum != 0 {
++		start := int(binary.LittleEndian.Uint16(vh[6:]))
++		off := start + int(binary.LittleEndian.Uint16(vh[8:]))
++		if off+2 > len(pkt) {
++			return 0, linuxerr.EINVAL
++		}
++		xsum := checksum.Checksum(pkt[start:], 0)
++		binary.BigEndian.PutUint16(pkt[off:], ^xsum)
++	}
++	return gsoSize, nil
++}
++
+ // Read reads one outgoing packet from the network interface.
+ //
+ // +checklocksexclude:d.mu
+@@ -305,6 +460,10 @@ func (d *Device) Read() (*buffer.View, error) {
+ 	d.mu.RLock()
+ 	endpoint := d.endpoint
+ 	noPacketInfo := d.flags.NoPacketInfo
++	vnetHdrSize := 0
++	if d.flags.VnetHdr {
++		vnetHdrSize = d.vnetHdrSizeLocked()
++	}
+ 	d.mu.RUnlock()
+ 	if endpoint == nil {
+ 		return nil, linuxerr.EBADFD
+@@ -314,30 +473,36 @@ func (d *Device) Read() (*buffer.View, error) {
+ 	if pkt == nil {
+ 		return nil, linuxerr.ErrWouldBlock
+ 	}
+-	v := encodePkt(pkt, noPacketInfo)
++	v := encodePkt(pkt, noPacketInfo, vnetHdrSize)
+ 	pkt.DecRef()
+ 	return v, nil
+ }
+ 
+-// encodePkt encodes packet for fd side.
+-func encodePkt(pkt *stack.PacketBuffer, noPacketInfo bool) *buffer.View {
+-	var view *buffer.View
+-
+-	// Packet information.
++// encodePkt encodes packet for fd side: [packet info][virtio_net_hdr][packet].
++//
++// The virtio_net_hdr is all zeroes (no flags, VIRTIO_NET_HDR_GSO_NONE): the
++// endpoint advertises neither checksum offload nor GSO, so the stack hands it
++// complete, checksummed packets of at most the MTU.
++func encodePkt(pkt *stack.PacketBuffer, noPacketInfo bool, vnetHdrSize int) *buffer.View {
++	prefix := vnetHdrSize
++	if !noPacketInfo {
++		prefix += PacketInfoHeaderSize
++	}
++	if prefix == 0 {
++		return pkt.ToView()
++	}
++	view := buffer.NewView(prefix + pkt.Size())
++	view.Grow(prefix)
++	clear(view.AsSlice()) // pooled chunks are not zeroed
+ 	if !noPacketInfo {
+-		view = buffer.NewView(PacketInfoHeaderSize + pkt.Size())
+-		view.Grow(PacketInfoHeaderSize)
+ 		hdr := PacketInfoHeader(view.AsSlice())
+ 		hdr.Encode(&PacketInfoFields{
+ 			Protocol: pkt.NetworkProtocolNumber,
+ 		})
+-		pktView := pkt.ToView()
+-		view.Write(pktView.AsSlice())
+-		pktView.Release()
+-	} else {
+-		view = pkt.ToView()
+ 	}
+-
++	pktView := pkt.ToView()
++	view.Write(pktView.AsSlice())
++	pktView.Release()
+ 	return view
+ }
+ 

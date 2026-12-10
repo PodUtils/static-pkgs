@@ -1,0 +1,39 @@
+Upstream issue: https://github.com/gfire-sigs/gvx/issues/473 (open).
+Base: gvx v0.37.10002026120700 (commit 199c1285); the same diff applies
+to main b5dbbf59.
+
+Reason: read(2) of an inotify descriptor with a buffer smaller than one
+event gives EINVAL at once. Linux gives EINVAL only when an event is
+queued; with no event, the read blocks (EAGAIN when non-blocking). The
+UAPI listener of wireguard-go uses a zero-length read to wait for an
+event: under gvx the daemon stops about one second after it starts.
+
+Reproducer (inoread.c of the upstream issue; a static C program):
+
+  int fd = inotify_init1(IN_NONBLOCK);
+  inotify_add_watch(fd, "/tmp", IN_CREATE);
+  read(fd, buf, 0);  /* Linux and the patch: -1 EAGAIN; before: -1 EINVAL */
+
+  rungvx run --rm -v "$PWD:/t:ro" alpine:latest /t/inoread
+
+Remove this patch when the upstream issue closes and the pinned tag has
+the fix.
+
+diff --git a/pkg/sentry/vfs/inotify.go b/pkg/sentry/vfs/inotify.go
+index c7e3583..4856c87 100644
+--- a/pkg/sentry/vfs/inotify.go
++++ b/pkg/sentry/vfs/inotify.go
+@@ -207,10 +207,9 @@ func (*Inotify) Write(ctx context.Context, src usermem.IOSequence, opts WriteOpt
+ 
+ // Read implements FileDescriptionImpl.Read.
+ func (i *Inotify) Read(ctx context.Context, dst usermem.IOSequence, opts ReadOptions) (int64, error) {
+-	if dst.NumBytes() < inotifyEventBaseSize {
+-		return 0, linuxerr.EINVAL
+-	}
+-
++	// Like Linux's inotify_read(), a buffer too small for an event fails
++	// with EINVAL only once an event is queued; with no event queued, the
++	// read blocks (EAGAIN when non-blocking) whatever the buffer size.
+ 	var writeLen int64
+ 	for {
+ 		// Dequeue one event at a time and release evMu before copying it out.
