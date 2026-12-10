@@ -231,7 +231,7 @@ cache.
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -310,6 +310,19 @@ The owner (2026-12-03, "Features and targets") asks for builds for each architec
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-10. The release `node-26.14.0.1` is published for the nine
+hosts (the publish run 48272430250, the run on the tag 48331824532).
+`sh scripts/verify-release.sh node-26.14.0.1` gives 0 faults: sums,
+digest, bundle and index pass, and static and bare pass on each of the
+nine hosts. The check of each host is `untested` on this machine; the
+step Check of `release.yml` ran it. Node was the only open item. The
+packages with fewer than nine hosts are the ones that the note of
+2026-12-05 names (mirrors, test builds, qemu, virtiofsd) and the PRoot
+packages (`pkgs/proot`, `pkgs/proot-rootless`: PRoot has code for five
+architectures only).
 
 # T-015: Survey the sibling projects for the tools, the targets and the features they need
 
@@ -961,7 +974,7 @@ under `linux32` (no 32-bit ARM kernel).
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -1005,6 +1018,14 @@ with as many features as possible.
 ```sh
 python3 -I scripts/pkg.py check
 ```
+
+## Done
+
+2026-12-10. `node-26.14.0.1` has Temporal (Rust in V8) on the nine
+hosts (the publish run 48272430250, the run on the tag 48331824532).
+The asset `NAME-linux-HOST.features.txt` of each of the nine hosts has
+the line `temporal yes`. `sh scripts/verify-release.sh node-26.14.0.1`
+gives 0 faults.
 
 # T-029: A static Apptainer and each helper program that it runs
 
@@ -1132,7 +1153,7 @@ PRoot of rootless-containers (`apptainer-1.6.0.1`).
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -1179,6 +1200,14 @@ sh scripts/build.sh archivemount 1.3 amd64 OUT/archivemount
 CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/archivemount/check.sh OUT/archivemount/dist 1.3 amd64
 ```
 
+## Done
+
+2026-12-10. `archivemount-1.3` is published. `apptainer-1.6.0.1`
+links it (the publish run 48272424251, the run on the tag 48286873495).
+`sh scripts/verify-release.sh apptainer-1.6.0.1` gives 0 faults (sums,
+digest, bundle, index, static and bare on nine hosts). The catalog names
+`apptainer-1.6.0.1`.
+
 # T-031: The PRoot of rootless-containers for the builds of Apptainer as a user
 
 **Source:** T-029 (Apptainer 1.6.0 runs proot around mksquashfs in a build as a user; its rpm bundles PRoot 5.4.0-rootless.3 of rootless-containers)
@@ -1186,7 +1215,7 @@ CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/archivemount/chec
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -1243,3 +1272,11 @@ python3 -I scripts/pkg.py check
 sh scripts/build.sh proot-rootless 5.4.0.4 amd64 OUT/proot-rootless
 CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/proot-rootless/check.sh OUT/proot-rootless/dist 5.4.0.4 amd64
 ```
+
+## Done
+
+2026-12-10. `proot-rootless-5.4.0.4` is published for its five hosts.
+`apptainer-1.6.0.1` links it (the publish run 48272424251, the run on
+the tag 48286873495). `sh scripts/verify-release.sh apptainer-1.6.0.1`
+gives 0 faults. Not measured: a build of an image as a user on the
+hosts arm64, i686, armv7 and armv6.

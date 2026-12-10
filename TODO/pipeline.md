@@ -465,7 +465,7 @@ passed, and util-linux-2.42.4.3 (about 1100 assets) passed through the API limit
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -525,6 +525,18 @@ releases.
 python3 -I scripts/pkg.py check
 python3 -I scripts/catalog.py check
 ```
+
+## Done
+
+2026-12-10. `node-26.14.0.1` (the publish run 48272430250, the run on
+the tag 48331824532) is published with `release-index.json`,
+`SHA256SUMS.sigstore.json` and the bare assets. `sh
+scripts/verify-release.sh node-26.14.0.1` gives 0 faults (sums, digest,
+bundle, index, static and bare on nine hosts). `cargo-deny-0.22.2.1` and
+`incus-7.7.0.1` are published. The catalog names the three new releases.
+`python3 -I scripts/catalog.py check --releases` passes. qemu and
+cloud-hypervisor have no new release (`T-018`). GitHub #22 and #24 are
+answered and closed in `TODO/github.txt` and `TODO/issues.md`.
 
 # T-021: Verify each published release after the publish (GitHub #25)
 

@@ -27,13 +27,13 @@ the rules.
 | #19 | request | [gh action] requested | closed | - |
 | #20 | report | Align zig/cargo-zigbuild versions with PodUtils repos and evaluate cargo-nextest for podos agent-box:dev | closed | T-025 |
 | #21 | report | Interpreter-dependent helper entry points fail in scratch containers | closed | T-022 |
-| #22 | report | Current qemu and node releases lack required bare binary assets | open | T-020 |
+| #22 | report | Current qemu and node releases lack required bare binary assets | closed | T-020 |
 | #23 | report | moreutils parallel intermittently loses output of completed jobs | closed | T-023 |
-| #24 | report | Five current releases lack release-index.json; qemu and node lack Sigstore bundles | open | T-020 |
+| #24 | report | Five current releases lack release-index.json; qemu and node lack Sigstore bundles | closed | T-020 |
 | #25 | report | Add repeatable post-publish verification of released assets | closed | T-021 |
 | #26 | report | Foreign-architecture kernel feature coverage is limited by qemu-user | closed | T-027 |
 | #27 | report | pasta fails in root mode with EACCES before joining the network namespace | closed | T-024 |
-| #28 | tracker | Meta: the open issues of PodUtils that concern static-pkgs, and the state of each | open | T-014, T-018, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027 |
+| #28 | tracker | Meta: the open issues of PodUtils that concern static-pkgs, and the state of each | closed | T-014, T-018, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027 |
 | #29 | coord | COORD-008: four podvm issues that static-pkgs answered; podvm can close them (to podvm) | closed | T-005, T-006, T-008, T-020 |
 | #30 | coord | COORD-009: podcrates#288 is done for static-pkgs; podcrates can close it (to podcrates) | closed | T-007, T-026 |
 | #31 | coord | COORD-010: static-pkgs makes no new release of qemu and cloud-hypervisor; the answer to podos#5 (to podos) | closed | T-018 |

@@ -22,7 +22,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | 7z | published | [7zip](pkgs/7zip/README.md) | [`7zip-26.06.1`](https://github.com/PodUtils/static-pkgs/releases/tag/7zip-26.06.1) | source | owner |
 | actionlint | published | [actionlint](pkgs/actionlint/README.md) | [`actionlint-1.7.12.1`](https://github.com/PodUtils/static-pkgs/releases/tag/actionlint-1.7.12.1) | mirror | all projects (survey T-015) |
 | age | published | [age](pkgs/age/README.md) | [`age-1.4.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/age-1.4.0.2) | source | issue #1 |
-| apptainer | published | [apptainer](pkgs/apptainer/README.md) | [`apptainer-1.6.0`](https://github.com/PodUtils/static-pkgs/releases/tag/apptainer-1.6.0) | source | owner |
+| apptainer | published | [apptainer](pkgs/apptainer/README.md) | [`apptainer-1.6.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/apptainer-1.6.0.1) | source | owner |
 | archivemount | published | [archivemount](pkgs/archivemount/README.md) | [`archivemount-1.3`](https://github.com/PodUtils/static-pkgs/releases/tag/archivemount-1.3) | source | owner (a helper of apptainer, T-030) |
 | bash | published | [bash](pkgs/bash/README.md) | [`bash-5.3.20.1`](https://github.com/PodUtils/static-pkgs/releases/tag/bash-5.3.20.1) | source | owner |
 | binutils | published | [binutils](pkgs/binutils/README.md) | [`binutils-2.47.2`](https://github.com/PodUtils/static-pkgs/releases/tag/binutils-2.47.2) | source | owner |
@@ -84,7 +84,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | net-tools | published | [net-tools](pkgs/net-tools/README.md) | [`net-tools-2.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/net-tools-2.10.1) | source | owner |
 | netcat | published | [netcat](pkgs/netcat/README.md) | [`netcat-4.4.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/netcat-4.4.1.1) | source | owner |
 | nftables | published | [nftables](pkgs/nftables/README.md) | [`nftables-1.1.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nftables-1.1.7.1) | source | podnet, podinit (survey T-015) |
-| node | published | [node](pkgs/node/README.md) | [`node-26.14.0`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0) | source | podvm (COORD-277) |
+| node | published | [node](pkgs/node/README.md) | [`node-26.14.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0.1) | source | podvm (COORD-277) |
 | openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2.1) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
 | openssl | published | [openssl](pkgs/openssl/README.md) | [`openssl-4.1.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssl-4.1.1.1) | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
 | openvpn | published | [openvpn](pkgs/openvpn/README.md) | [`openvpn-2.7.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openvpn-2.7.10.1) | source | owner |

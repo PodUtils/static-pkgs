@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**31 entries: 1 open, 4 partial, 0 blocked, 26 done.**
+**31 entries: 0 open, 0 partial, 0 blocked, 31 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 0 | 2 | 0 | 13 | 15 |
-| P3 | 1 | 2 | 0 | 3 | 6 |
-| **All** | 1 | 4 | 0 | 26 | 31 |
+| P2 | 0 | 0 | 0 | 15 | 15 |
+| P3 | 0 | 0 | 0 | 6 | 6 |
+| **All** | 0 | 0 | 0 | 31 | 31 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -52,13 +52,13 @@ entries.
 | [T-011](tools.md) | P1 | M | M2 | feature | done | A catalog of the tools: published, missing, source and links, checked for drift |
 | [T-012](tools.md) | P2 | S | M2 | feature | done | Mirror an official static release of upstream |
 | [T-013](tools.md) | P2 | M | M2 | feature | done | Share a build cache across packages |
-| [T-014](tools.md) | P2 | L | M3 | feature | partial | Build for the other architectures of the sibling projects with zig cc |
+| [T-014](tools.md) | P2 | L | M3 | feature | done | Build for the other architectures of the sibling projects with zig cc |
 | [T-015](tools.md) | P1 | S | M2 | feature | done | Survey the sibling projects for the tools, the targets and the features they need |
 | [T-016](tools.md) | P2 | L | M3 | feature | done | Add the tools of the list of the owner |
 | [T-017](tools.md) | P2 | M | M3 | feature | done | Rebuild the published tools with all their features |
 | [T-018](pipeline.md) | P3 | S | M3 | chore | done | Stop the releases of qemu and cloud-hypervisor when podos holds them (PodUtils/podos#5) |
 | [T-019](pipeline.md) | P2 | S | M3 | defect | done | A release survives the API limit of github.token |
-| [T-020](pipeline.md) | P2 | S | M3 | release | partial | Re-release node, cargo-deny and incus with release-index.json, bare assets and the Sigstore bundle (GitHub #22, #24) |
+| [T-020](pipeline.md) | P2 | S | M3 | release | done | Re-release node, cargo-deny and incus with release-index.json, bare assets and the Sigstore bundle (GitHub #22, #24) |
 | [T-021](pipeline.md) | P2 | M | M3 | feature | done | Verify each published release after the publish (GitHub #25) |
 | [T-022](tools.md) | P2 | S | M3 | defect | done | Interpreter scripts in the archives fail in a scratch container (GitHub #21) |
 | [T-023](tools.md) | P2 | S | M3 | defect | done | parallel of moreutils loses the output of done jobs (GitHub #23) |
@@ -66,7 +66,7 @@ entries.
 | [T-025](tools.md) | P2 | S | M3 | research | done | Align zig, cargo-zigbuild and cargo-deny with the pins of the siblings, and decide on cargo-nextest (GitHub #20) |
 | [T-026](tools.md) | P3 | S | M3 | research | done | The post-quantum state of openssl, openssh, dropbear and curl (PodUtils/podcrates#294) |
 | [T-027](tools.md) | P3 | M | M3 | measurement | done | Test the kernel features of the foreign hosts outside qemu-user (GitHub #26) |
-| [T-028](tools.md) | P3 | M | M3 | feature | open | node with the Temporal API (Rust temporal_rs in V8) |
+| [T-028](tools.md) | P3 | M | M3 | feature | done | node with the Temporal API (Rust temporal_rs in V8) |
 | [T-029](tools.md) | P2 | L | M3 | feature | done | A static Apptainer and each helper program that it runs |
-| [T-030](tools.md) | P3 | M | M3 | feature | partial | A static archivemount-ng for the archive images of Apptainer |
-| [T-031](tools.md) | P3 | M | M3 | feature | partial | The PRoot of rootless-containers for the builds of Apptainer as a user |
+| [T-030](tools.md) | P3 | M | M3 | feature | done | A static archivemount-ng for the archive images of Apptainer |
+| [T-031](tools.md) | P3 | M | M3 | feature | done | The PRoot of rootless-containers for the builds of Apptainer as a user |
