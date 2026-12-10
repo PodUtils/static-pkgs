@@ -1288,7 +1288,7 @@ hosts arm64, i686, armv7 and armv6.
 **Milestone:** M3
 **Priority:** P2
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -1300,11 +1300,37 @@ patches of upstream issues (gfire-sigs/gvx#472, #473, #474, #475 and
 
 ## Premise
 
-* Read: GitHub #33 (author of the team). The patches apply to gvx
-  `main` `b5dbbf59` and to the tag `v0.37.10002026120700`; the build is
-  Go with `CGO_ENABLED=0`.
-* Not measured: the build in the container of static-pkgs, and the hosts
-  that gVisor systrap supports (amd64 and arm64).
+* Read: GitHub #33 (author of the team) and the bodies of the five
+  upstream issues (open on 2026-12-10). Each body has one diff.
+* Measured (2026-12-10): the tag `v0.37.10002026120700` is the tag object
+  `c227af77` (SSH signature) of the commit `199c1285`. The release of
+  upstream has no source tarball; the archive of GitHub of the tag has
+  the SHA-256 `6d0b38a6...` in two downloads. The proxy of the session
+  refuses `github.com/.../archive/` (repository not enabled); a git fetch
+  of the tag works. The five diffs apply to the tag with `git apply` and
+  with `patch -F0`.
+* Measured: `go.mod` asks for `go 1.27.4`; the Go of Alpine 3.24.4 is
+  1.26.12. Go 1.27.4 from `go1.27.4.src.tar.gz` (`make.bash`, bootstrap
+  1.26.12) builds in the container.
+* Measured: a build from the tarball with no `.git` gives `rungvx
+  (devel)`. In a git tree of the commit with the patches, `go build
+  -buildvcs=true` gives `rungvx v0.37.10002026120700+dirty` and `commit
+  199c1285... modified`.
+* Measured: `go mod vendor` gives 134 modules (6.8 MB xz); the link has
+  15 modules (Apache-2.0, BSD-3-Clause, MIT; no copyleft).
+* Measured: gVisor builds for amd64 and arm64 only (a cross build for
+  arm64 passes; riscv64, 386, ppc64le and s390x stop at
+  `pkg/sentry/hostcpu`: "missing function body").
+* Measured: systrap needs no user namespace. `rungvx run --rm` of an OCI
+  image archive (one layer, no registry) runs as root, as `nobody`, and
+  as root in a user namespace with `max_user_namespaces` 0. The hints of
+  `rungvx` for a refusal of systrap name AppArmor or
+  `kernel.yama.ptrace_scope`.
+* Not measured: the build of arm64 (no qemu-aarch64 in binfmt_misc of
+  this session; `scripts/binfmt.sh` has no target aarch64; the runner
+  of arm64 is native), the skip on the hints of AppArmor and ptrace, and
+  the behaviour of the patches (TUN, inotify, netlink, console) in a
+  guest.
 
 ## Approach
 
@@ -1316,11 +1342,35 @@ patches of upstream issues (gfire-sigs/gvx#472, #473, #474, #475 and
 3. `check.sh`: `rungvx version`; a run as a user where the runner
    permits it.
 
+## Decision
+
+* 2026-12-10 (the lead): build only the patched program, named `rungvx`.
+  `README.md` and `pkg.toml` list each patch with its upstream issue.
+* 2026-12-10: `pkgs/gvx`, hosts amd64 and arm64. `[[dep]] go` is
+  `go1.27.4.src.tar.gz` by its SHA-256; the build makes the toolchain
+  with `make.bash` (the dep cache keeps it) and sets
+  `GOTOOLCHAIN=local`.
+* 2026-12-10: the build puts the `.git` of the tag into the tree of the
+  tarball and fails when the tree is not a clean checkout of the commit.
+  `rungvx version` then gives the tag, the commit and `+dirty`.
+* 2026-12-10: the Go modules: `go mod download` (go.sum and the checksum
+  database), `go mod verify`, `go mod vendor`; the build is offline with
+  `-mod=vendor`. `vendor/` is the source asset
+  `gvx-VERSION-vendor.tar.xz` (`extra-sources`).
+* 2026-12-10: `check.sh` runs the `rungvx` of the archive as the guest of
+  an OCI image archive (no network), and a second sandbox with
+  `--link-socket` on a Unix socket of a test. A sandbox skips only under
+  qemu-user or on the exact hint of `rungvx` for AppArmor or
+  `kernel.yama.ptrace_scope`.
+* 2026-12-10: the catalog has `rungvx`, state `recipe`, until a run of
+  `release.yml` publishes `gvx-0.37.10002026120700`.
+
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
-sh scripts/build.sh gvx VERSION amd64 OUT/gvx
+sh scripts/build.sh gvx 0.37.10002026120700 amd64 OUT/gvx
+CHECK_STATIC=PATH sh pkgs/gvx/check.sh OUT/gvx/dist 0.37.10002026120700 amd64
 ```
 
 # T-033: A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34)

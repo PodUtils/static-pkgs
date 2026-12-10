@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**34 entries: 2 open, 1 partial, 0 blocked, 31 done.**
+**34 entries: 1 open, 2 partial, 0 blocked, 31 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 2 | 0 | 0 | 15 | 17 |
+| P2 | 1 | 1 | 0 | 15 | 17 |
 | P3 | 0 | 1 | 0 | 6 | 7 |
-| **All** | 2 | 1 | 0 | 31 | 34 |
+| **All** | 1 | 2 | 0 | 31 | 34 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -70,6 +70,6 @@ entries.
 | [T-029](tools.md) | P2 | L | M3 | feature | done | A static Apptainer and each helper program that it runs |
 | [T-030](tools.md) | P3 | M | M3 | feature | done | A static archivemount-ng for the archive images of Apptainer |
 | [T-031](tools.md) | P3 | M | M3 | feature | done | The PRoot of rootless-containers for the builds of Apptainer as a user |
-| [T-032](tools.md) | P2 | M | M3 | feature | open | A static rungvx of gvx with the patches of the TUN, inotify, netlink, console and link socket (GitHub #33) |
+| [T-032](tools.md) | P2 | M | M3 | feature | partial | A static rungvx of gvx with the patches of the TUN, inotify, netlink, console and link socket (GitHub #33) |
 | [T-033](tools.md) | P2 | L | M3 | feature | open | A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34) |
 | [T-034](tools.md) | P3 | S | M3 | chore | partial | The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35) |

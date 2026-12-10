@@ -61,7 +61,9 @@ AppArmor profile or `kernel.yama.ptrace_scope` 2 or 3 can refuse it;
 
 gVisor has the architectures amd64 and arm64 only (`pkg/sentry/arch`,
 the systrap and KVM platforms); the release of upstream also has these
-two Linux hosts. No other host of static-pkgs builds gvx. The Go of
+two Linux hosts. No other host of static-pkgs builds gvx: a build for
+riscv64, i686, ppc64le or s390x stops at `pkg/sentry/hostcpu` ("missing
+function body"). The Go of
 the build uses its defaults: `GOAMD64=v1` and `GOARM64=v8.0` (upstream
 gives `GOAMD64=v2`).
 
