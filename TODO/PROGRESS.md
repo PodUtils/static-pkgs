@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 38 entries: 0 open, 2 partial, 0 blocked, 36 done.
+`TODO/INDEX.md` holds 39 entries: 1 open, 1 partial, 0 blocked, 37 done.
 
 ## State
 
@@ -17,23 +17,19 @@
   and issue-sync at `v0.88.0` (`ccfca29070521af2dfc9c9be78b740c8642e022d`).
 - GitHub #28 catalogues the open issues of PodUtils that concern
   static-pkgs. GitHub #35 is the relay with the sibling projects.
+- `tailscale-ws-1.106.4.1` (nine Linux hosts and windows-amd64 with the
+  installer) and `gvx-0.37.10002026120700` are published (2026-12-10).
+  `tailscale-ws-upstream.yml` publishes each new stable tag of upstream.
 - The done entries stay in `TODO/INDEX.md` and in their area files.
 
 ## Work order
 
-1. `T-033` (partial): A patched static Tailscale, tailscale-ws (GitHub #34).
-   The owner puts it first (2026-12-10). Steps: the linux hosts with
-   patches P1 to P6; windows-amd64 with the installer; the scheduled
-   publish on each tag of upstream; Sigstore only (`docs/decisions.md`,
-   2026-12-10). `tailscale-ws-1.106.4` (linux amd64, arm64) is
-   published (2026-12-10). The scheduled
-   publish (`tailscale-ws-upstream.yml`) is on `main`. The Windows step
-   (windows-amd64, `scripts/check-pe.py`, the NSIS installer) is on
-   `main`, with the hosts i686, armv7, armv6, riscv64, ppc64le, s390x
-   and loongarch64 (a Go cross build) and the run of the Windows
-   programs under wine. It ships as `tailscale-ws-1.106.4.1`
-   after its dry run (the dry run 48578736936 passed the ten hosts).
+1. `T-039` (open): The installer of tailscale-ws keeps stale stock files.
 2. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+   Amend its body when a release or an ask changes.
+
+Each other entry is done. Read the watchers and the issues of PodUtils
+for new asks.
 
 ## Questions for the owner
 

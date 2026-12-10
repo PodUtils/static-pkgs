@@ -1630,3 +1630,40 @@ answer.
 ```sh
 pod-todo check
 ```
+
+# T-039: The installer of tailscale-ws keeps stale stock files
+
+**Source:** T-033 (the review of the Windows step, 2026-12-10)
+**Category:** defect
+**Milestone:** M3
+**Priority:** P3
+**Effort:** S
+**Status:** open
+
+## Problem
+
+The NSIS installer of tailscale-ws keeps the stock `tailscaled.exe`,
+`tailscale.exe` and `wintun.dll` as `NAME.prev` once only. When the MSI
+of upstream updates Tailscale after the overlay, `NAME.prev` holds older
+stock files, and the uninstaller puts the older version back. When the
+user runs the installer again over a newer stock Tailscale, the newer
+stock files are lost.
+
+## Premise
+
+* Read: `pkgs/tailscale-ws/installer.nsi` (the review of 2026-12-10).
+* Not measured: the installer on a real Windows.
+
+## Approach
+
+1. At install: when the installed `tailscaled.exe` is not the file of
+   this package (compare with the hash or the version string of the
+   overlay), refresh each `NAME.prev`.
+2. At uninstall: when the installed files are not the files of the
+   overlay (the MSI replaced them), keep them and delete `NAME.prev`.
+
+## Prove
+
+```sh
+sh scripts/build.sh tailscale-ws 1.106.4.2 windows-amd64 OUT/tsw
+```

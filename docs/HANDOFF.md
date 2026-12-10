@@ -30,10 +30,12 @@ State (2026-12-10):
   `apptainer-1.6.0.1` (links `proot-rootless` and `archivemount`) are
   published (2026-12-09). `scripts/verify-release.sh` gives 0 faults for
   each. `T-014`, `T-020`, `T-028`, `T-030` and `T-031` are done.
-* `gvx-0.37.10002026120700` (rungvx with five patches, `T-032` done,
-  GitHub #33) and `tailscale-ws-1.106.4` (linux amd64 and arm64) are
-  published (2026-12-10). The Windows step and the scheduled publish of
-  tailscale-ws are on `main`. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
+* `gvx-0.37.10002026120700` (rungvx with five patches, `T-032`, GitHub
+  #33) and `tailscale-ws-1.106.4.1` (`T-033`, GitHub #34: nine Linux
+  hosts and windows-amd64 with the NSIS installer) are published
+  (2026-12-10). `tailscale-ws-upstream.yml` (each 6 hours) publishes
+  each new stable tag of upstream (`docs/maintenance.md`). Not measured:
+  the installer on a real Windows, and the first real bump. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
   `docs/decisions.md`). GitHub #35 is the relay with the sibling
   projects (`T-034`). Ask the owner in the chat of the session.
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
@@ -74,26 +76,24 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 ## Next steps
 
-1. The dispatch probe failed on 2026-12-10: `gh workflow run` gives
-   HTTP 422 "Actions has been disabled for this user". Each run of a
-   workflow needs a `[gh action] requested` issue (`docs/maintenance.md`,
-   "A run of a workflow"; the owner, 2026-12-10). Do not push to
+1. Each run of a workflow needs a `[gh action] requested` issue (the
+   dispatch is disabled for the account of the session). Do not push to
    `main` while a request for `main` or a release waits. A test machine
    needs a `[test machine] requested` issue.
-2. `T-033` first (the owner, 2026-12-10): `tailscale-ws-1.106.4.1` with
-   windows-amd64, the installer and more Linux hosts.
-3. `T-033`: the package tailscale-ws, linux hosts, patches P1 to P6.
-   Then windows-amd64 with the installer, and the scheduled publish.
-4. COORD-011 (#32, to all): podos, podvm, podssh and podnet answered.
-   podcrates keeps zig 0.16.0 and cargo-zigbuild 0.23.4 (an open entry of podcrates).
-   Close #32 with `Result:` when podcrates moves, and set it closed in
-   `TODO/github.txt` in the same commit.
-5. #28 (tracker) lists each open issue of PodUtils that concerns
-   static-pkgs. Amend its body when a state changes.
-6. Not measured for Apptainer: `--net` (root only; the CNI plugins need
-   iptables), `--fakeroot` with `/etc/subuid`, and exec on the foreign
-   hosts.
-7. Do not change a workflow while a release with `dry_run: false` waits
+2. Read the runs of `tailscale-ws-upstream.yml`. On a new stable tag of
+   tailscale/tailscale it commits the bump and starts `release.yml`. An
+   issue `tailscale-ws: patch ... does not apply to ...` needs a new
+   patch: fix it in `pkgs/tailscale-ws/patches/` and release
+   `NAME-VERSION.N`.
+3. COORD-011 (#32, to all): only podcrates keeps zig 0.16.0 and
+   cargo-zigbuild 0.23.4. Close #32 with `Result:` when podcrates moves,
+   and set it closed in `TODO/github.txt` in the same commit.
+4. #35 (COORD-012) is the relay with the siblings: amend its body for
+   each new release or ask. Ask the owner in the chat of the session.
+5. `T-039`: the `.prev` files of the installer of tailscale-ws go stale
+   when the MSI of upstream updates Tailscale. The signers of the tags of
+   tailscale/tailscale change (`T-038`, Decision).
+6. Do not change a workflow while a release with `dry_run: false` waits
    for its tag.
 
 Lessons of 2026-12-10:
@@ -174,9 +174,8 @@ Lessons of 2026-12-08:
 
 ## Open GitHub issues
 
-`TODO/issues.md` maps each issue to its entries. Open on 2026-12-10: #28
-is the tracker; #32 is a COORD message; #33 (`T-032`) and #34 (`T-033`)
-are requests; #35 (COORD-012, to all) is the relay with the sibling projects (`T-034`); a sibling parses only a title of the form `COORD-NNN: subject (to OTHER)`. The next number is COORD-013. issue-sync
+`TODO/issues.md` maps each issue to its entries. Open on 2026-12-10: #32
+is a COORD message; #33, #34 and #28 close at the next issue-sync; #35 (COORD-012, to all) is the relay with the sibling projects (`T-034`); a sibling parses only a title of the form `COORD-NNN: subject (to OTHER)`. The next number is COORD-013. issue-sync
 sets the state of each issue from `TODO/github.txt`: close a COORD issue
 there too, else issue-sync opens it again. issue-sync fails on an open
 issue that is not in the record after three days.
