@@ -13,14 +13,17 @@
 # tailscaled.exe --version run under wine (T-036): the wine of this host,
 # else the wine of Alpine in a container of build.image (apk add wine;
 # the programs run with no network). Each must give the short version of
-# pkg.toml, the commit of source.commit and the long version. Only with
+# pkg.toml, the commit of source.commit and the long version. The same
+# wine runs check-installer.sh (T-039): the installer and the uninstaller
+# with a fake stock Tailscale in a new wine prefix. Only with
 # no wine command and no docker command, the check tells so and skips
 # the step. STATIC_PKGS_DOCKER_ARGS: more words for the docker run of apk
 # add (scripts/build.sh), for example the CA of a local proxy.
 set -eu
 die() { echo "check: $*" >&2; exit 1; }
 [ "$#" -eq 3 ] || { echo "usage: check-windows.sh DIST RELEASE windows-amd64" >&2; exit 2; }
-dist=$1 release=$2 arch=$3
+[ -d "$1" ] || die "no directory $1"
+dist=$(cd "$1" && pwd) release=$2 arch=$3
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 pkg() { python3 -I "$root/scripts/pkg.py" "$@"; }
@@ -61,6 +64,7 @@ done
 if command -v wine > /dev/null 2>&1; then
     wine_run() { WINEDEBUG=-all wine "$work/x/$1" --version 2> "$work/wine.err"; }
     wine_v="$(wine --version 2>&1 || true) of this host"
+    installer_run() { WINEPREFIX="$work/prefix" sh "$here/check-installer.sh" "$dist/$t-setup.exe" "$work/x"; }
 elif command -v docker > /dev/null 2>&1; then
     base=$(pkg get "$here" build.image)
     # shellcheck disable=SC2086 # STATIC_PKGS_DOCKER_ARGS is a list of words.
@@ -72,10 +76,14 @@ elif command -v docker > /dev/null 2>&1; then
         docker run --rm --network none --platform linux/amd64 -e WINEDEBUG=-all -v "$work/x:/x:ro" "$wimg" \
             wine "/x/$1" --version 2> "$work/wine.err"
     }
+    installer_run() {
+        docker run --rm --network none --platform linux/amd64 -e WINEPREFIX=/tmp/prefix -v "$work/x:/x:ro" \
+            -v "$dist:/dist:ro" -v "$here:/recipe:ro" "$wimg" sh /recipe/check-installer.sh "/dist/$t-setup.exe" /x
+    }
     wine_v="$(docker run --rm --network none "$wimg" wine --version 2>&1) of Alpine in $base"
 else
     wine_v=
-    echo "check: no wine command and no docker command on this host: skip tailscale.exe and tailscaled.exe --version"
+    echo "check: no wine command and no docker command on this host: skip tailscale.exe and tailscaled.exe --version and the installer"
 fi
 if [ -n "$wine_v" ]; then
     commit=$(pkg get "$here" source.commit)
@@ -92,6 +100,7 @@ if [ -n "$wine_v" ]; then
         grep -qaF "$long" "$work/x/$f" || die "$f has no string $long"
         echo "check: wine $f --version: $line, long version $long ($wine_v)"
     done
+    installer_run || die "the test of $t-setup.exe under wine fails"
 fi
 
 python3 -I "$root/scripts/pkg.py" linked "$here" "$dist/$t.linked.txt" "$dist/../source"

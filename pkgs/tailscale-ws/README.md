@@ -121,18 +121,48 @@ administrator:
 tailscale-ws-RELEASE-windows-amd64-setup.exe /S /TS_PREFER_DERP_REGION=900 /TS_DERP_WS_REGIONS=900
 ```
 
-It stops the service `Tailscale` (`net stop`), renames each stock file
-`tailscaled.exe`, `tailscale.exe` and `wintun.dll` to `NAME.prev` (once:
-an existing `NAME.prev` stays), copies the files of tailscale-ws, and
-starts the service. It writes a knob to
+It stops the service `Tailscale` (`net stop`), keeps each stock file
+`tailscaled.exe`, `tailscale.exe` and `wintun.dll` as `NAME.prev` (see
+"The stock files"), copies the files of tailscale-ws, writes the manifest
+`tailscale-ws-overlay.txt`, and starts the service. It writes a knob to
 `%ProgramData%\Tailscale\tailscaled-env.txt` only when the command line
 gives it (`/KNOB=VALUE`; `/KNOB=` removes the line); each other line of
 the file stays. Values: digits (and commas for `TS_DERP_WS_REGIONS`);
 another value stops the installer before a change. There is no default
 region. The uninstaller (`tailscale-ws-uninstall.exe`, also in "Apps")
-stops the service, puts each `NAME.prev` back and starts the service; it
-does not change `tailscaled-env.txt`. An update of the stock Tailscale
-replaces the files of tailscale-ws: run the installer again.
+stops the service, puts the stock files back (see "The stock files") and
+starts the service; it does not change `tailscaled-env.txt`. An update
+of the stock Tailscale replaces the files of tailscale-ws: run the
+installer again. Exit codes: 2 a bad knob value or no stock Tailscale, 3
+the service does not start, 4 a file cannot be renamed or deleted, 5
+`tailscaled-env.txt` cannot be written, 6 `tailscale-ws-overlay.txt`
+cannot be written. The first error gives the exit code.
+
+### The stock files
+
+The manifest `tailscale-ws-overlay.txt` (in the directory of Tailscale)
+has one line `NAME SIZE TIMEHIGH TIMELOW` for each file that the
+installer copied: the size in bytes and the last write time (FILETIME)
+of the copy. An installed file is the file of the overlay only when its
+size and its last write time are the same as in its line. An update of
+the stock Tailscale writes new files, so their line is not the same.
+The installer uses only instructions of NSIS (no plug-in): `FileSeek`
+and `GetFileTime`. It does not compare versions: `tailscaled.exe` and
+`tailscale.exe` of tailscale-ws have no version resource, and
+`wintun.dll` of tailscale-ws can have the same version as the stock
+`wintun.dll`.
+
+| Step | `NAME` is the file of the overlay | `NAME` is a stock file |
+| --- | --- | --- |
+| Install | `NAME.prev` stays | `NAME` replaces `NAME.prev` |
+| Uninstall | `NAME.prev` goes back as `NAME` | `NAME` stays, `NAME.prev` is deleted |
+
+With no manifest (an overlay before T-039, `tailscale-ws-1.106.4.1`),
+the installer keeps each `NAME.prev`, and the uninstaller puts each
+`NAME.prev` back: the behaviour of that release. The installer deletes
+the manifest before it copies the files and writes it after the copy, so
+a stop between the two keeps each `NAME.prev`. The uninstaller deletes
+the manifest when each step passes.
 
 `wintun.dll` is the unmodified `bin/amd64/wintun.dll` of
 `wintun-WINTUNVERSION.zip` (the `[[dep]]` wintun) of WireGuard LLC (Prebuilt Binaries License,
@@ -155,8 +185,19 @@ with the zip, and finds the long version in each program. It runs
 (T-036): the `wine` of the host, else wine of Alpine in a container of
 `build.image` (`apk add wine`, then the programs run with no network).
 Each must give the short version, the commit of upstream and the long
-version. Only with no `wine` and no `docker` command does it tell so and
-skip the step.
+version. The same wine runs `check-installer.sh` (T-039, about 20
+seconds): the installer and the uninstaller in silent mode in a new wine
+prefix, with a fake stock Tailscale (small files) in `C:\tsw` and no
+service `Tailscale` (so each run gives the exit code 3). It checks eight
+cases: no stock Tailscale (exit 2); the first install (each `NAME.prev`
+is the stock file, a knob in `tailscaled-env.txt`); a bad knob value
+(exit 2, no change); a reinstall over the overlay (`NAME.prev` stays); a
+reinstall over a newer stock Tailscale (the newer files become
+`NAME.prev`); an uninstall (the stock files go back); an uninstall after
+an update of the stock Tailscale (the newer stock files stay, no
+`NAME.prev`); a reinstall with no manifest (`NAME.prev` stays). Only
+with no `wine` and no `docker` command does it tell so and skip the
+steps under wine.
 
 ## Use
 
