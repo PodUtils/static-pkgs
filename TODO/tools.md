@@ -1288,7 +1288,7 @@ hosts arm64, i686, armv7 and armv6.
 **Milestone:** M3
 **Priority:** P2
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -1364,6 +1364,8 @@ patches of upstream issues (gfire-sigs/gvx#472, #473, #474, #475 and
   `kernel.yama.ptrace_scope`.
 * 2026-12-10: the catalog has `rungvx`, state `recipe`, until a run of
   `release.yml` publishes `gvx-0.37.10002026120700`.
+* 2026-12-10: the release is published. The catalog has `rungvx`, state
+  `published`.
 
 ## Prove
 
@@ -1372,6 +1374,19 @@ python3 -I scripts/pkg.py check
 sh scripts/build.sh gvx 0.37.10002026120700 amd64 OUT/gvx
 CHECK_STATIC=PATH sh pkgs/gvx/check.sh OUT/gvx/dist 0.37.10002026120700 amd64
 ```
+
+## Done
+
+2026-12-10. The release `gvx-0.37.10002026120700` is published (run on
+`main` 48556652310, run on the tag 48563424796) for amd64 and arm64.
+`sh scripts/verify-release.sh gvx-0.37.10002026120700 DIR` gives 0
+faults: sums pass, digest pass, bundle pass, index pass; amd64 and arm64
+static pass, bare pass, check untested (not run). The catalog has
+`rungvx` as published; `scripts/catalog.py check --releases` gives 0
+faults.
+
+Not measured: the five patches (TUN, inotify, netlink, console, link
+socket) inside a guest; the arm64 sandbox runs only in CI.
 
 # T-033: A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34)
 
@@ -1450,8 +1465,13 @@ each release of upstream.
   17,652,103 bytes. `check.sh` passes on both hosts; `scripts/assemble.sh`
   of amd64 and windows-amd64 passes (the same source on both, no bare
   asset of a `.exe`).
-* Not measured: the build of arm64 (CI), the Windows hosts of
-  `release.yml` on GitHub, the installer on Windows, a scheduled run on
+* Measured 2026-12-10: `tailscale-ws-1.106.4` (linux-amd64 and
+  linux-arm64) is published (run on `main` 48556646446, run on the tag
+  48563458585). `sh scripts/verify-release.sh tailscale-ws-1.106.4 DIR`
+  gives 0 faults: sums pass, digest pass, bundle pass, index pass; amd64
+  and arm64 static pass, bare pass, check untested (not run). The catalog
+  has `tailscale-ws` as published.
+* Not measured: the Windows hosts of `release.yml` on GitHub, the installer on Windows, a scheduled run on
   GitHub, and the throughput of the binaries of this package.
 
 ## Approach

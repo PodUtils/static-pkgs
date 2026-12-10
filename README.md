@@ -101,6 +101,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | ripgrep | published | [ripgrep](pkgs/ripgrep/README.md) | [`ripgrep-16.0.0.2`](https://github.com/PodUtils/static-pkgs/releases/tag/ripgrep-16.0.0.2) | source | issue #1 |
 | rlwrap | published | [rlwrap](pkgs/rlwrap/README.md) | [`rlwrap-0.48.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rlwrap-0.48.1) | source | owner |
 | rsync | published | [rsync](pkgs/rsync/README.md) | [`rsync-3.5.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/rsync-3.5.2.1) | source | owner |
+| rungvx | published | [gvx](pkgs/gvx/README.md) | [`gvx-0.37.10002026120700`](https://github.com/PodUtils/static-pkgs/releases/tag/gvx-0.37.10002026120700) | source | podvm (GitHub #33, T-032) |
 | sed | published | [sed](pkgs/sed/README.md) | [`sed-4.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/sed-4.10.1) | source | owner |
 | shadow | published | [shadow](pkgs/shadow/README.md) | [`shadow-4.20.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/shadow-4.20.4.1) | source | owner |
 | shellcheck | published | [shellcheck](pkgs/shellcheck/README.md) | [`shellcheck-0.12.0`](https://github.com/PodUtils/static-pkgs/releases/tag/shellcheck-0.12.0) | mirror | all projects (survey T-015) |
@@ -117,6 +118,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | swtpm | published | [swtpm](pkgs/swtpm/README.md) | [`swtpm-0.10.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/swtpm-0.10.2.1) | source | podcrates, podssh (survey T-015) |
 | tailcat | published | [tailcat](pkgs/tailcat/README.md) | [`tailcat-0.8.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailcat-0.8.0.1) | mirror | owner |
 | tailscale | published | [tailscale](pkgs/tailscale/README.md) | [`tailscale-1.106.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-1.106.3.1) | mirror | owner |
+| tailscale-ws | published | [tailscale-ws](pkgs/tailscale-ws/README.md) | [`tailscale-ws-1.106.4`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-ws-1.106.4) | source | GitHub #34 |
 | tar | published | [tar](pkgs/tar/README.md) | [`tar-1.35.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tar-1.35.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8.2`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8.2) | source | issue #1 |
 | tree | published | [tree](pkgs/tree/README.md) | [`tree-2.2.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tree-2.2.1.1) | source | owner |
@@ -139,8 +141,6 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zstd | published | [zstd](pkgs/zstd/README.md) | [`zstd-1.6.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zstd-1.6.0.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
-| rungvx | recipe | [gvx](pkgs/gvx/README.md) | - | source | podvm (GitHub #33, T-032) |
-| tailscale-ws | recipe | [tailscale-ws](pkgs/tailscale-ws/README.md) | - | source | GitHub #34 |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

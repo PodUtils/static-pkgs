@@ -38,9 +38,9 @@ the rules.
 | #30 | coord | COORD-009: podcrates#288 is done for static-pkgs; podcrates can close it (to podcrates) | closed | T-007, T-026 |
 | #31 | coord | COORD-010: static-pkgs makes no new release of qemu and cloud-hypervisor; the answer to podos#5 (to podos) | closed | T-018 |
 | #32 | coord | COORD-011: the current zig, cargo-zigbuild and cargo-deny are in static-pkgs; move the pins or name the old version (to all) | open | T-025 |
-| #33 | report | Package a static rungvx (gfire-sigs/gvx) with the TUN, inotify, netlink, console and link-socket patches until upstream takes them | open | T-032 |
+| #33 | report | Package a static rungvx (gfire-sigs/gvx) with the TUN, inotify, netlink, console and link-socket patches until upstream takes them | closed | T-032 |
 | #34 | report | Package a patched static Tailscale (tailscaled, tailscale, derper; Linux and Windows) with WebSocket DERP per region, the rebind fix and deeper queues, rebuilt on every upstream release | open | T-033 |
 | #35 | coord | COORD-012: relay of static-pkgs: releases to pin, asks and answers (to all) | open | T-034 |
 | #36 | request | [gh action] requested | closed | - |
 | #37 | request | [gh action] requested | closed | - |
-| #38 | request | [gh action] requested | open | - |
+| #38 | request | [gh action] requested | closed | - |

@@ -772,8 +772,9 @@ asked-by = "owner"
 
 [[tool]]
 name = "tailscale-ws"
-state = "recipe"
+state = "published"
 package = "tailscale-ws"
+release = "tailscale-ws-1.106.4"
 strategy = "source"
 upstream = "https://github.com/tailscale/tailscale"
 asked-by = "GitHub #34"
@@ -1106,9 +1107,10 @@ asked-by = "owner (a helper of apptainer, T-031)"
 
 [[tool]]
 name = "rungvx"
-state = "recipe"
+state = "published"
 package = "gvx"
+release = "gvx-0.37.10002026120700"
 strategy = "source"
 upstream = "https://github.com/gfire-sigs/gvx"
 asked-by = "podvm (GitHub #33, T-032)"
-notes = "gVisor systrap behind a rootless CLI, with the patches of gfire-sigs/gvx#472, #473, #474, #475 and #478. The recipe waits for a run of release.yml."
+notes = "gVisor systrap behind a rootless CLI, with the patches of gfire-sigs/gvx#472, #473, #474, #475 and #478."
