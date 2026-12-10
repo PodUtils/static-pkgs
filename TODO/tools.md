@@ -1804,7 +1804,7 @@ sh scripts/build.sh uml-utilities VERSION amd64 OUT/uml-utilities
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -1814,24 +1814,48 @@ regular file. Only Ubuntu apt had it.
 ## Premise
 
 * Read: GitHub #42. libnbd is LGPL-2.1-or-later; `nbdfuse` needs
-  libfuse3 (`pkgs/fuse3/fuselib.sh`); no TLS and no libxml2 are needed.
-  podos may replace it with `qemu-storage-daemon --export type=fuse`
-  (PodUtils/podos#47).
+  libfuse3 (`pkgs/fuse3/fuselib.sh`). podos may replace it with
+  `qemu-storage-daemon --export type=fuse` (PodUtils/podos#47).
+* Read: `lib/uri.c` of libnbd 1.24.4. With no libxml2,
+  `nbd_connect_uri` fails with ENOTSUP for each URI (also
+  `nbd+unix://`). Thus `nbdinfo` and `nbdcopy` need libxml2 for an NBD
+  server on a socket. GitHub #42 says that only TLS URIs need it: that
+  is not correct.
+* Measured 2026-12-10: 1.24.4 (2026-10-13) is the latest release of the
+  stable branch 1.24. Its signature verifies with the key
+  `F7774FB1AD074A7E8C8767EA91738F73E1B768A0` of keyserver.ubuntu.com
+  (keys.openpgp.org has no user ID). The tag `v1.24.4` has no signature;
+  each file of its commit is in the tarball with the same bytes.
+* Measured: no package of `pkgs/` has `qemu-nbd` or `nbdkit`. A server
+  of the fixed newstyle protocol in python3 (`nbdserve.py`, 153 lines)
+  is sufficient for `nbdinfo`, `nbdcopy`, `nbddump` and `nbdfuse`.
+* Measured: the builds of amd64, i686 and riscv64 (emulated) pass, and
+  `check.sh` passes on each, with the mount of `nbdfuse` as root (also
+  under qemu-user for riscv64). `nbdfuse` is 1.0 to 1.2 MB.
 
 ## Approach
 
-1. A new package libnbd with `nbdfuse`, `nbdinfo` and `nbdcopy`, libfuse3
-   as a pinned `[[dep]]`, the nine hosts.
-2. `check.sh`: serve a file with a static NBD server (`nbdkit` or
-   `qemu-nbd`, if one is available to the check), mount with `nbdfuse`
-   where `/dev/fuse` exists, compare; `nbdinfo` and `nbdcopy` with no
-   FUSE.
+1. A new package libnbd with `nbdfuse`, `nbdinfo`, `nbdcopy` and
+   `nbddump`, libfuse3 and libxml2 as pinned `[[dep]]`s, the nine
+   hosts.
+2. `check.sh`: serve a file with `nbdserve.py`, read and write it with
+   `nbdinfo`, `nbdcopy` and `nbddump`, mount it with `nbdfuse` where
+   `/dev/fuse` exists and root (or `sudo -n`) is available, compare.
+
+## Decision
+
+* 2026-12-10: libnbd 1.24.4 from the signed tarball. libxml2 2.15.4
+  (MIT, the minimum library with threads) gives NBD URIs. No GnuTLS (no
+  `nbds://`). No `nbdsh`, `nbddiscard` and `nbdzero` (Python), no
+  `nbdublk` (libublksrv and liburing), no manual pages in the archive.
+  The recipe is done; the first release waits for `release.yml`.
 
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
-sh scripts/build.sh libnbd VERSION amd64 OUT/libnbd
+sh scripts/build.sh libnbd 1.24.4 amd64 OUT/libnbd
+CHECK_STATIC=PATH sh pkgs/libnbd/check.sh OUT/libnbd/dist 1.24.4 amd64
 ```
 
 # T-043: A static criu, if feasible (GitHub #42)

@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 44 entries: 5 open, 1 partial, 0 blocked, 38 done.
+`TODO/INDEX.md` holds 44 entries: 4 open, 2 partial, 0 blocked, 38 done.
 
 ## State
 
@@ -30,7 +30,9 @@
    SO_RCVBUF (GitHub #43). Tailscale first (the owner, 2026-12-10).
 2. `T-040` (open): A static ntfs-3g with ntfsprogs (GitHub #42).
 3. `T-041` (open): A static uml-utilities (GitHub #42).
-4. `T-042` (open): nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42).
+4. `T-042` (partial): nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42).
+   `pkgs/libnbd` builds and checks on amd64, i686, riscv64 and armv7
+   (local); it waits for a dry run.
 5. `T-043` (open): A static criu, if feasible (GitHub #42).
 6. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.

@@ -1114,3 +1114,12 @@ strategy = "source"
 upstream = "https://github.com/gfire-sigs/gvx"
 asked-by = "podvm (GitHub #33, T-032)"
 notes = "gVisor systrap behind a rootless CLI, with the patches of gfire-sigs/gvx#472, #473, #474, #475 and #478."
+
+[[tool]]
+name = "nbdfuse"
+state = "recipe"
+package = "libnbd"
+strategy = "source"
+upstream = "https://gitlab.com/nbdkit/libnbd"
+asked-by = "GitHub #42 (T-042)"
+notes = "nbdfuse, nbdinfo, nbdcopy and nbddump of libnbd, with NBD URIs (libxml2) and no TLS. The recipe waits for its first release. podos may replace nbdfuse with qemu-storage-daemon --export type=fuse (PodUtils/podos#47)."
