@@ -1638,7 +1638,7 @@ pod-todo check
 **Milestone:** M3
 **Priority:** P3
 **Effort:** S
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -1653,6 +1653,15 @@ stock files are lost.
 
 * Read: `pkgs/tailscale-ws/installer.nsi` (the review of 2026-12-10).
 * Not measured: the installer on a real Windows.
+* Measured 2026-12-10: the installer of `tailscale-ws-1.106.4.1` runs
+  under wine-11.0 of Alpine (WoW64) in silent mode with `/D=C:\tsw`
+  (the last argument) in less than 1 s. The prefix has no service
+  `Tailscale`: `net start` fails and the exit code is 3. With a fake
+  stock Tailscale, an update of it (new files) and a second install
+  keep the old `NAME.prev` (the defect).
+* Measured: `tailscaled.exe` and `tailscale.exe` of tailscale-ws have
+  no version resource; `wintun.dll` has one. A compare of versions
+  cannot identify the files of the overlay.
 
 ## Approach
 
@@ -1662,8 +1671,40 @@ stock files are lost.
 2. At uninstall: when the installed files are not the files of the
    overlay (the MSI replaced them), keep them and delete `NAME.prev`.
 
+## Decision
+
+* 2026-12-10: the installer writes the manifest
+  `$INSTDIR\tailscale-ws-overlay.txt`: one line `NAME SIZE TIMEHIGH
+  TIMELOW` for each copied file (`FileSeek` and `GetFileTime`, NSIS
+  instructions with no plug-in). A file is the file of the overlay only
+  when its size and its last write time agree with its line. Install: a
+  stock file replaces `NAME.prev`; a file of the overlay keeps it. With
+  no manifest and a `NAME.prev` (`1.106.4.1`), `NAME.prev` stays. The
+  installer deletes the manifest before the copy and writes it after.
+  Uninstall: `NAME.prev` goes back when `NAME` is the file of the
+  overlay (or no manifest, or no `NAME`); else `NAME` stays and
+  `NAME.prev` is deleted. The first error gives the exit code (new
+  exit code 6: the manifest cannot be written). `check-installer.sh`
+  tests eight cases under wine; `check-windows.sh` runs it.
+
 ## Prove
 
 ```sh
 sh scripts/build.sh tailscale-ws 1.106.4.2 windows-amd64 OUT/tsw
+sh pkgs/tailscale-ws/check.sh OUT/tsw/dist 1.106.4.2 windows-amd64
 ```
+
+## Done
+
+2026-12-10. The build of windows-amd64 passes (125 s with the warm
+cache). The check passes in 65 s (50 s before): "check: installer: 8
+cases under wine pass" (wine-11.0 of Alpine in a container of
+`build.image`, about 16 s for the eight cases): no stock Tailscale; the
+first install; a bad knob value; a reinstall over the overlay; a
+reinstall over a newer stock Tailscale; an uninstall; an uninstall after
+an update of the stock Tailscale; a reinstall with no manifest. The same
+test on the installer of `1.106.4.1` (with no check of the manifest)
+fails at "reinstall over a newer stock Tailscale: tailscaled.exe.prev is
+not the stock file 2". Not measured: a real Windows, a real service
+`Tailscale`, and an update by the MSI of upstream; the release
+`tailscale-ws-1.106.4.2`.

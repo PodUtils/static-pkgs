@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**39 entries: 1 open, 1 partial, 0 blocked, 37 done.**
+**39 entries: 0 open, 1 partial, 0 blocked, 38 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
 | P2 | 0 | 0 | 0 | 18 | 18 |
-| P3 | 1 | 1 | 0 | 9 | 11 |
-| **All** | 1 | 1 | 0 | 37 | 39 |
+| P3 | 0 | 1 | 0 | 10 | 11 |
+| **All** | 0 | 1 | 0 | 38 | 39 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -77,4 +77,4 @@ entries.
 | [T-036](pipeline.md) | P2 | S | M3 | feature | done | Run the Windows programs of tailscale-ws in the check |
 | [T-037](pipeline.md) | P3 | S | M3 | defect | done | The notes of a release name no signer for a tarball with no signature |
 | [T-038](pipeline.md) | P3 | M | M3 | feature | done | Check the SSH signatures of the other SSH-signed tags |
-| [T-039](tools.md) | P3 | S | M3 | defect | open | The installer of tailscale-ws keeps stale stock files |
+| [T-039](tools.md) | P3 | S | M3 | defect | done | The installer of tailscale-ws keeps stale stock files |
