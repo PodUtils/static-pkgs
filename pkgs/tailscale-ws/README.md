@@ -1,8 +1,9 @@
 # tailscale-ws
 
-`tailscaled`, `tailscale` and `derper` of Tailscale 1.106.4, built from
-the release tag `v1.106.4` of upstream with the patch queue of
-`patches/` (P1 to P6), fully static (Go 1.27.4 with `CGO_ENABLED=0`),
+`tailscaled`, `tailscale` and `derper` of Tailscale at the version of
+`pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
+with the patch queue of `patches/` (P1 to P6), fully static (the Go of
+the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
 over WebSocket for each region, keep a WebSocket DERP connection across
@@ -17,7 +18,7 @@ limit).
 ## Assets
 
 For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE
-(`1.106.4`, or `1.106.4.N` for a rebuild or a change of the queue):
+(`VERSION`, or `VERSION.N` for a rebuild or a change of the queue):
 
 | Asset | Member or contents |
 | --- | --- |
@@ -38,17 +39,18 @@ The Windows files have no bare asset and no image. Each one is in
 `SHA256SUMS` and the Sigstore bundle signs it. There is no Authenticode
 signature (the owner, 2026-12-10): Windows SmartScreen can warn.
 
-The source, one copy for all hosts: `v1.106.4.tar.gz` (the tag of
-upstream), each patch of `patches/`, `tailscale-ws-1.106.4-vendor.tar.xz`
+The source, one copy for all hosts: `vVERSION.tar.gz` (the tag of
+upstream), each patch of `patches/`, `tailscale-ws-VERSION-vendor.tar.xz`
 (the source of each Go module, `go mod vendor` after the patches, with
 no `tool` directive of `go.mod`), and
-`go1.27.4.src.tar.gz` with its signature `.asc`, `wintun-0.14.1.zip`
-and `nsis-3.11-src.tar.bz2`.
+`goGOVERSION.src.tar.gz` with its signature `.asc`, and the source asset
+of each other `[[dep]]` (`wintun-WINTUNVERSION.zip`,
+`nsis-NSISVERSION-src.tar.bz2`).
 
 ## Version
 
-`tailscale --version` gives the short version of upstream (`1.106.4`) on
-its first line. The long version is `1.106.4-tCOMMIT-gQUEUE`: `COMMIT` is
+`tailscale --version` gives the short version of upstream (`VERSION`) on
+its first line. The long version is `VERSION-tCOMMIT-gQUEUE`: `COMMIT` is
 the commit of upstream, `QUEUE` is the patch queue. The line `other
 commit` (and `extraGitCommit` of `tailscale version --json`) gives the
 full ID of the queue: the git tree ID of `pkgs/tailscale-ws/patches`.
@@ -98,7 +100,7 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./ne
 | P5 `0005-p5-prefer-derp-region.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`), `net/netcheck/netcheck.go` (`addReportHistoryAndSetPreferredDERP`) | off (knob unset) | `TestRelayPatchP5PreferDERPRegion` | upstream keeps a preferred region in a pref and selects it with no sample |
 | P6 `0006-p6-wsconn-no-read-limit.patch` | `net/wsconn/wsconn.go` (`NetConn`) | on | `TestRelayPatchP6NetConnLargeMessage` | tailscale/tailscale#22293 is in upstream |
 
-The tests of P3 and P6 fail on upstream v1.106.4. To check that upstream
+The tests of P3 and P6 fail on upstream v1.106.4 (measured 2026-12-10). To check that upstream
 carries a patch, run `git apply --reverse --check PATCH` in the tree of a
 new tag.
 
@@ -132,14 +134,14 @@ does not change `tailscaled-env.txt`. An update of the stock Tailscale
 replaces the files of tailscale-ws: run the installer again.
 
 `wintun.dll` is the unmodified `bin/amd64/wintun.dll` of
-`wintun-0.14.1.zip` of WireGuard LLC (Prebuilt Binaries License,
+`wintun-WINTUNVERSION.zip` (the `[[dep]]` wintun) of WireGuard LLC (Prebuilt Binaries License,
 `wintun-LICENSE.txt`). The programs load it at run time; they do not
 import it.
 
 The build compiles both programs from the same patched tree with
 `GOOS=windows GOARCH=amd64 CGO_ENABLED=0`, the same tags and `-X`
-stamps, and compiles the tests of the patches for Windows. NSIS 3.11
-comes from its source (Alpine has no package `nsis`): `makensis` with
+stamps, and compiles the tests of the patches for Windows. NSIS (the
+`[[dep]]` nsis) comes from its source (Alpine has no package `nsis`): `makensis` with
 GNU libiconv (the iconv of musl refuses `CP1252//TRANSLIT`), the stubs
 and plug-ins with i686 MinGW, with `SOURCE_DATE_EPOCH`. The installer
 uses the zlib stub (zlib/libpng licence). Two compiles give the same
@@ -162,13 +164,13 @@ TS_DERP_WS_REGIONS=900 tailscaled --state=/var/lib/tailscale/tailscaled.state
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
 uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the
-tarball of the tag, that the tag `v1.106.4` is the commit of `pkg.toml`,
+tarball of the tag, that the tag `vVERSION` is the commit of `pkg.toml`,
 and that each file of the commit has the same bytes in the tarball. It
 applies the patches. It checks the SHA-256 and the signature of
-`go1.27.4.src.tar.gz` (the Google Linux Packages Signing Authority,
-`EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796`) and builds Go 1.27.4 with the
-Go of Alpine as the bootstrap toolchain (`go.mod` asks for go 1.27.4;
-Alpine 3.24 has 1.26.12). It runs `go mod vendor` (each module checked
+`goGOVERSION.src.tar.gz` (the Google Linux Packages Signing Authority,
+`EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796`) and builds that Go with the
+Go of Alpine as the bootstrap toolchain (`go.mod` asks for a newer Go than
+the Go of Alpine). It runs `go mod vendor` (each module checked
 against `go.sum`) and `go mod verify` with a copy of `go.mod` that has no
 `tool` directive (`-modfile`, the same `go.sum`): the modules of the tools
 of upstream (golangci-lint, frizbee) are not in `vendor/`. It builds from
@@ -190,7 +192,7 @@ and `scripts/pkg.py linked`.
 ## Hosts
 
 amd64, arm64 and windows-amd64 (a pseudo-host: it builds in the
-container of amd64) are the hosts in use. Go 1.27.4 cross-builds the three
+container of amd64) are the hosts in use. Go 1.27.4 (measured 2026-12-10) cross-builds the three
 binaries of the patched tree for i686, armv7, armv6, riscv64, ppc64le,
 s390x and loongarch64 (`GOARCH` 386, arm, riscv64, ppc64le, s390x and
 loong64). These hosts are not in `hosts` yet: no container build of them

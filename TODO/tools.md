@@ -1424,9 +1424,34 @@ each release of upstream.
   changed context line in P3, it gives exit 20 and writes no file. With
   P6 two times in the queue, it gives exit 21 (the reverse check
   excludes the files that the patch creates).
-* Not measured: the build of arm64 (CI), a Windows target of
-  `release.yml`, a scheduled run on GitHub, and the throughput of the
-  binaries of this package.
+* Measured 2026-12-10: netcheck of upstream applies a forced preferred
+  region only with a latency sample or recent DERP traffic. A
+  WebSocket-only region (no STUN) has neither before the first home
+  change. The P5 subtest `ws-region-no-sample` gives the home region 1,
+  not 901, without the fix of P5.
+* Measured 2026-12-10: `go mod vendor` with no `tool` directive gives a
+  vendor asset of 59,773,584 bytes (before: 63,715,436; 546 modules in
+  `modules.txt` in both). The large part is the gokrazy modules (kernel
+  and firmware images, 169 MB of 342 MB of `vendor/`): with no package of
+  `gokrazy/tsapp*`, `gokrazy/natlabapp*`, `gokrazy/gokrazy_test.go` and
+  `tstest/natlab/vmtest`, the vendor asset is 14,320,808 bytes, and the
+  three Linux binaries are the same bytes (not applied).
+* Measured 2026-12-10: Alpine 3.24 and edge have no package `nsis`.
+  NSIS 3.11 builds from its source in the build image (scons, i686
+  MinGW, GNU libiconv; the iconv of musl refuses `CP1252//TRANSLIT`).
+  With `SOURCE_DATE_EPOCH`, two builds give the same stubs and plug-ins;
+  two compiles give the same installer. Alpine 3.24 has `wine` (418 MiB);
+  the build image has no wine.
+* Measured 2026-12-10, local container builds of windows-amd64 and
+  amd64: `tailscaled.exe` and `tailscale.exe` import only `kernel32.dll`
+  and have no certificate table; the installer (zlib stub, i386) imports
+  only system DLLs. The zip is 17,499,238 bytes, the installer
+  17,652,103 bytes. `check.sh` passes on both hosts; `scripts/assemble.sh`
+  of amd64 and windows-amd64 passes (the same source on both, no bare
+  asset of a `.exe`).
+* Not measured: the build of arm64 (CI), the Windows hosts of
+  `release.yml` on GitHub, the installer on Windows, a scheduled run on
+  GitHub, and the throughput of the binaries of this package.
 
 ## Approach
 
@@ -1472,9 +1497,25 @@ each release of upstream.
   20 or 21 it opens or updates one issue and ships nothing. It stops
   while a run of `release.yml` for `tailscale-ws` is queued or running
   (`docs/maintenance.md`, "The scheduled publish of tailscale-ws").
-* Next steps: Windows amd64 with the installer (the ruling of the owner
-  of 2026-12-10, `docs/decisions.md`); the first scheduled run on GitHub;
-  then P7, P8 and P9 as a canary.
+* 2026-12-10: P5 also selects the region of `TS_PREFER_DERP_REGION`
+  with no latency sample, when the region is in the DERP map and can
+  serve DERP (`net/netcheck`, `forceWithNoSample`). A region of `tailscale
+  debug force-prefer-derp` keeps the rule of upstream. `go mod vendor`
+  runs with a copy of `go.mod` with no `tool` directive.
+* 2026-12-10: step 3 (Windows amd64). The pseudo-host `windows-amd64`
+  of `scripts/pkg.py` builds in the container of amd64; only a package
+  that lists it gets it. Its assets are
+  `NAME-RELEASE-windows-amd64.{zip,linked.txt,components.txt}` and
+  `NAME-RELEASE-windows-amd64-setup.exe`: no archive, no bare asset, no
+  image (`scripts/pkg.py image-hosts`, `platforms`). `scripts/check-pe.py`
+  replaces `check-static.sh`. `wintun.dll` 0.14.1 is a `[[dep]]` pinned by
+  SHA-256 and ships unmodified. The installer is NSIS 3.11 (a `[[dep]]`,
+  from its source) with the zlib stub: an overlay of the stock Tailscale
+  that keeps the stock files as `.prev` and writes a knob only when the
+  command line gives it. The first Windows release is
+  `tailscale-ws-1.106.4.1` (the lead).
+* Next steps: the first scheduled run on GitHub; then P7, P8 and P9 as a
+  canary.
 
 ## Prove
 
@@ -1482,6 +1523,8 @@ each release of upstream.
 python3 -I scripts/pkg.py check
 sh scripts/build.sh tailscale-ws 1.106.4 amd64 OUT/tailscale-ws
 CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/tailscale-ws/dist 1.106.4 amd64
+sh scripts/build.sh tailscale-ws 1.106.4 windows-amd64 OUT/win
+CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/win/dist 1.106.4 windows-amd64
 python3 -I scripts/bump_tailscale_ws_test.py
 python3 -I scripts/bump-tailscale-ws.py --dry-run   # exit 10 while v1.106.4 is the latest tag
 actionlint .github/workflows/tailscale-ws-upstream.yml
