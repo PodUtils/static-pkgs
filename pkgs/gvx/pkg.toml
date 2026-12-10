@@ -1,0 +1,47 @@
+# The static rungvx of PodUtils: gVisor (systrap) behind a rootless CLI,
+# from gfire-sigs/gvx with five patches of open upstream issues (GitHub
+# #33, T-032). scripts/pkg.py reads this file. Each pin is exact: the
+# image by its digest, the git source by its commit, the tarball and the
+# Go toolchain by their SHA-256.
+name = "gvx"
+version = "0.37.10002026120700"
+summary = "rungvx of gvx 0.37.10002026120700 with the patches of gfire-sigs/gvx#472, #473, #474, #475 and #478, fully static (Go 1.27.4, CGO_ENABLED=0)"
+licence = "Apache-2.0"
+licence-note = "gvx is Apache-2.0 (LICENSE of the source; it is a fork of gVisor, Apache-2.0). The five patches are of the upstream issues and have the licence of gvx. The source asset gvx-0.37.10002026120700-vendor.tar.xz holds the source of each Go module of the build (go mod vendor; Apache-2.0, BSD-3-Clause and MIT for the modules of the link; rungvx license -list). The Go standard library and the toolchain are BSD-3-Clause; go1.27.4.src.tar.gz is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the link, its owner, its licence and its source asset."
+# gVisor (systrap) has the architectures amd64 and arm64 only.
+hosts = ["amd64", "arm64"]
+# Each patch is the diff of the body of its upstream issue, tested by the
+# author of GitHub #33 on main b5dbbf59 with go1.27.4. The build stops
+# when a patch does not apply.
+patches = [
+    "patches/gvx-472-tun-vnet-hdr.patch",
+    "patches/gvx-473-inotify-short-read.patch",
+    "patches/gvx-474-netlink-rule-groups.patch",
+    "patches/gvx-475-dev-console.patch",
+    "patches/gvx-478-link-socket.patch",
+]
+
+[source]
+repo = "https://github.com/gfire-sigs/gvx.git"
+ref = "v0.37.10002026120700"
+commit = "199c1285c813679e518b63d1d04bc34005f02e89"
+tarball = "https://github.com/gfire-sigs/gvx/archive/refs/tags/v0.37.10002026120700.tar.gz"
+tarball-sha256 = "6d0b38a6e9de6eed3781e5193fb526254f2a54fd70e621afc5d579fe7999ec06"
+extra-sources = ["gvx-0.37.10002026120700-vendor.tar.xz"]
+note = "The release of upstream has binaries and no source tarball: the tarball is the archive of GitHub of the tag. The tag v0.37.10002026120700 is the tag object c227af77a9e6f1e52662e1532f77193a1c1b7a5b with an SSH signature (no OpenPGP key: the build checks the commit, not the signature). The build checks that each file of the commit has the same bytes in the tarball, and builds in a git tree of the commit so that rungvx version gives the tag and the commit. go.mod asks for go 1.27.4."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# The Go of Alpine 3.24 is 1.26.12; go.mod of gvx asks for 1.27.4. The
+# build makes Go 1.27.4 from this source with the Go of Alpine
+# (make.bash), and runs no download of a toolchain (GOTOOLCHAIN=local).
+[[dep]]
+name = "go"
+version = "1.27.4"
+tarball = "https://go.dev/dl/go1.27.4.src.tar.gz"
+tarball-sha256 = "73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099"
+licence = "BSD-3-Clause"
+note = "The SHA-256 of https://go.dev/dl/?mode=json&include=all. Go signs no source tarball with OpenPGP."
