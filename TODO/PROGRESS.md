@@ -20,8 +20,8 @@
 - `tailscale-ws-1.106.4.1` (nine Linux hosts and windows-amd64 with the
   installer) and `gvx-0.37.10002026120700` are published (2026-12-10).
   `tailscale-ws-upstream.yml` publishes each new stable tag of upstream.
-  The fix of the installer (`T-039`) is on `main`; it ships as
-  `tailscale-ws-1.106.4.2` after its dry run.
+  `tailscale-ws-1.106.4.2` (the fix of the installer, `T-039`) is
+  published (2026-12-10).
 - The done entries stay in `TODO/INDEX.md` and in their area files.
 
 ## Work order

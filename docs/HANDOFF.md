@@ -32,7 +32,8 @@ State (2026-12-10):
   each. `T-014`, `T-020`, `T-028`, `T-030` and `T-031` are done.
 * `gvx-0.37.10002026120700` (rungvx with five patches, `T-032`, GitHub
   #33) and `tailscale-ws-1.106.4.1` (`T-033`, GitHub #34: nine Linux
-  hosts and windows-amd64 with the NSIS installer) are published
+  hosts and windows-amd64 with the NSIS installer; now
+  `tailscale-ws-1.106.4.2`) are published
   (2026-12-10). `tailscale-ws-upstream.yml` (each 6 hours) publishes
   each new stable tag of upstream (`docs/maintenance.md`). Not measured:
   the installer on a real Windows, and the first real bump. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
@@ -90,9 +91,9 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    and set it closed in `TODO/github.txt` in the same commit.
 4. #35 (COORD-012) is the relay with the siblings: amend its body for
    each new release or ask. Ask the owner in the chat of the session.
-5. `T-039` is on `main`: publish `tailscale-ws-1.106.4.2` after its dry
-   run. An install of 1.106.4.1 has no manifest: its `.prev` files stay
-   (documented). The signers of the tags of
+5. `tailscale-ws-1.106.4.2` (`T-039`, the `.prev` files of the
+   installer) is published. An install of 1.106.4.1 has no manifest: its
+   `.prev` files stay (documented). The signers of the tags of
    tailscale/tailscale change (`T-038`, Decision).
 6. Do not change a workflow while a release with `dry_run: false` waits
    for its tag.
