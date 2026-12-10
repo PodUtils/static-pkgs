@@ -1471,6 +1471,16 @@ each release of upstream.
   gives 0 faults: sums pass, digest pass, bundle pass, index pass; amd64
   and arm64 static pass, bare pass, check untested (not run). The catalog
   has `tailscale-ws` as published.
+* Measured 2026-12-10, local container builds of the release 1.106.4.1
+  (`scripts/build.sh`, qemu-user 11.1.3 of `scripts/binfmt.sh` in
+  binfmt_misc): i686 (native, linux/386, 465 s) and the hosts of
+  `build.cross` armv7, armv6, riscv64, ppc64le, s390x and loongarch64
+  (the Go cross build in the container of amd64, 353 to 398 s each; the
+  tests of the patches pass for amd64 and compile with `go test -c` for
+  the host) pass, and `check.sh` passes on each of the seven hosts
+  (check-static, `--version`, the start of `tailscaled` in userspace
+  mode under qemu-user, the scratch container, `scripts/pkg.py linked`).
+  armv6 runs with `QEMU_CPU=arm1176`.
 * Not measured: the Windows hosts of `release.yml` on GitHub, the installer on Windows, a scheduled run on
   GitHub, and the throughput of the binaries of this package.
 

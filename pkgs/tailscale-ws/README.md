@@ -205,12 +205,17 @@ and `scripts/pkg.py linked`.
 
 ## Hosts
 
-amd64, arm64 and windows-amd64 (a pseudo-host: it builds in the
-container of amd64) are the hosts in use. Go 1.27.4 (measured 2026-12-10) cross-builds the three
-binaries of the patched tree for i686, armv7, armv6, riscv64, ppc64le,
-s390x and loongarch64 (`GOARCH` 386, arm, riscv64, ppc64le, s390x and
-loong64). These hosts are not in `hosts` yet: no container build of them
-has run.
+amd64, arm64 and i686 build in the container of the host (i686: the
+image of linux/386 on an amd64 runner). armv7, armv6, riscv64, ppc64le,
+s390x and loongarch64 are in `build.cross`: the Go cross compiler
+(`GOARCH` arm with `GOARM` 7 or 6, riscv64, ppc64le, s390x, loong64)
+builds them in the container of amd64. For these hosts the tests of the
+patches run for amd64 and compile for the host (`go test -c`), and
+qemu-user (`scripts/binfmt.sh`) runs the programs of the host in the
+build and in `check.sh`. armv6 runs with the CPU arm1176 of qemu-user
+(ARMv6, VFPv2, no NEON). The build checks `GOARCH` (and `GOARM`) of
+each program with `go version -m`. windows-amd64 is a pseudo-host: it
+builds in the container of amd64.
 
 ## Licence
 
