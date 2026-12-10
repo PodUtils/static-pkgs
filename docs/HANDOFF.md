@@ -96,6 +96,23 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 7. Do not change a workflow while a release with `dry_run: false` waits
    for its tag.
 
+Lessons of 2026-12-10:
+
+* The dispatch of workflows is disabled for the account of the session
+  (HTTP 422). A `[gh action] requested` issue with one `sh` block runs
+  each workflow; the operator answers in the issue.
+* The proxy of this cloud session refuses GitHub archive and release
+  downloads (403). For a local build, seed `STATIC_PKGS_CACHE/src/SHA256`
+  with `git archive --prefix=NAME-VERSION/ TAG | gzip -n` (the same
+  bytes as GitHub) or a download through fetch.web.pkgforge.dev.
+* Any byte change of `scripts/pkglib.sh` or `scripts/pkglib2.sh` gives a
+  new dep-cache key to each dep of each package (`dep_key`).
+* A Go package that needs a newer Go than Alpine builds Go from its
+  pinned source with `make.bash` (pkgs/gvx, pkgs/tailscale-ws).
+* A foreign host of a Go package builds as a cross build in the amd64
+  container (`[build] cross`); i686 builds in the linux/386 container.
+* A sibling session parses only a title `COORD-NNN: subject (to OTHER)`.
+
 Lessons of 2026-12-09:
 
 * `verify` and `assemble.sh` must agree: a script (`#!`) in `./bin` gets
