@@ -142,6 +142,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
 | nbdfuse | recipe | [libnbd](pkgs/libnbd/README.md) | - | source | GitHub #42 (T-042) |
+| ntfs-3g | recipe | [ntfs-3g](pkgs/ntfs-3g/README.md) | - | source | GitHub #42 (T-040) |
 | uml-utilities | recipe | [uml-utilities](pkgs/uml-utilities/README.md) | - | source | GitHub #42 (T-041) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->

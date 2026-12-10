@@ -1133,6 +1133,7 @@ upstream = "https://user-mode-linux.sourceforge.net"
 asked-by = "GitHub #42 (T-041)"
 notes = "uml_mconsole, uml_moo, uml_mkcow, tunctl and uml_switch (T-041); no uml_net (setuid). podos may also ship a client (PodUtils/podos#46)."
 
+[[tool]]
 name = "ntfs-3g"
 state = "recipe"
 package = "ntfs-3g"
