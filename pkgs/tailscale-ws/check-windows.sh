@@ -9,9 +9,14 @@
 # wintun.dll, no certificate table. The zip holds the expected members;
 # wintun.dll is the unmodified file of the source asset; each program has
 # the long version with the patch queue. The installer is a PE file of
-# i386 (the stub of NSIS) with no certificate table. With wine on this
-# host, tailscale.exe --version must give the version; with no wine, the
-# check tells so and skips the step.
+# i386 (the stub of NSIS) with no certificate table. tailscale.exe and
+# tailscaled.exe --version run under wine (T-036): the wine of this host,
+# else the wine of Alpine in a container of build.image (apk add wine;
+# the programs run with no network). Each must give the short version of
+# pkg.toml, the commit of source.commit and the long version. Only with
+# no wine command and no docker command, the check tells so and skips
+# the step. STATIC_PKGS_DOCKER_ARGS: more words for the docker run of apk
+# add (scripts/build.sh), for example the CA of a local proxy.
 set -eu
 die() { echo "check: $*" >&2; exit 1; }
 [ "$#" -eq 3 ] || { echo "usage: check-windows.sh DIST RELEASE windows-amd64" >&2; exit 2; }
@@ -22,7 +27,8 @@ pkg() { python3 -I "$root/scripts/pkg.py" "$@"; }
 version=$(pkg get "$here" version)
 t=tailscale-ws-$release-$arch
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+wimg=static-pkgs-check-wine-$$
+trap 'rm -rf "$work"; docker rm -f "$wimg" > /dev/null 2>&1; docker rmi -f "$wimg" > /dev/null 2>&1; true' EXIT
 for f in "$t.zip" "$t-setup.exe" "$t.linked.txt" "$t.components.txt"; do
     [ -f "$dist/$f" ] || die "no asset $dist/$f"
 done
@@ -51,12 +57,41 @@ for f in tailscaled.exe tailscale.exe; do
     echo "check: $f: long version $long"
 done
 
+# wine_run FILE: FILE --version under wine (stdout).
 if command -v wine > /dev/null 2>&1; then
-    line=$(WINEDEBUG=-all wine "$work/x/tailscale.exe" --version 2>&1 | head -n1 | tr -d '\r') || true
-    [ "$line" = "$version" ] || die "wine tailscale.exe --version gives '$line', not '$version'"
-    echo "check: wine tailscale.exe --version: $line"
+    wine_run() { WINEDEBUG=-all wine "$work/x/$1" --version 2> "$work/wine.err"; }
+    wine_v="$(wine --version 2>&1 || true) of this host"
+elif command -v docker > /dev/null 2>&1; then
+    base=$(pkg get "$here" build.image)
+    # shellcheck disable=SC2086 # STATIC_PKGS_DOCKER_ARGS is a list of words.
+    docker run --name "$wimg" --platform linux/amd64 ${STATIC_PKGS_DOCKER_ARGS:-} "$base" apk add -q wine > "$work/apk.log" 2>&1 ||
+        { cat "$work/apk.log" >&2; die "apk add wine fails in $base"; }
+    docker commit "$wimg" "$wimg" > /dev/null || die "docker commit of $wimg fails"
+    docker rm "$wimg" > /dev/null
+    wine_run() {
+        docker run --rm --network none --platform linux/amd64 -e WINEDEBUG=-all -v "$work/x:/x:ro" "$wimg" \
+            wine "/x/$1" --version 2> "$work/wine.err"
+    }
+    wine_v="$(docker run --rm --network none "$wimg" wine --version 2>&1) of Alpine in $base"
 else
-    echo "check: no wine command on this host: skip tailscale.exe --version (the image of build.image has no wine)"
+    wine_v=
+    echo "check: no wine command and no docker command on this host: skip tailscale.exe and tailscaled.exe --version"
+fi
+if [ -n "$wine_v" ]; then
+    commit=$(pkg get "$here" source.commit)
+    for f in tailscale.exe tailscaled.exe; do
+        out=$(wine_run "$f") || { cat "$work/wine.err" >&2; die "wine $f --version fails"; }
+        out=$(echo "$out" | tr -d '\r')
+        line=$(echo "$out" | head -n1)
+        long=$(echo "$out" | sed -n 's/^  long version: //p')
+        [ "$line" = "$version" ] || { cat "$work/wine.err" >&2; die "wine $f --version gives '$line', not '$version'"; }
+        echo "$out" | grep -qx "  tailscale commit: $commit" || die "wine $f --version has no tailscale commit $commit"
+        case $long in "$version-t$(echo "$commit" | cut -c1-9)-g"[0-9a-f]*) ;; *) die "wine $f --version gives the long version '$long'" ;; esac
+        q9=${long##*-g}
+        echo "$out" | grep -qx "  other commit: ${q9}[0-9a-f]\{31\}" || die "wine $f --version has no patch queue $q9"
+        grep -qaF "$long" "$work/x/$f" || die "$f has no string $long"
+        echo "check: wine $f --version: $line, long version $long ($wine_v)"
+    done
 fi
 
 python3 -I "$root/scripts/pkg.py" linked "$here" "$dist/$t.linked.txt" "$dist/../source"

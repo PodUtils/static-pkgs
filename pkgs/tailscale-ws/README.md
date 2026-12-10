@@ -150,9 +150,13 @@ bytes. `check-windows.sh` (from `check.sh`) checks the members of the
 zip, runs `scripts/check-pe.py` (AMD64 for the programs, i386 for the
 stub of the installer, only system DLLs, no import of `wintun.dll`, no
 certificate table) in place of `check-static.sh`, compares `wintun.dll`
-with the zip, finds the long version in each program, and runs `wine
-tailscale.exe --version` only when the host has `wine` (else it tells
-so and skips the step).
+with the zip, and finds the long version in each program. It runs
+`tailscale.exe --version` and `tailscaled.exe --version` under wine
+(T-036): the `wine` of the host, else wine of Alpine in a container of
+`build.image` (`apk add wine`, then the programs run with no network).
+Each must give the short version, the commit of upstream and the long
+version. Only with no `wine` and no `docker` command does it tell so and
+skip the step.
 
 ## Use
 
