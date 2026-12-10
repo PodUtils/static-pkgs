@@ -123,6 +123,11 @@ def test_classify() -> None:
     names = "util-linux-2.42.4-linux-amd64.tar.gz\nutil-linux-2.42.4.tar.xz\nlsblk-x86_64-Linux-full\n"
     case("classify: names, release with no .N", g.classify(names, "2.42.4", "amd64"),
          ["dist util-linux-2.42.4-linux-amd64.tar.gz", "source util-linux-2.42.4.tar.xz"])
+    names = ("tailscale-ws-1.106.4-linux-amd64.tar.gz\ntailscale-ws-1.106.4-windows-amd64.zip\n"
+             "tailscale-ws-1.106.4-windows-amd64-setup.exe\ntailscale-ws-1.106.4-windows-amd64.linked.txt\n"
+             "wintun-0.14.1.zip\n")
+    case("classify: the files of windows-amd64 are not source", g.classify(names, "1.106.4", "amd64"),
+         ["dist tailscale-ws-1.106.4-linux-amd64.tar.gz", "source wintun-0.14.1.zip"])
 
 
 def test_pins() -> None:

@@ -263,6 +263,10 @@ def classify(sums: str, release: str, host: str) -> list[str]:
         if f"-{release}-linux-" in n:
             if n.split(f"-{release}-linux-", 1)[1].startswith(f"{host}."):
                 out.append(f"dist {n}")
+        elif any(f"-{release}-{w}." in n or f"-{release}-{w}-" in n for w in pkg.HOSTS if w.startswith("windows-")):
+            # The files of a Windows pseudo-host (T-033) are not of a
+            # Linux host and are not source.
+            continue
         elif n == "release-index.json":
             out.append(f"meta {n}")
         elif "-Linux-" in n or n.startswith("SHA256SUMS") or n.endswith(".attestation.jsonl"):
