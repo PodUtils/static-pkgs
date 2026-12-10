@@ -1,0 +1,87 @@
+# The static criu of PodUtils. scripts/pkg.py reads this file.
+# Each pin is exact: the image by its digest, the git source by its
+# commit, each tarball by its SHA-256 and, when upstream signs it, by its
+# signature.
+name = "criu"
+version = "4.3.1"
+summary = "CRIU 4.3.1 (criu: checkpoint and restore of Linux processes) with protobuf-c, libnl, libnet, libcap, libuuid and LZ4, fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "criu is GPL-2.0-only (COPYING of the source); the files in lib/ are LGPL-2.1-only, and the files in images/ (the protobuf schemas) are MIT. libnl is LGPL-2.1-only, libnet is BSD-2-Clause, libprotobuf-c is BSD-2-Clause, libcap is BSD-3-Clause OR GPL-2.0-only, libuuid of util-linux is BSD-3-Clause, LZ4 (lib/) is BSD-2-Clause. The source of each part is an asset. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static link, its owner, its licence and its source asset."
+hosts = ["amd64"]
+
+[source]
+repo = "https://github.com/checkpoint-restore/criu.git"
+ref = "v4.3.1"
+commit = "3ce556b7e8291c1bfdca974962f6282d7802b69f"
+tarball = "https://github.com/checkpoint-restore/criu/archive/refs/tags/v4.3.1.tar.gz"
+tarball-sha256 = "76656dc287aa2e101141052e746cb3816314d9640b973e210505fce85fb42de2"
+note = "Upstream publishes no source tarball and signs no tag: the tarball is the archive of GitHub of the tag (the same bytes as git archive --prefix=criu-4.3.1/ v4.3.1 | gzip -n, 2026-12-10). The tag v4.3.1 is the tag object of Andrei Vagin, a maintainer, with no signature."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "protobuf-c"
+version = "1.5.2"
+tarball = "https://github.com/protobuf-c/protobuf-c/releases/download/v1.5.2/protobuf-c-1.5.2.tar.gz"
+tarball-sha256 = "e2c86271873a79c92b58fef7ebf8de1aa0df4738347a8bd5d4e65a80a16d0d24"
+licence = "BSD-2-Clause"
+note = "The pin of pkgs/proot-rootless. Upstream signs no tarball. The build links the runtime library libprotobuf-c only. The code generator protoc-gen-c of the build is the package protobuf-c-compiler of Alpine (a tool of the build, not in the link)."
+
+[[dep]]
+name = "libnl"
+version = "3.12.0"
+tarball = "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz"
+tarball-sha256 = "fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18"
+signature = "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz.sig"
+signer = "67DA3FAEBAE276BA58FC6CE314F18A98993AECD5"
+licence = "LGPL-2.1-only"
+note = "The pin and the key of pkgs/openvpn: Thomas Haller, the maintainer of libnl; the key comes from keys.openpgp.org (it expired after the signature). The build links libnl-3 (LGPL-2.1-only)."
+
+[[dep]]
+name = "libnet"
+version = "1.3"
+tarball = "https://github.com/libnet/libnet/releases/download/v1.3/libnet-1.3.tar.gz"
+tarball-sha256 = "ad1e2dd9b500c58ee462acd839d0a0ea9a2b9248a1287840bc601e774fb6b28f"
+licence = "BSD-2-Clause"
+note = "Upstream signs no tarball; the SHA-256 is the one of libnet-1.3.tar.gz.sha256 of the release (2026-12-10). The build links the library libnet (BSD-2-Clause)."
+
+[[dep]]
+name = "libcap"
+version = "2.78"
+tarball = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz"
+tarball-sha256 = "0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11"
+signature = "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.sign"
+signer = "38A644698C69787344E954CE29EE848AE2CCF3F4"
+licence = "BSD-3-Clause OR GPL-2.0-only"
+note = "The pin and the key of pkgs/libcap: Andrew G. Morgan, the maintainer of libcap; kernel.org signs the tar that xz holds."
+
+[[dep]]
+name = "util-linux"
+version = "2.42.4"
+tarball = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz"
+tarball-sha256 = "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec"
+signature = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.sign"
+signer = "B0C64D14301CC6EFAEDF60E4E4B71D5EEC39C284"
+licence = "BSD-3-Clause"
+note = "The pin and the key of pkgs/util-linux: Karel Zak, the maintainer; kernel.org signs the tar that xz holds. The build links libuuid only (BSD-3-Clause)."
+
+[[dep]]
+name = "lz4"
+version = "1.11.1"
+tarball = "https://github.com/lz4/lz4/releases/download/v1.11.1/lz4-1.11.1.tar.gz"
+tarball-sha256 = "683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7"
+licence = "BSD-2-Clause"
+note = "The pin of pkgs/openvpn and pkgs/erofs-utils. Upstream signs no tarball. The build links lib/ only (BSD-2-Clause)."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
