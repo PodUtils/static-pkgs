@@ -1708,3 +1708,12 @@ fails at "reinstall over a newer stock Tailscale: tailscaled.exe.prev is
 not the stock file 2". Not measured: a real Windows, a real service
 `Tailscale`, and an update by the MSI of upstream; the release
 `tailscale-ws-1.106.4.2`.
+
+2026-12-10. The release `tailscale-ws-1.106.4.2` is published (nine Linux
+hosts and windows-amd64). The dry run is 48589426096, the run on `main`
+is 48592657678, and the run on the tag is 48595108619 (success).
+`sh scripts/verify-release.sh tailscale-ws-1.106.4.2 DIR` passes for the
+release (sums, digest, bundle, index) and for each of the ten hosts
+(static: pass, bare: pass), with 0 faults. The catalog check passes with
+the releases of the repository (123 tools, 0 faults). The installer of
+`1.106.4.1` has no manifest, so its `NAME.prev` stays.
