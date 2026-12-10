@@ -34,7 +34,8 @@ licence_of() {
     fi
 }
 
-start go
+# make.bash of Go needs bash.
+start go bash
 pkg_source
 # Each patch must apply: apply_patches stops the build at the first
 # patch that does not apply (git apply, no fuzz).
@@ -48,7 +49,7 @@ boot=$(go env GOROOT)
 dep_source go
 if ! dep_hit go dep_go_toolchain; then
     cp -a "$dir" "$deps/go"
-    (cd "$deps/go/src" && env -u GOROOT -u GOOS -u GOARCH GOROOT_BOOTSTRAP="$boot" GOTOOLCHAIN=local ./make.bash)
+    (cd "$deps/go/src" && env -u GOROOT -u GOOS -u GOARCH GOROOT_BOOTSTRAP="$boot" GOTOOLCHAIN=local CGO_ENABLED=0 ./make.bash)
     dep_store go
 fi
 export PATH="$deps/go/bin:$PATH"
