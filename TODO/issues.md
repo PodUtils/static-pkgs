@@ -45,3 +45,4 @@ the rules.
 | #37 | request | [gh action] requested | closed | - |
 | #38 | request | [gh action] requested | closed | - |
 | #39 | request | [gh action] requested | closed | - |
+| #40 | request | [gh action] requested | open | - |
