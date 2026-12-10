@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 34 entries: 2 open, 1 partial, 0 blocked, 31 done.
+`TODO/INDEX.md` holds 35 entries: 2 open, 2 partial, 0 blocked, 31 done.
 
 ## State
 
@@ -26,8 +26,11 @@
    patches P1 to P6; windows-amd64 with the installer; the scheduled
    publish on each tag of upstream; Sigstore only (`docs/decisions.md`,
    2026-12-10).
-2. `T-032` (open): A static rungvx of gvx with five patches (GitHub #33).
-3. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+2. `T-032` (partial): A static rungvx of gvx with five patches (GitHub #33).
+   `pkgs/gvx` builds and checks on amd64 (local). Next: a dry run of
+   `release.yml` (amd64 and arm64) by a `[gh action] requested` issue.
+3. `T-035` (open): Check the SSH signature of a signed git tag (gvx).
+4. `T-034` (partial): The relay with the sibling projects (GitHub #35).
 
 ## Questions for the owner
 

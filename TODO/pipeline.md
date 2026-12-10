@@ -622,3 +622,37 @@ releases of the catalog on GitHub: one fault, `node-26.14.0` (no bundle,
 no index, no bare assets; `T-014`, `T-020`). qemu-11.1.3.1 and
 cloud-hypervisor-55.0 have the state `frozen` (`T-018`).
 
+
+# T-035: Check the SSH signature of a signed git tag
+
+**Source:** T-032 (the tag v0.37.10002026120700 of gvx has an SSH signature)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P3
+**Effort:** S
+**Status:** open
+
+## Problem
+
+`tag_check` of `scripts/pkglib.sh` checks an OpenPGP signature of a tag
+only. The tags of gvx have an SSH signature, so the build of gvx checks
+the commit of the tag but not its signature.
+
+## Premise
+
+* Read: the tag object `c227af77a9e6f1e52662e1532f77193a1c1b7a5b` of
+  gfire-sigs/gvx has an SSH signature (T-032).
+* Not measured: which other pinned tags have an SSH signature.
+
+## Approach
+
+1. Give `tag_check` an allowed-signers file allowed_signers in the directory keys of the package
+   and verify with `git -c gpg.format=ssh -c
+   gpg.ssh.allowedSignersFile=FILE verify-tag`.
+2. Add the key of upstream for gvx.
+
+## Prove
+
+```sh
+sh scripts/build.sh gvx 0.37.10002026120700 amd64 OUT/gvx
+```
