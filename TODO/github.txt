@@ -42,4 +42,5 @@
 41 issue closed
 42 issue open
 43 issue open
-44 issue open
+44 issue closed
+45 pull open

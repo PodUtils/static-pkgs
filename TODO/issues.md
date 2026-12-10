@@ -2,7 +2,7 @@
 
 Each GitHub issue of `PodUtils/static-pkgs`, with its kind and entries.
 `TODO/github.txt` lists the numbers. `TODO/RULES.md`, section 4, gives
-the rules.
+the rules. #45 are pull requests (the code of T-044, GitHub #43).
 
 | Issue | Kind | Subject | State | Entries |
 | --- | --- | --- | --- | --- |
@@ -49,4 +49,4 @@ the rules.
 | #41 | request | [gh action] requested | closed | - |
 | #42 | report | Package ntfs-3g (with ntfsprogs), uml-utilities (uml_mconsole, uml_moo), libnbd's nbdfuse and, if feasible, criu | open | T-040, T-041, T-042, T-043 |
 | #43 | report | tailscale-ws: P7, a magicsock receive path that keeps up when SO_RCVBUF is capped and cannot be forced (no CAP_NET_ADMIN): 1.4-3 MB/s into Colab runtimes, with UDP receive-buffer drops | open | T-044 |
-| #44 | request | [gh action] requested | open | - |
+| #44 | request | [gh action] requested | closed | - |

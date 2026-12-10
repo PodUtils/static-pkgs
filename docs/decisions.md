@@ -53,6 +53,7 @@ and superseded rulings. `AGENTS.md` holds the short session rules.
 | 2026-12-10 | tailscale-ws Windows | Build windows-amd64 (`tailscaled.exe`, `tailscale.exe`) from the same patched tree, with the installer, in the first Windows release. A check of the PE file replaces `check-static.sh` for Windows. |
 | 2026-12-10 | tailscale-ws signatures | Sigstore only (`SHA256SUMS.sigstore.json`). No minisign and no Authenticode until the owner gives keys. |
 | 2026-12-10 | Questions | The lead asks the owner in the chat of the session, with a recommendation, and then works unattended. The lead decides trivial questions itself. GitHub #35 is the relay with the sibling projects of PodUtils, not with the owner. |
+| 2026-12-10 | tailscale-ws P7 and later | Adopt pull request #45 (P7 to P11, measured in a lab and on Colab) for GitHub #43 as `tailscale-ws-1.106.4.3`; the lead brings its commits onto `main`. Then build the fallback to the private WebSocket DERP region when the UDP drops climb, then the use of more than one socket for one peer pair. |
 
 ## Calls made without a ruling
 
