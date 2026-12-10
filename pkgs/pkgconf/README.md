@@ -29,7 +29,7 @@ it). Off: nothing of note.
 ## Build
 
 `build.sh` runs in `alpine:3.24.4` (pinned by digest in `pkg.toml`) and
-uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball (upstream publishes no signature of 3.0.11), the tag `pkgconf-3.0.11` of github.com/pkgconf/pkgconf at the commit of `pkg.toml`, and that each file of the commit has the same bytes in the tarball. It runs `configure --disable-shared` and `make` with `-all-static`, strips `pkgconf`, checks that it is static, the version, and the flags of a `.pc` file. It writes `linked.txt` from the map of GNU ld.
+uses the functions of `scripts/pkglib.sh`. It checks the SHA-256 of the tarball (upstream publishes no signature of 3.0.11), the tag `pkgconf-3.0.11` of github.com/pkgconf/pkgconf at the commit of `pkg.toml` with a good SSH signature of the tagger Ariadne Conill (`git verify-tag` with `keys/allowed_signers`), and that each file of the commit has the same bytes in the tarball. It runs `configure --disable-shared` and `make` with `-all-static`, strips `pkgconf`, checks that it is static, the version, and the flags of a `.pc` file. It writes `linked.txt` from the map of GNU ld.
 
 `check.sh` runs after the build: the members of the archive, `check-static.sh` of podcrates, `--version` of both names, `--cflags --libs`, `--static`, `--atleast-version`, `pkgconf --version` in a `scratch` container, and `scripts/pkg.py linked`.
 

@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 38 entries: 2 open, 2 partial, 0 blocked, 34 done.
+`TODO/INDEX.md` holds 38 entries: 1 open, 2 partial, 0 blocked, 35 done.
 
 ## State
 
@@ -32,8 +32,7 @@
    `main` and ships as `tailscale-ws-1.106.4.1` after its dry run.
    `T-036` runs the Windows programs in the check.
 2. `T-036` (open): Run the Windows programs of tailscale-ws in the check.
-3. `T-038` (open): Check the SSH signatures of the other SSH-signed tags. gvx has it.
-4. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+3. `T-034` (partial): The relay with the sibling projects (GitHub #35).
 
 ## Questions for the owner
 

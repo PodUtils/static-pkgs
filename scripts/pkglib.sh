@@ -92,7 +92,8 @@ tag_check() {
         # The principal of the key must be the email of the tagger.
         t_who=$(echo "$t_out" | sed -n 's/^Good "git" signature for \(.*\) with [^ ]* key [^ ]*$/\1/p')
         t_mail=$(git -C /work/git cat-file tag "refs/tags/$t_ref" | sed -n '/^$/q;s/^tagger .*<\([^>]*\)> [0-9]* [-+][0-9]*$/\1/p')
-        [ -n "$t_who" ] && [ "$t_who" = "$t_mail" ] || die "the SSH signer '$t_who' of $t_ref is not the tagger '$t_mail'"
+        [ -n "$t_who" ] || die "the tag $t_ref: no principal in the output of git verify-tag"
+        [ "$t_who" = "$t_mail" ] || die "the SSH signer '$t_who' of $t_ref is not the tagger '$t_mail'"
         say "the tag $t_ref: the SSH signature of $t_who (keys/allowed_signers) passes"
         return 0
     fi

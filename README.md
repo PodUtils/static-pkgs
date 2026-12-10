@@ -248,7 +248,8 @@ pkgs/NAME/check.sh     the checks of the assets on the host (build.check)
 pkgs/NAME/README.md    the notes of the package
 pkgs/NAME/keys/        the public keys of the signers of upstream
                        (keys/allowed_signers: the SSH keys of the
-                       signed git tags, tag_check of scripts/pkglib.sh)
+                       taggers of the signed git tags, tag_check of
+                       scripts/pkglib.sh and scripts/mirror.sh)
 pkgs/NAME/scripts.txt  each script (#!) of the archives: its interpreter
                        and why the archive keeps it (T-022)
 scripts/pkg.py         reads and checks each pkg.toml

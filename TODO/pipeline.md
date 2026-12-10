@@ -779,7 +779,7 @@ Measured on the dist and source files of the published releases
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** open
+**Status:** done
 
 ## Problem
 
@@ -805,8 +805,54 @@ compare the principal with the email of the tagger.
 3. For tailscale-ws, list each maintainer that signs a release tag, and
    let the scheduled publish open an issue on an unknown key.
 
+## Decision
+
+* tailscale-ws keeps the check of the commit and of the bytes of the
+  tarball, with no check of the signature of the tag (the lead,
+  2026-12-10). Its release tags have an SSH signature or an OpenPGP
+  signature, by different maintainers, and one SSH key is not a GitHub
+  signing key. A pin of these keys stops the scheduled publish on each
+  new signer, and `tag_check` takes one form for each package.
+
 ## Prove
 
 ```sh
 sh scripts/build.sh NAME RELEASE amd64 OUT/NAME
 ```
+
+## Done
+
+2026-12-10 (steps 1 and 2; step 3 is open).
+
+* `tag_check` of `scripts/pkglib.sh`: after `git verify-tag` passes, it
+  compares the principal of `Good "git" signature for PRINCIPAL` with
+  the email of the `tagger` line of the tag object. When they differ,
+  the build stops.
+* `scripts/mirror.sh`: with `keys/allowed_signers`, it installs
+  `openssh-keygen`, fetches the tag and runs `tag_check` in place of
+  `git ls-remote`.
+* `keys/allowed_signers` (the key of the tagger, the source and the date
+  in the header of the file):
+
+| Package | Tag | Tagger | Key (fingerprint) | Source |
+| --- | --- | --- | --- | --- |
+| cosign | `v3.1.6` | `steiza@github.com` | `SHA256:OPQVdZQIsOfhNelTY43zdd2sUODdeCq/p2wK9mqZMPw` (ECDSA P-256) | SSH signing keys of steiza (id 1059955) |
+| pkgconf | `pkgconf-3.0.11` | `ariadne@ariadne.space` | `SHA256:z3PhywAR5VOxU+rl30+PGtN9Mh4xxdSSD8ymllupnwY` | kaniini.keys, SSH signing keys of kaniini (id 1046260) |
+| tailcat | `v0.8.0` | `bradfitz@tailscale.com` | `SHA256:5Y4vTmdS4IIZhkCrvpM/xun6RuA8HQv+FNjymOcUZPc` | bradfitz.keys, SSH signing keys of bradfitz (id 1128009) |
+| zig | `0.17.1` | `alex@alexrp.com` | `SHA256:7B/LJ7bpR1eX8aCXSr4mtd5M45VMPKcx9zY8e95b5QM` | alexrp.keys, SSH signing keys of alexrp (id 41376) |
+
+* The build of pkgconf installs `openssh-keygen`.
+* Measured: `git_fetch` and `tag_check` in the pinned Alpine container,
+  for each of cosign, pkgconf, tailcat, zig and gvx: the file of the
+  package passes; the key of another package under the principal of the
+  tagger fails (`No principal matched`); the key of the package under
+  another principal fails (`the SSH signer ... is not the tagger ...`).
+* Measured: `sh scripts/build.sh tailcat 0.8.0 amd64 OUT` passes
+  (`the SSH signature of bradfitz@tailscale.com passes`).
+* The dep cache key has the SHA-256 of `scripts/pkglib.sh`: this change
+  gives a new key to each dep of each package.
+* Open (step 3): tailscale-ws. The last 7 release tags of
+  tailscale/tailscale have two taggers and two forms of signature: Nick
+  O'Neill (SSH, `v1.104.6` to `v1.106.1`, `v1.106.4`) and Jonathan
+  Nobels (OpenPGP, `v1.106.2`, `v1.106.3`). `tag_check` accepts one form
+  for each package.

@@ -24,7 +24,8 @@ Upstream publishes no asset for i686, armv6 or loongarch64.
 `scripts/mirror.sh` downloads the asset of the host, checks its SHA-256,
 checks that each binary is a static ELF, downloads the source tarball by
 its SHA-256, and checks that the tag `v3.1.6` is the commit of
-`pkg.toml`. `scripts/mirror-check.sh` runs each binary with
+`pkg.toml` and has a good SSH signature of the tagger Zach Steindler
+(`git verify-tag` with `keys/allowed_signers`). `scripts/mirror-check.sh` runs each binary with
 `version` on the host and in a scratch container, and runs
 `scripts/pkg.py linked`.
 

@@ -50,7 +50,9 @@ official upstream (ziglang.org/download).
    (`mirror.extra`), and writes the archive.
 3. It downloads the source tarball, checks its SHA-256 and its minisign
    signature, and checks that the tag `0.17.1` of codeberg.org/ziglang/zig
-   is the commit of `pkg.toml`.
+   is the commit of `pkg.toml` and has a good SSH signature of the
+   tagger Alex Rønne Petersen (`git verify-tag` with
+   `keys/allowed_signers`).
 
 `check.sh` runs `scripts/mirror-check.sh`: the members of the archive
 (`./bin/zig`, and the trees of `mirror.extra`), `check-static.sh` of
