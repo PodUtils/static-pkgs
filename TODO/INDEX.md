@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**37 entries: 2 open, 3 partial, 0 blocked, 32 done.**
+**38 entries: 3 open, 3 partial, 0 blocked, 32 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
 | P2 | 1 | 2 | 0 | 15 | 18 |
-| P3 | 1 | 1 | 0 | 7 | 9 |
-| **All** | 2 | 3 | 0 | 32 | 37 |
+| P3 | 2 | 1 | 0 | 7 | 10 |
+| **All** | 3 | 3 | 0 | 32 | 38 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -76,3 +76,4 @@ entries.
 | [T-035](pipeline.md) | P3 | S | M3 | feature | done | Check the SSH signature of a signed git tag |
 | [T-036](pipeline.md) | P2 | S | M3 | feature | open | Run the Windows programs of tailscale-ws in the check |
 | [T-037](pipeline.md) | P3 | S | M3 | defect | open | The notes of a release name no signer for a tarball with no signature |
+| [T-038](pipeline.md) | P3 | M | M3 | feature | open | Check the SSH signatures of the other SSH-signed tags |

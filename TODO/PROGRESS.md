@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 37 entries: 3 open, 3 partial, 0 blocked, 31 done.
+`TODO/INDEX.md` holds 38 entries: 3 open, 3 partial, 0 blocked, 32 done.
 
 ## State
 
@@ -35,7 +35,7 @@
    The dry run 48550284907 passed amd64 and arm64; the publish runs
    48556652310 and 48563424796 (#38) run.
 3. `T-036` (open): Run the Windows programs of tailscale-ws in the check.
-4. `T-035` (open): Check the SSH signature of a signed git tag (gvx).
+4. `T-038` (open): Check the SSH signatures of the other SSH-signed tags (T-035 did gvx).
 5. `T-037` (open): The notes name no signer for a tarball with no signature.
 6. `T-034` (partial): The relay with the sibling projects (GitHub #35).
 

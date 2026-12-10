@@ -749,3 +749,42 @@ source.signer`. 38 packages have this text.
 ```sh
 sh scripts/assemble.sh   # on a scratch copy of the dist of a package with no signer
 ```
+
+# T-038: Check the SSH signatures of the other SSH-signed tags
+
+**Source:** T-035 (the scan of 124 pinned git tags, 2026-12-10)
+**Category:** feature
+**Milestone:** M3
+**Priority:** P3
+**Effort:** M
+**Status:** open
+
+## Problem
+
+The tags of cloud-hypervisor, cosign, pkgconf, tailcat, tailscale-ws and
+zig have SSH signatures. Their builds check the commit of the tag only.
+`tag_check` also accepts each key of `keys/allowed_signers` and does not
+compare the principal with the email of the tagger.
+
+## Premise
+
+* Measured (T-035): the scan of the pinned tags; a file that lists the
+  key of gvx under another principal passes.
+* Different maintainers sign the tags of tailscale/tailscale. A key that
+  is not in the file stops the scheduled publish of tailscale-ws.
+
+## Approach
+
+1. Compare the principal of `Good "git" signature for PRINCIPAL` with the
+   email of the tagger line.
+2. Add `keys/allowed_signers` (the keys of the taggers, from
+   `https://github.com/USER.keys`, checked locally) and `openssh-keygen`
+   to each package. cloud-hypervisor moved to podos: skip it.
+3. For tailscale-ws, list each maintainer that signs a release tag, and
+   let the scheduled publish open an issue on an unknown key.
+
+## Prove
+
+```sh
+sh scripts/build.sh NAME RELEASE amd64 OUT/NAME
+```
