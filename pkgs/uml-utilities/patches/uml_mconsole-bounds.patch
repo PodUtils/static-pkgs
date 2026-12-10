@@ -1,0 +1,48 @@
+uml_mconsole: three bounds fixes.
+
+1. The name of the machine has a NUL: strncpy of a name of 11 or more
+   characters into uml_name[11] gave no NUL, and the sprintf of the
+   prompt read past uml_name.
+2. The sscanf of a "NAME:" prefix writes at most 127 characters and the
+   NUL into name[128] (%128[ wrote 129 bytes).
+3. The trim of trailing spaces stops at the start of the command:
+   "uml_mconsole UMID ' '" read and wrote command[-1].
+
+Reproducer: compile mconsole/uml_mconsole.c and lib/rights.c with
+"gcc -g -fsanitize=address" (glibc). In a directory with an empty file
+a-name-of-twenty-chars: "echo mconsole-version | ./a.out
+a-name-of-twenty-chars" gives a global-buffer-overflow (1);
+"echo version | ./a.out x" gives a stack-buffer-overflow in sscanf (2);
+"./a.out /nonexistent ' '" gives a heap-buffer-overflow (3).
+diff -ru a/mconsole/uml_mconsole.c b/mconsole/uml_mconsole.c
+--- a/mconsole/uml_mconsole.c
++++ b/mconsole/uml_mconsole.c
+@@ -59,7 +59,7 @@
+ 	}
+ 	sun.sun_family = AF_UNIX;
+ 	strncpy(sun.sun_path, file, sizeof(sun.sun_path));
+-	strncpy(uml_name, name, sizeof(uml_name));
++	snprintf(uml_name, sizeof(uml_name), "%s", name);
+ 
+ 	/* Open and read PID file */
+ 	uml_pid = -1;
+@@ -299,7 +299,7 @@
+ 	char name[128], *output = NULL;
+ 	int free_command, err;
+ 
+-	if((sscanf(command, "%128[^: \f\n\r\t\v]:", name) == 1) &&
++	if((sscanf(command, "%127[^: \f\n\r\t\v]:", name) == 1) &&
+ 	   (*(name + 1) == ':')){
+ 		if(switch_common(name)) 
+ 			return(1);
+@@ -479,8 +479,8 @@
+   unsigned int i = 0;
+ 
+   /* Trim trailing spaces left by readline's filename completion */
+-  ptr = &command[strlen(command) - 1];
+-  while(isspace(*ptr)) *ptr-- = '\0';
++  ptr = &command[strlen(command)];
++  while((ptr > command) && isspace(ptr[-1])) *--ptr = '\0';
+     
+   for(i = 0; i < sizeof(cmds)/sizeof(cmds[0]); i++){
+     if((cmds[i].command == NULL) || 

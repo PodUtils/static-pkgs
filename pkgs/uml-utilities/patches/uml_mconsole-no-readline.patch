@@ -1,0 +1,58 @@
+uml_mconsole with no readline: a plain line loop on standard input.
+
+Reason: the Makefile links -lreadline -lncurses. GNU readline is
+GPL-3.0-or-later, and uml-utilities is GPL-2.0-only (COPYING): the static
+link of the two is not permitted. The interactive mode reads each line
+with fgets, writes the same prompt "(UMID) ", and ignores an empty line
+(readline gave issue_command an empty line, which read command[-1]).
+The command mode (uml_mconsole UMID COMMAND...) does not change.
+
+Reproducer: build mconsole/ of uml_utilities_20070815 in alpine:3.24.4
+with no readline-dev: "readline/readline.h: No such file or directory".
+diff -ru a/mconsole/Makefile b/mconsole/Makefile
+--- a/mconsole/Makefile
++++ b/mconsole/Makefile
+@@ -1,7 +1,7 @@
+ BIN = uml_mconsole
+ OBJS = $(BIN).o
+ CFLAGS ?= -g -Wall
+-LIBS = ../lib/libuml.a -lreadline -lncurses
++LIBS = ../lib/libuml.a
+ 
+ BIN_DIR ?= /usr/bin
+ 
+diff -ru a/mconsole/uml_mconsole.c b/mconsole/uml_mconsole.c
+--- a/mconsole/uml_mconsole.c
++++ b/mconsole/uml_mconsole.c
+@@ -36,8 +36,7 @@
+ #include <sys/socket.h>
+ #include <sys/un.h>
+ #include <sys/uio.h>
+-#include <readline/readline.h>
+-#include <readline/history.h>
++#include <string.h>
+ 
+ static char uml_name[11];
+ static struct sockaddr_un sun;
+@@ -557,15 +556,18 @@
+ 
+   while(1){
+     char *command, prompt[1 + sizeof(uml_name) + 2 + 1];
++    char line[MCONSOLE_MAX_DATA * 4];
+ 
+     sprintf(prompt, "(%s) ", uml_name);
+-    command = readline(prompt);
++    printf("%s", prompt);
++    fflush(stdout);
++    command = fgets(line, sizeof(line), stdin);
+     if(command == NULL) break;
+ 
+-    if(*command) add_history(command);
++    command[strcspn(command, "\n")] = '\0';
++    if(*command == '\0') continue;
+ 
+     issue_command(fd, command);
+-    free(command);
+   }
+   printf("\n");
+   exit(0);

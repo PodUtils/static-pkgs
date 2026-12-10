@@ -1,0 +1,40 @@
+# The static uml-utilities of PodUtils: the host tools of User-Mode
+# Linux (uml_mconsole, uml_moo, uml_mkcow, tunctl, uml_switch).
+# scripts/pkg.py reads this file. Each pin is exact: the image by its
+# digest, the tarball of upstream and the patches of Debian by their
+# SHA-256.
+name = "uml-utilities"
+version = "20070815"
+summary = "uml-utilities 20070815 of User-Mode Linux (uml_mconsole, uml_moo, uml_mkcow, tunctl, uml_switch) with the patches of Debian, fully static with musl"
+licence = "GPL-2.0-only"
+licence-note = "uml-utilities is GPL-2.0-only (COPYING of the source; each file says \"Licensed under the GPL\"). uml_mconsole links no readline (GPL-3.0-or-later): patches/uml_mconsole-no-readline.patch. The binaries also link musl (MIT) and the runtime of GCC (GCC Runtime Library Exception 3.1). The tarball of upstream, the tarball of the Debian patches and each patch of patches/ are source assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
+patches = ["patches/uml_mconsole-no-readline.patch", "patches/uml_switch-string-h.patch", "patches/version-option.patch", "patches/uml_moo-bitmap-bytes.patch", "patches/uml_mconsole-bounds.patch"]
+
+[source]
+tarball = "https://user-mode-linux.sourceforge.net/uml_utilities_20070815.tar.bz2"
+tarball-sha256 = "f815f591a1c177729546969acf720958c5fd72b8d4d36bae26fdc5b64669b60e"
+note = "The release tarball of upstream (user-mode-linux.sourceforge.net, Jeff Dike), 50159 bytes. 20070815 is the last release; there is no git tag and no signature. A source with no tag (the owner, 2026-12-03): the tarball is pinned by its SHA-256 and the version. Debian builds uml-utilities 20070815.4 from a repack of this tarball (uml-utilities_20070815.4.orig.tar.gz: other Makefiles, tunctl sets TUNSETPERSIST first); this package takes the tarball of upstream and the one Debian patch that the five programs need."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+[[dep]]
+name = "uml-utilities-debian"
+version = "20070815.4.2.1"
+tarball = "https://snapshot.debian.org/archive/debian/20250411T145951Z/pool/main/u/uml-utilities/uml-utilities_20070815.4-2.1.debian.tar.xz"
+tarball-sha256 = "087ea4ae8cbf3155711e2b4c54ddda8035f023ab9220383a43fce82e7be283c2"
+licence = "GPL-2.0-only"
+note = "The debian/ directory of the Debian package uml-utilities 20070815.4-2.1 (2025-04-11, the newest version in the pool of deb.debian.org on 2026-12-10), from snapshot.debian.org (the file does not move). The SHA-256 is the SHA-256 of the signed .dsc. The build applies debian/patches/fix-build-gcc14-2.patch (moo/cow_sys.h: an unsigned long long size, for ppc64le with GCC 14). It does not apply fix-build-gcc14.patch: it changes umlfs/ (FUSE), which this package does not build."
+
+# A file of the static link with a copyleft licence and no source asset
+# must match one of these, with the reason (scripts/pkg.py linked).
+[[exception]]
+owner = "apk:gcc"
+reason = "libgcc_eh.a and libatomic.a of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"
+
+[[exception]]
+owner = "apk:libgcc-static"
+reason = "libgcc.a and the crt objects of GCC: the GCC Runtime Library Exception 3.1 allows their static link with no condition on the source"

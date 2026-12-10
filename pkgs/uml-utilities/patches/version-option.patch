@@ -1,0 +1,128 @@
+-V and --version for uml_mconsole, uml_moo, uml_mkcow, tunctl and
+uml_switch: each prints "PROGRAM (uml-utilities) 20070815" and exits 0.
+
+Reason: each binary of a release reports its version (AGENTS.md section
+2); the programs of 20070815 have no version option. uml_mconsole also
+keeps its local command "mconsole-version" (the protocol version 2).
+The option is only the single argument: "uml_mconsole -V" is not a
+machine with the name "-V".
+
+Reproducer: "uml_moo --version" of 20070815 prints the usage and exits 1.
+diff -ru a/mconsole/uml_mconsole.c b/mconsole/uml_mconsole.c
+--- a/mconsole/uml_mconsole.c
++++ b/mconsole/uml_mconsole.c
+@@ -38,6 +38,8 @@
+ #include <sys/uio.h>
+ #include <string.h>
+ 
++#define UML_UTILITIES_VERSION "20070815"
++
+ static char uml_name[11];
+ static struct sockaddr_un sun;
+ static long uml_pid;
+@@ -533,6 +535,10 @@
+   char *sock;
+   int fd;
+ 
++  if(argc == 2 && (!strcmp(argv[1], "-V") || !strcmp(argv[1], "--version"))){
++    printf("uml_mconsole (uml-utilities) %s\n", UML_UTILITIES_VERSION);
++    return 0;
++  }
+   if(argc < 2) Usage();
+   strcpy(uml_name, "[None]");
+   sock = argv[1];
+diff -ru a/moo/uml_mkcow.c b/moo/uml_mkcow.c
+--- a/moo/uml_mkcow.c
++++ b/moo/uml_mkcow.c
+@@ -9,6 +9,8 @@
+ 
+ #include "cow.h"
+ 
++#define UML_UTILITIES_VERSION "20070815"
++
+ void usage(const char progname[])
+ {
+ 	fprintf(stderr, "%s usage: \n", progname);
+@@ -37,6 +39,11 @@
+   if(argc < 1)
+         usage(progname);
+ 
++  if(argc == 1 && (!strcmp(argv[0], "-V") || !strcmp(argv[0], "--version"))){
++    printf("uml_mkcow (uml-utilities) %s\n", UML_UTILITIES_VERSION);
++    return 0;
++  }
++
+   flags = O_RDWR | O_CREAT | O_LARGEFILE;
+   mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH;
+   if(strcmp("-f", argv[0]) != 0){
+diff -ru a/moo/uml_moo.c b/moo/uml_moo.c
+--- a/moo/uml_moo.c
++++ b/moo/uml_moo.c
+@@ -18,6 +18,8 @@
+ #include <sys/param.h>
+ #include "cow.h"
+ 
++#define UML_UTILITIES_VERSION "20070815"
++
+ static inline int ubd_test_bit(__u64 bit, unsigned long *data)
+ {
+ 	int bits, off;
+@@ -229,6 +231,11 @@
+ 	if(argc == 0)
+ 		Usage(prog);
+ 
++	if(argc == 1 && (!strcmp(argv[0], "-V") || !strcmp(argv[0], "--version"))){
++		printf("uml_moo (uml-utilities) %s\n", UML_UTILITIES_VERSION);
++		return 0;
++	}
++
+ 	if(!strcmp(argv[0], "-d")){
+ 		in_place = 1;
+ 		argv++;
+diff -ru a/tunctl/tunctl.c b/tunctl/tunctl.c
+--- a/tunctl/tunctl.c
++++ b/tunctl/tunctl.c
+@@ -14,6 +14,8 @@
+ #include <sys/ioctl.h>
+ #include <linux/if_tun.h>
+ 
++#define UML_UTILITIES_VERSION "20070815"
++
+ /* TUNSETGROUP appeared in 2.6.23 */
+ #ifndef TUNSETGROUP
+ #define TUNSETGROUP   _IOW('T', 206, int)
+@@ -41,6 +43,11 @@
+   int tap_fd, opt, delete = 0, brief = 0;
+   char *tun = "", *file = "/dev/net/tun", *name = argv[0], *end;
+ 
++  if(argc == 2 && (!strcmp(argv[1], "-V") || !strcmp(argv[1], "--version"))){
++    printf("tunctl (uml-utilities) %s\n", UML_UTILITIES_VERSION);
++    return 0;
++  }
++
+   while((opt = getopt(argc, argv, "bd:f:t:u:g:")) > 0){
+     switch(opt) {
+       case 'b':
+diff -ru a/uml_switch/uml_switch.c b/uml_switch/uml_switch.c
+--- a/uml_switch/uml_switch.c
++++ b/uml_switch/uml_switch.c
+@@ -17,6 +17,8 @@
+ #include "switch.h"
+ #include "port.h"
+ #include "hash.h"
++
++#define UML_UTILITIES_VERSION "20070815"
+ #ifdef TUNTAP
+ #include "tuntap.h"
+ #endif
+@@ -411,6 +413,10 @@
+   prog = argv[0];
+   argv++;
+   argc--;
++  if(argc == 1 && (!strcmp(argv[0], "-V") || !strcmp(argv[0], "--version"))){
++    printf("uml_switch (uml-utilities) %s\n", UML_UTILITIES_VERSION);
++    return 0;
++  }
+   while(argc > 0){
+     if(!strcmp(argv[0], "-unix")){
+       if(argc < 2) 

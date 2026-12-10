@@ -1,0 +1,64 @@
+uml_moo: read the COW bitmap one byte at a time, as the UML kernel
+(ubd_test_bit of arch/um/drivers/ubd_kern.c uses unsigned char).
+
+Reason: uml_moo read the bitmap as words of unsigned long. On a
+big-endian host (s390x) bit N of the file is then not bit N of the
+word, and uml_moo takes a sector from the wrong file. Also, when the
+length of the bitmap is not a multiple of sizeof(long), the last word
+read was past the end of the buffer of malloc.
+
+Reproducer: on s390x, uml_mkcow a COW of a 64 KiB file, set bit 3 of the
+bitmap and write sector 3 in the COW (pkgs/uml-utilities/umltest.py
+cow-write), then uml_moo: sector 3 of the output is sector 3 of the
+backing file, not of the COW.
+diff -ru a/moo/uml_moo.c b/moo/uml_moo.c
+--- a/moo/uml_moo.c
++++ b/moo/uml_moo.c
+@@ -20,7 +20,7 @@
+ 
+ #define UML_UTILITIES_VERSION "20070815"
+ 
+-static inline int ubd_test_bit(__u64 bit, unsigned long *data)
++static inline int ubd_test_bit(__u64 bit, unsigned char *data)
+ {
+ 	int bits, off;
+ 	__u64 n;
+@@ -30,10 +30,10 @@
+ 	off = bit % bits;
+ 	//1UL to prevent sign-extension, which turns 0x8000000 into
+ 	//0xffffffff8000000
+-	return((data[n] & (1UL << off)) != 0);
++	return((data[n] & (1U << off)) != 0);
+ }
+ 
+-static inline void ubd_set_bit(__u64 bit, unsigned long *data)
++static inline void ubd_set_bit(__u64 bit, unsigned char *data)
+ {
+ 	int bits, off;
+ 	__u64 n;
+@@ -43,14 +43,14 @@
+ 	off = bit % bits;
+ 	//1UL to prevent sign-extension, which turns 0x8000000 into
+ 	//0xffffffff8000000
+-	data[n] |= (1UL << off);
++	data[n] |= (1U << off);
+ }
+ 
+ int create_backing_file(char *in, char *out, char *actual_backing)
+ {
+ 	int cow_fd, back_fd, in_fd, out_fd;
+ 	struct stat buf;
+-	unsigned long *bitmap;
++	unsigned char *bitmap;
+ 	unsigned long bitmap_len;
+ 	unsigned sectorsize, sectors;
+ 	void *sector, *zeros;
+@@ -112,7 +112,7 @@
+ 	cow_sizes(version, size, sectorsize, alignment, bitmap_offset,
+ 		  &bitmap_len, &data_offset);
+ 		
+-	bitmap = (unsigned long *) malloc(bitmap_len);
++	bitmap = malloc(bitmap_len);
+ 	if(bitmap == NULL) {
+ 		perror("Can't allocate bitmap");
+ 		exit(1);

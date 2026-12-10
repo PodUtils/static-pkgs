@@ -1,0 +1,30 @@
+uml_switch: include string.h for memcpy, memcmp and strcmp.
+
+Reason: GCC 14 and later make an implicit declaration of a function an
+error.
+
+Reproducer: build uml_switch/ of uml_utilities_20070815 with GCC 15.2
+(alpine:3.24.4): "port.c:80:5: error: implicit declaration of function
+'memcpy'".
+diff -ru a/uml_switch/port.c b/uml_switch/port.c
+--- a/uml_switch/port.c
++++ b/uml_switch/port.c
+@@ -2,6 +2,7 @@
+ #include <stdlib.h>
+ #include <unistd.h>
+ #include <errno.h>
++#include <string.h>
+ #include <sys/socket.h>
+ #include <sys/un.h>
+ #include "switch.h"
+diff -ru a/uml_switch/uml_switch.c b/uml_switch/uml_switch.c
+--- a/uml_switch/uml_switch.c
++++ b/uml_switch/uml_switch.c
+@@ -13,6 +13,7 @@
+ #include <sys/poll.h>
+ #include <sys/time.h>
+ #include <unistd.h>
++#include <string.h>
+ #include "switch.h"
+ #include "port.h"
+ #include "hash.h"
