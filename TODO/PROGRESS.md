@@ -32,7 +32,7 @@
    `main`, with the hosts i686, armv7, armv6, riscv64, ppc64le, s390x
    and loongarch64 (a Go cross build) and the run of the Windows
    programs under wine. It ships as `tailscale-ws-1.106.4.1`
-   after its dry run.
+   after its dry run (the dry run 48578736936 passed the ten hosts).
 2. `T-034` (partial): The relay with the sibling projects (GitHub #35).
 
 ## Questions for the owner

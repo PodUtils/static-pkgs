@@ -44,4 +44,4 @@ the rules.
 | #36 | request | [gh action] requested | closed | - |
 | #37 | request | [gh action] requested | closed | - |
 | #38 | request | [gh action] requested | closed | - |
-| #39 | request | [gh action] requested | open | - |
+| #39 | request | [gh action] requested | closed | - |
