@@ -1,0 +1,150 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 12:16:02 +0000
+Subject: [PATCH 5/6] wgengine/magicsock: preferred home DERP region, knob
+ TS_PREFER_DERP_REGION (P5)
+
+Upstream file: wgengine/magicsock/magicsock.go, NewConn (the
+netcheck.Client of the Conn). New file: relaypatch_prefer.go
+(preferDERPRegion).
+
+Reason: DERP sends a packet through the home region of the receiver.
+For both directions to use one region (for example a WebSocket region
+of P2), both ends must have it as home. Upstream can force a preferred
+region only at run time (tailscale debug force-prefer-derp), and a
+restart loses it. The knob TS_PREFER_DERP_REGION=ID (unset by default)
+gives netcheck the same ForcePreferredDERP at each start of tailscaled.
+netcheck of upstream applies it only when the region is in the DERP map
+and has a latency sample or recent DERP traffic. A value that is not a
+positive region ID is logged and ignored.
+
+Evidence: GitHub PodUtils/static-pkgs#34 (design); netcheck.Client
+ForcePreferredDERP and LocalBackend.DebugForcePreferDERP of upstream.
+
+Test: wgengine/magicsock/relaypatch_p5_test.go,
+TestRelayPatchP5PreferDERPRegion: unset gives 0; "901" gives 901; a bad
+value gives 0; NewConn gives the value to netcheck.
+
+Drop: when upstream keeps a preferred region in a pref.
+---
+ wgengine/magicsock/magicsock.go          |  1 +
+ wgengine/magicsock/relaypatch_p5_test.go | 58 ++++++++++++++++++++++++
+ wgengine/magicsock/relaypatch_prefer.go  | 32 +++++++++++++
+ 3 files changed, 91 insertions(+)
+ create mode 100644 wgengine/magicsock/relaypatch_p5_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_prefer.go
+
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+index edda0be..ec82569 100644
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -735,6 +735,7 @@ func NewConn(opts Options) (*Conn, error) {
+ 		SkipExternalNetwork: inTest(),
+ 		PortMapper:          c.portMapper,
+ 		UseDNSCache:         true,
++		ForcePreferredDERP:  preferDERPRegion(c.logf),
+ 	}
+ 
+ 	c.metrics = registerMetrics(opts.Metrics)
+diff --git a/wgengine/magicsock/relaypatch_p5_test.go b/wgengine/magicsock/relaypatch_p5_test.go
+new file mode 100644
+index 0000000..e57a6d4
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p5_test.go
+@@ -0,0 +1,58 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"testing"
++
++	"tailscale.com/envknob"
++	"tailscale.com/health"
++	"tailscale.com/net/netmon"
++	"tailscale.com/tailcfg"
++	"tailscale.com/util/eventbus/eventbustest"
++	"tailscale.com/util/usermetric"
++)
++
++// TestRelayPatchP5PreferDERPRegion pins P5: TS_PREFER_DERP_REGION is unset
++// by default (no preferred region), and NewConn gives its region to
++// netcheck as the forced preferred region.
++func TestRelayPatchP5PreferDERPRegion(t *testing.T) {
++	envknob.SetenvForTest(t, "TS_PREFER_DERP_REGION", "")
++	if got := preferDERPRegion(t.Logf); got != 0 {
++		t.Errorf("default = %d, want 0", got)
++	}
++	for v, want := range map[string]tailcfg.DERPRegionID{"901": 901, "1": 1, "0": 0, "-3": 0, "x": 0, "9x": 0} {
++		envknob.SetenvForTest(t, "TS_PREFER_DERP_REGION", v)
++		if got := preferDERPRegion(t.Logf); got != want {
++			t.Errorf("TS_PREFER_DERP_REGION=%q: %d, want %d", v, got, want)
++		}
++	}
++
++	for v, want := range map[string]tailcfg.DERPRegionID{"": 0, "901": 901} {
++		envknob.SetenvForTest(t, "TS_PREFER_DERP_REGION", v)
++		bus := eventbustest.NewBus(t)
++		netMon, err := netmon.New(bus, t.Logf)
++		if err != nil {
++			t.Fatal(err)
++		}
++		var reg usermetric.Registry
++		c, err := NewConn(Options{
++			Logf:              t.Logf,
++			NetMon:            netMon,
++			EventBus:          bus,
++			HealthTracker:     health.NewTracker(bus),
++			Metrics:           &reg,
++			DisablePortMapper: true,
++		})
++		if err != nil {
++			netMon.Close()
++			t.Fatal(err)
++		}
++		if got := c.netChecker.ForcePreferredDERP; got != want {
++			t.Errorf("TS_PREFER_DERP_REGION=%q: netcheck ForcePreferredDERP = %d, want %d", v, got, want)
++		}
++		c.Close()
++		netMon.Close()
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_prefer.go b/wgengine/magicsock/relaypatch_prefer.go
+new file mode 100644
+index 0000000..e851028
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_prefer.go
+@@ -0,0 +1,32 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"strconv"
++
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++	"tailscale.com/types/logger"
++)
++
++// preferDERPRegion returns the DERP region of the knob TS_PREFER_DERP_REGION
++// (unset by default: 0, no preferred region). It is the value that
++// `tailscale debug force-prefer-derp` sets at run time, given at each start
++// of tailscaled. netcheck makes it the home region when the region is in
++// the DERP map and has a latency sample or recent DERP traffic.
++// A value that is not a positive region ID is logged and gives 0.
++func preferDERPRegion(logf logger.Logf) tailcfg.DERPRegionID {
++	v := envknob.String("TS_PREFER_DERP_REGION")
++	if v == "" {
++		return 0
++	}
++	n, err := strconv.ParseInt(v, 10, 64)
++	if err != nil || n < 1 {
++		logf("magicsock: TS_PREFER_DERP_REGION=%q is not a positive DERP region ID; no preferred region", v)
++		return 0
++	}
++	logf("magicsock: TS_PREFER_DERP_REGION: preferred DERP region %d", n)
++	return tailcfg.DERPRegionID(n)
++}

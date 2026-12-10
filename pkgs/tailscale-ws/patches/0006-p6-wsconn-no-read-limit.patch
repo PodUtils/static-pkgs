@@ -1,0 +1,119 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 12:16:25 +0000
+Subject: [PATCH 6/6] net/wsconn: no WebSocket message read limit (P6)
+
+Upstream file: net/wsconn/wsconn.go, NetConn. The change and its test
+are those of tailscale/tailscale#22293 (open at v1.106.4).
+
+Reason: coder/websocket reads at most 32768 bytes in one message by
+default. Its own NetConn turns the limit off (SetReadLimit(-1)); the
+wrapper of net/wsconn does not. A DERP frame can be 64 KiB, thus a
+WebSocket DERP connection can fail on a large message. DERP and Noise
+bound their own frames. A later merge of frames into one message (P9)
+needs this change.
+
+Evidence: tailscale/tailscale#22293; GitHub PodUtils/static-pkgs#34.
+
+Test: net/wsconn/relaypatch_p6_test.go,
+TestRelayPatchP6NetConnLargeMessage (TestNetConnLargeMessage of #22293):
+one message of 64 KiB goes through NetConn both ways. The test fails on
+upstream v1.106.4.
+
+Drop: when #22293 or an equal change is in upstream.
+---
+ net/wsconn/relaypatch_p6_test.go | 69 ++++++++++++++++++++++++++++++++
+ net/wsconn/wsconn.go             |  4 ++
+ 2 files changed, 73 insertions(+)
+ create mode 100644 net/wsconn/relaypatch_p6_test.go
+
+diff --git a/net/wsconn/relaypatch_p6_test.go b/net/wsconn/relaypatch_p6_test.go
+new file mode 100644
+index 0000000..4153013
+--- /dev/null
++++ b/net/wsconn/relaypatch_p6_test.go
+@@ -0,0 +1,69 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build !js
++
++package wsconn
++
++import (
++	"bytes"
++	"context"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++	"time"
++
++	"github.com/coder/websocket"
++)
++
++// TestRelayPatchP6NetConnLargeMessage pins P6 (TestNetConnLargeMessage of
++// tailscale/tailscale#22293): one message of 64 KiB, larger than the default
++// read limit of 32 KiB of coder/websocket, goes through NetConn both ways.
++func TestRelayPatchP6NetConnLargeMessage(t *testing.T) {
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++
++	// Each Write sends a single message larger than the default 32 KiB limit.
++	want := bytes.Repeat([]byte("x"), 64<<10)
++	serverDone := make(chan struct{})
++	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		defer close(serverDone)
++		c, err := websocket.Accept(w, r, nil)
++		if err != nil {
++			t.Errorf("Accept: %v", err)
++			return
++		}
++		defer c.CloseNow()
++		conn := NetConn(ctx, c, websocket.MessageBinary, r.RemoteAddr)
++		buf := make([]byte, len(want))
++		if _, err := io.ReadFull(conn, buf); err != nil {
++			t.Errorf("server Read: %v", err)
++			return
++		}
++		if _, err := conn.Write(buf); err != nil {
++			t.Errorf("server Write: %v", err)
++		}
++	}))
++	defer srv.Close()
++
++	c, _, err := websocket.Dial(ctx, srv.URL, nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer func() {
++		c.CloseNow()
++		<-serverDone
++	}()
++	conn := NetConn(ctx, c, websocket.MessageBinary, srv.Listener.Addr().String())
++	if _, err := conn.Write(want); err != nil {
++		t.Fatalf("client Write: %v", err)
++	}
++	got := make([]byte, len(want))
++	if _, err := io.ReadFull(conn, got); err != nil {
++		t.Fatalf("client Read: %v", err)
++	}
++	if !bytes.Equal(got, want) {
++		t.Fatal("echoed message does not match")
++	}
++}
+diff --git a/net/wsconn/wsconn.go b/net/wsconn/wsconn.go
+index fed734c..998bb39 100644
+--- a/net/wsconn/wsconn.go
++++ b/net/wsconn/wsconn.go
+@@ -54,6 +54,10 @@
+ // endpoint, or the empty string to makes RemoteAddr() return a place
+ // holder value.
+ func NetConn(ctx context.Context, c *websocket.Conn, msgType websocket.MessageType, remoteAddr string) net.Conn {
++	// No message size limit, matching websocket.NetConn. The protocols tunneled
++	// over this stream (DERP, Noise) enforce their own frame size limits.
++	c.SetReadLimit(-1)
++
+ 	nc := &netConn{
+ 		c:          c,
+ 		msgType:    msgType,

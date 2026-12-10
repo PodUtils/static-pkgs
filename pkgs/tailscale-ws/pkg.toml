@@ -1,0 +1,48 @@
+# The static tailscale-ws of PodUtils (T-033, GitHub #34): tailscaled,
+# tailscale and derper of upstream Tailscale at the release tag, with the
+# patch queue of patches/ (DERP over WebSocket for each region, the
+# rebind fix, a deeper DERP write queue). pkgs/tailscale stays the stock
+# mirror. scripts/pkg.py reads this file. Each pin is exact: the image by
+# its digest, the git source by its commit, the tarball by its SHA-256,
+# the Go toolchain by its SHA-256 and its signature.
+name = "tailscale-ws"
+version = "1.106.4"
+summary = "tailscaled, tailscale and derper 1.106.4 with the WebSocket DERP patch queue P1 to P6, fully static (Go 1.27.4, CGO_ENABLED=0)"
+licence = "BSD-3-Clause"
+licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (BSD-3-Clause, BSD-2-Clause, MIT, Apache-2.0, ISC and MPL-2.0; LICENSE of each module): the source asset tailscale-ws-1.106.4-vendor.tar.xz holds the source of each module (go mod vendor). The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. The recipe is 0BSD."
+hosts = ["amd64", "arm64"]
+patches = [
+    "patches/0001-p1-websocket-each-goos.patch",
+    "patches/0002-p2-ws-regions.patch",
+    "patches/0003-p3-keep-ws-on-rebind.patch",
+    "patches/0004-p4-derp-write-queue-depth.patch",
+    "patches/0005-p5-prefer-derp-region.patch",
+    "patches/0006-p6-wsconn-no-read-limit.patch",
+]
+
+[source]
+repo = "https://github.com/tailscale/tailscale.git"
+ref = "v1.106.4"
+commit = "495fc46e0376ace00c2c941cafd9d43a7be01e73"
+tarball = "https://github.com/tailscale/tailscale/archive/refs/tags/v1.106.4.tar.gz"
+tarball-sha256 = "6bfa4ff98d97323bce5d6628b02263f6aa01ca9e956bcea1483ac8f68165a66b"
+extra-sources = ["tailscale-ws-1.106.4-vendor.tar.xz"]
+note = "v1.106.4 is the latest stable tag of upstream on 2026-12-10 (released 2026-12-04). The tag is the tag object 88274021ae9e516526b3ff9271d37a89bcb7c73a; its signature is by a key that GitHub does not know: the build checks the commit, not the signature. The tarball is git archive of the tag, compressed with gzip -n (the same bytes as the tarball of GitHub; checked on v1.106.3 against the pin of pkgs/tailscale). The build checks that each file of the commit has the same bytes in the tarball. The vendor asset is the output of go mod vendor (each module checked against go.sum) after the patches."
+
+[build]
+image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+script = "build.sh"
+check = "check.sh"
+
+# The Go toolchain: go.mod of v1.106.4 asks for go 1.27.4; Alpine 3.24 has
+# Go 1.26.12. The build compiles Go 1.27.4 from this source with the Go of
+# Alpine as the bootstrap toolchain.
+[[dep]]
+name = "go"
+version = "1.27.4"
+tarball = "https://go.dev/dl/go1.27.4.src.tar.gz"
+tarball-sha256 = "73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099"
+signature = "https://go.dev/dl/go1.27.4.src.tar.gz.asc"
+signer = "EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
+licence = "BSD-3-Clause"
+note = "The signer is the Google Linux Packages Signing Authority (the key of https://dl.google.com/linux/linux_signing_key.pub); it signs each release file of Go. The SHA-256 is the value of https://go.dev/dl/?mode=json."

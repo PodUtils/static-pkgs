@@ -1,0 +1,136 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 12:15:16 +0000
+Subject: [PATCH 4/6] wgengine/magicsock: DERP write queue depth 256, knob
+ TS_DERP_WRITE_QUEUE_DEPTH (P4)
+
+Upstream file: wgengine/magicsock/derp.go, the constant
+derpWriteQueueDepth (32) and Conn.derpWriteChanForRegion. New file:
+relaypatch_queue.go (derpWriteQueueDepth, parseDERPWriteQueueDepth).
+
+Reason: the write queue to one DERP region holds 32 packets and drops
+the head when it is full. On a long path (280 ms) the queue is full
+while the TCP window grows, and the drops cut the throughput. With this
+patch, the depth is 256 by default; the knob TS_DERP_WRITE_QUEUE_DEPTH
+(1 to 65536) sets it. A bad value is logged and gives 256.
+
+Evidence: GitHub PodUtils/static-pkgs#34, emulated path of 280 ms: DERP
+over TCP 1.3 to 30 Mbit/s up (client queue 256, server queue 512); DERP
+over WebSocket with P3 2.3 to 34 Mbit/s up. On the real client,
+magicsock_send_derp_dropped was 245 of 19767 queued packets in 20 s.
+
+Test: wgengine/magicsock/relaypatch_p4_test.go,
+TestRelayPatchP4WriteQueueDepth: the default is 256, the knob sets the
+depth, and a value out of 1 to 65536 or not a number gives 256.
+
+Drop: when upstream makes the depth large enough or a knob.
+---
+ wgengine/magicsock/derp.go               |  6 ++--
+ wgengine/magicsock/relaypatch_p4_test.go | 28 +++++++++++++++++
+ wgengine/magicsock/relaypatch_queue.go   | 38 ++++++++++++++++++++++++
+ 3 files changed, 70 insertions(+), 2 deletions(-)
+ create mode 100644 wgengine/magicsock/relaypatch_p4_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_queue.go
+
+diff --git a/wgengine/magicsock/derp.go b/wgengine/magicsock/derp.go
+index 9e2a3cc..a96013d 100644
+--- a/wgengine/magicsock/derp.go
++++ b/wgengine/magicsock/derp.go
+@@ -326,7 +326,9 @@ func (c *Conn) goDerpConnect(regionID tailcfg.DERPRegionID) {
+ // line into a socket TCP buffer. The challenge at present is that connect and
+ // reconnect are in the write path and we don't want to block other write
+ // operations on those.
+-const derpWriteQueueDepth = 32
++//
++// tailscale-ws: the depth is the knob TS_DERP_WRITE_QUEUE_DEPTH, 256 by
++// default (derpWriteQueueDepth in relaypatch_queue.go).
+ 
+ // derpWriteChanForRegion returns a channel to which to send DERP packet write
+ // requests. It creates a new DERP connection to regionID if necessary.
+@@ -425,7 +427,7 @@ func (c *Conn) derpWriteChanForRegion(regionID tailcfg.DERPRegionID, peer key.No
+ 	dc.DNSCache = dnscache.Get()
+ 
+ 	ctx, cancel := context.WithCancel(c.connCtx)
+-	ch := make(chan derpWriteRequest, derpWriteQueueDepth)
++	ch := make(chan derpWriteRequest, derpWriteQueueDepth())
+ 
+ 	ad.c = dc
+ 	ad.writeCh = ch
+diff --git a/wgengine/magicsock/relaypatch_p4_test.go b/wgengine/magicsock/relaypatch_p4_test.go
+new file mode 100644
+index 0000000..e5ae0c3
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p4_test.go
+@@ -0,0 +1,28 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"testing"
++
++	"tailscale.com/envknob"
++)
++
++// TestRelayPatchP4WriteQueueDepth pins P4: the write queue to one DERP
++// region is 256 deep by default, and TS_DERP_WRITE_QUEUE_DEPTH sets it.
++func TestRelayPatchP4WriteQueueDepth(t *testing.T) {
++	envknob.SetenvForTest(t, "TS_DERP_WRITE_QUEUE_DEPTH", "")
++	if got := derpWriteQueueDepth(); got != 256 {
++		t.Errorf("default depth = %d, want 256", got)
++	}
++	envknob.SetenvForTest(t, "TS_DERP_WRITE_QUEUE_DEPTH", "1024")
++	if got := derpWriteQueueDepth(); got != 1024 {
++		t.Errorf("depth with knob 1024 = %d, want 1024", got)
++	}
++	for v, want := range map[string]int{"1": 1, "32": 32, "65536": 65536, "0": 256, "-5": 256, "65537": 256, "x": 256, " 64": 256} {
++		if got := parseDERPWriteQueueDepth(v); got != want {
++			t.Errorf("parseDERPWriteQueueDepth(%q) = %d, want %d", v, got, want)
++		}
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_queue.go b/wgengine/magicsock/relaypatch_queue.go
+new file mode 100644
+index 0000000..51d6335
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_queue.go
+@@ -0,0 +1,38 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"log"
++	"strconv"
++
++	"tailscale.com/envknob"
++)
++
++const (
++	// derpWriteQueueDepthDefault is the depth of the write queue to one DERP
++	// region when TS_DERP_WRITE_QUEUE_DEPTH is not set (upstream: 32).
++	derpWriteQueueDepthDefault = 256
++	// derpWriteQueueDepthMax is the largest depth that the knob accepts.
++	derpWriteQueueDepthMax = 65536
++)
++
++// derpWriteQueueDepth returns the depth of the in-process write queue to a
++// single DERP region: the knob TS_DERP_WRITE_QUEUE_DEPTH (1 to 65536), else
++// 256. A bad value is logged and gives the default.
++func derpWriteQueueDepth() int {
++	return parseDERPWriteQueueDepth(envknob.String("TS_DERP_WRITE_QUEUE_DEPTH"))
++}
++
++func parseDERPWriteQueueDepth(v string) int {
++	if v == "" {
++		return derpWriteQueueDepthDefault
++	}
++	n, err := strconv.Atoi(v)
++	if err != nil || n < 1 || n > derpWriteQueueDepthMax {
++		log.Printf("magicsock: TS_DERP_WRITE_QUEUE_DEPTH=%q is not 1 to %d; using %d", v, derpWriteQueueDepthMax, derpWriteQueueDepthDefault)
++		return derpWriteQueueDepthDefault
++	}
++	return n
++}

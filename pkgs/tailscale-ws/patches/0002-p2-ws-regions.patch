@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 12:13:52 +0000
+Subject: [PATCH 2/6] derp/derphttp: WebSocket for the regions of
+ TS_DERP_WS_REGIONS (P2)
+
+Upstream file: derp/derphttp/derphttp_client.go, useWebsockets and its
+call in Client.connectLocked. New file: relaypatch_wsregions.go
+(wsRegion, wsRegionListed).
+
+Reason: useWebsockets of upstream is global: TS_DEBUG_DERP_WS_CLIENT
+sends each region over WebSocket, the regions of Tailscale too. The new
+knob TS_DERP_WS_REGIONS=ID,ID,... (default empty) selects regions. Only
+a listed region dials wss://<HostName>/derp; each other region keeps
+the HTTP upgrade to DERP. The WebSocket path dials by HostName, thus a
+listed region can go through a tunnel. With the knob empty, the client
+behaves as upstream. The patch needs P1 on GOOS other than linux and
+darwin.
+
+Evidence: GitHub PodUtils/static-pkgs#34: useWebsockets has no region
+input; the global switch sends the regions of Tailscale over WebSocket.
+
+Test: derp/derphttp/relaypatch_p2_test.go,
+TestRelayPatchP2WebsocketRegions: with the knob empty no region uses
+WebSocket; with "900,901" only regions 900 and 901 do; a word that is
+not a positive region ID selects no region.
+
+Drop: when upstream adds a per-region WebSocket field or a pref.
+---
+ derp/derphttp/derphttp_client.go      |  6 ++--
+ derp/derphttp/relaypatch_p2_test.go   | 46 +++++++++++++++++++++++++++
+ derp/derphttp/relaypatch_wsregions.go | 34 ++++++++++++++++++++
+ 3 files changed, 83 insertions(+), 3 deletions(-)
+ create mode 100644 derp/derphttp/relaypatch_p2_test.go
+ create mode 100644 derp/derphttp/relaypatch_wsregions.go
+
+diff --git a/derp/derphttp/derphttp_client.go b/derp/derphttp/derphttp_client.go
+index 2a6ed23..befc61e 100644
+--- a/derp/derphttp/derphttp_client.go
++++ b/derp/derphttp/derphttp_client.go
+@@ -351,7 +351,7 @@ func (e upgradeError) Unwrap() error { return e.err }
+ // dialWebsocketFunc is non-nil (set by websocket.go's init) when compiled in.
+ var dialWebsocketFunc func(ctx context.Context, urlStr string) (net.Conn, error)
+ 
+-func useWebsockets() bool {
++func useWebsockets(reg *tailcfg.DERPRegion) bool {
+ 	if !canWebsockets {
+ 		return false
+ 	}
+@@ -359,7 +359,7 @@ func useWebsockets() bool {
+ 		return true
+ 	}
+ 	if dialWebsocketFunc != nil {
+-		return envknob.Bool("TS_DEBUG_DERP_WS_CLIENT")
++		return envknob.Bool("TS_DEBUG_DERP_WS_CLIENT") || wsRegion(reg)
+ 	}
+ 	return false
+ }
+@@ -456,7 +456,7 @@ func (c *Client) connectLocked(ctx context.Context, caller string, upgradeWebsoc
+ 	var node *tailcfg.DERPNode // nil when using c.url to dial
+ 	var idealNodeInRegion bool
+ 	switch {
+-	case canWebsockets && useWebsockets():
++	case canWebsockets && useWebsockets(reg):
+ 		var urlStr string
+ 		if c.url != nil {
+ 			urlStr = c.url.String()
+diff --git a/derp/derphttp/relaypatch_p2_test.go b/derp/derphttp/relaypatch_p2_test.go
+new file mode 100644
+index 0000000..00c44c5
+--- /dev/null
++++ b/derp/derphttp/relaypatch_p2_test.go
+@@ -0,0 +1,46 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build ts_debug_websockets
++
++package derphttp
++
++import (
++	"testing"
++
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++)
++
++// TestRelayPatchP2WebsocketRegions pins P2: only the regions of
++// TS_DERP_WS_REGIONS use WebSocket; with the knob empty (the default) no
++// region does.
++func TestRelayPatchP2WebsocketRegions(t *testing.T) {
++	r7 := &tailcfg.DERPRegion{RegionID: 7}
++	r900 := &tailcfg.DERPRegion{RegionID: 900}
++	r901 := &tailcfg.DERPRegion{RegionID: 901}
++	envknob.SetenvForTest(t, "TS_DEBUG_DERP_WS_CLIENT", "")
++
++	envknob.SetenvForTest(t, "TS_DERP_WS_REGIONS", "")
++	for _, r := range []*tailcfg.DERPRegion{nil, r7, r900, r901} {
++		if useWebsockets(r) {
++			t.Errorf("knob empty: useWebsockets(%v) = true, want false", r)
++		}
++	}
++
++	envknob.SetenvForTest(t, "TS_DERP_WS_REGIONS", " 900, x,,901 ")
++	for r, want := range map[*tailcfg.DERPRegion]bool{r7: false, r900: true, r901: true} {
++		if got := useWebsockets(r); got != want {
++			t.Errorf("knob 900,901: useWebsockets(region %d) = %v, want %v", r.RegionID, got, want)
++		}
++	}
++	if useWebsockets(nil) {
++		t.Error("knob 900,901: useWebsockets(nil) = true, want false")
++	}
++
++	for v, want := range map[string]bool{"7": true, "07": true, "-7": false, "0": false, "70": false, "7x": false} {
++		if got := wsRegionListed(v, 7); got != want {
++			t.Errorf("wsRegionListed(%q, 7) = %v, want %v", v, got, want)
++		}
++	}
++}
+diff --git a/derp/derphttp/relaypatch_wsregions.go b/derp/derphttp/relaypatch_wsregions.go
+new file mode 100644
+index 0000000..4d2aaf0
+--- /dev/null
++++ b/derp/derphttp/relaypatch_wsregions.go
+@@ -0,0 +1,34 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package derphttp
++
++import (
++	"strconv"
++	"strings"
++
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++)
++
++// wsRegion reports whether the knob TS_DERP_WS_REGIONS (a comma-separated
++// list of DERP region IDs, empty by default) lists the region reg. A listed
++// region dials wss://<HostName>/derp (WebSocket); each other region keeps
++// the HTTP upgrade to DERP. A word that is not a region ID is ignored.
++func wsRegion(reg *tailcfg.DERPRegion) bool {
++	if reg == nil {
++		return false
++	}
++	return wsRegionListed(envknob.String("TS_DERP_WS_REGIONS"), reg.RegionID)
++}
++
++// wsRegionListed reports whether the list v of TS_DERP_WS_REGIONS has id.
++func wsRegionListed(v string, id tailcfg.DERPRegionID) bool {
++	for f := range strings.SplitSeq(v, ",") {
++		n, err := strconv.ParseInt(strings.TrimSpace(f), 10, 64)
++		if err == nil && n > 0 && tailcfg.DERPRegionID(n) == id {
++			return true
++		}
++	}
++	return false
++}

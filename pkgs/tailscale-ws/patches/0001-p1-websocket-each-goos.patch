@@ -1,0 +1,126 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 12:13:16 +0000
+Subject: [PATCH 1/6] derp/derphttp: compile the WebSocket DERP client on each
+ GOOS (P1)
+
+Upstream file: derp/derphttp/websocket.go and websocket_stub.go, the
+//go:build lines (canWebsockets, dialWebsocket).
+
+Reason: upstream compiles the WebSocket DERP client only for js, or for
+linux and darwin with the tag ts_debug_websockets. Windows and the other
+GOOS never compile it. With this patch, the tag ts_debug_websockets
+compiles the client on each GOOS; the stub is the exact negation. The
+build of tailscale-ws sets the tag. The client stays off until a knob
+selects it (TS_DEBUG_DERP_WS_CLIENT of upstream, or TS_DERP_WS_REGIONS
+of P2).
+
+Evidence: GitHub PodUtils/static-pkgs#34: a live end-to-end test on
+Linux; Windows does not compile the client without this change.
+Upstream: tailscale/tailscale#14170.
+
+Test: derp/derphttp/relaypatch_p1_test.go,
+TestRelayPatchP1WebsocketOnEachGOOS: the client is compiled in, and the
+build constraints of both files give the client (not the stub) on each
+GOOS with the tag, and the stub (not the client) without the tag.
+
+Drop: when upstream compiles the client on each GOOS.
+---
+ derp/derphttp/relaypatch_p1_test.go | 60 +++++++++++++++++++++++++++++
+ derp/derphttp/websocket.go          |  2 +-
+ derp/derphttp/websocket_stub.go     |  2 +-
+ 3 files changed, 62 insertions(+), 2 deletions(-)
+ create mode 100644 derp/derphttp/relaypatch_p1_test.go
+
+diff --git a/derp/derphttp/relaypatch_p1_test.go b/derp/derphttp/relaypatch_p1_test.go
+new file mode 100644
+index 0000000..1c1f687
+--- /dev/null
++++ b/derp/derphttp/relaypatch_p1_test.go
+@@ -0,0 +1,60 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build ts_debug_websockets
++
++package derphttp
++
++import (
++	"bufio"
++	"go/build/constraint"
++	"os"
++	"strings"
++	"testing"
++)
++
++// buildExpr returns the //go:build expression of the file name.
++func buildExpr(t *testing.T, name string) constraint.Expr {
++	t.Helper()
++	f, err := os.Open(name)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer f.Close()
++	s := bufio.NewScanner(f)
++	for s.Scan() {
++		if line := s.Text(); strings.HasPrefix(line, "//go:build ") {
++			x, err := constraint.Parse(line)
++			if err != nil {
++				t.Fatal(err)
++			}
++			return x
++		}
++	}
++	t.Fatalf("%s has no //go:build line", name)
++	return nil
++}
++
++// TestRelayPatchP1WebsocketOnEachGOOS pins P1: with the tag
++// ts_debug_websockets, the WebSocket DERP client is compiled on each GOOS
++// (websocket.go), and the stub is compiled on none (websocket_stub.go).
++func TestRelayPatchP1WebsocketOnEachGOOS(t *testing.T) {
++	if !canWebsockets || dialWebsocketFunc == nil {
++		t.Fatal("the WebSocket DERP client is not compiled in")
++	}
++	ws := buildExpr(t, "websocket.go")
++	stub := buildExpr(t, "websocket_stub.go")
++	for _, goos := range []string{"linux", "darwin", "windows", "freebsd", "openbsd", "android", "illumos", "plan9"} {
++		for _, tagged := range []bool{true, false} {
++			ok := func(tag string) bool {
++				return tag == goos || (tagged && tag == "ts_debug_websockets")
++			}
++			if got := ws.Eval(ok); got != tagged {
++				t.Errorf("GOOS=%s tag=%v: websocket.go compiled = %v, want %v", goos, tagged, got, tagged)
++			}
++			if got := stub.Eval(ok); got == tagged {
++				t.Errorf("GOOS=%s tag=%v: websocket_stub.go compiled = %v, want %v", goos, tagged, got, !tagged)
++			}
++		}
++	}
++}
+diff --git a/derp/derphttp/websocket.go b/derp/derphttp/websocket.go
+index 295d0a9..f587a19 100644
+--- a/derp/derphttp/websocket.go
++++ b/derp/derphttp/websocket.go
+@@ -1,7 +1,7 @@
+ // Copyright (c) Tailscale Inc & contributors
+ // SPDX-License-Identifier: BSD-3-Clause
+ 
+-//go:build js || ((linux || darwin) && ts_debug_websockets)
++//go:build ts_debug_websockets || js
+ 
+ package derphttp
+ 
+diff --git a/derp/derphttp/websocket_stub.go b/derp/derphttp/websocket_stub.go
+index 52d5ed1..e13c833 100644
+--- a/derp/derphttp/websocket_stub.go
++++ b/derp/derphttp/websocket_stub.go
+@@ -1,7 +1,7 @@
+ // Copyright (c) Tailscale Inc & contributors
+ // SPDX-License-Identifier: BSD-3-Clause
+ 
+-//go:build !(js || ((linux || darwin) && ts_debug_websockets))
++//go:build !(ts_debug_websockets || js)
+ 
+ package derphttp
+ 

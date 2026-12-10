@@ -1,0 +1,143 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 12:14:50 +0000
+Subject: [PATCH 3/6] wgengine/magicsock: keep a WebSocket DERP connection
+ across a rebind (P3)
+
+Upstream file: wgengine/magicsock/derp.go,
+Conn.maybeCloseDERPsOnRebind.
+
+Reason: a DERP connection over WebSocket reports no local address
+(derphttp.Client.LocalAddr gives "client not connected": the WebSocket
+path of connectLocked does not store the connected state). Upstream
+closes such a connection on each rebind ("rebind-no-localaddr"). With
+UDP blocked, a rebind comes each 20 to 30 s, and the throughput falls
+to 0 at each one. With this patch, a connection with no valid local
+address gets the ping of upstream; a dead connection fails the ping and
+is closed ("rebind-ping-fail"). A connection with a local address out
+of the new prefixes is closed as before.
+
+Evidence: GitHub PodUtils/static-pkgs#34: the log line "magicsock:
+closing connection to derp-901 (rebind-no-localaddr)" each 20 to 30 s
+with UDP blocked; on an emulated path of 280 ms, 4.05 to 2.3 Mbit/s up
+with stalls to 0 without the fix. tailscale/tailscale#22589; PR #22592
+fixes only the branch rebind-default-route-change.
+
+Test: wgengine/magicsock/relaypatch_p3_test.go,
+TestRelayPatchP3KeepWebsocketOnRebind: a region client with no local
+address stays after maybeCloseDERPsOnRebind; its failed ping then
+closes it with "rebind-ping-fail", and the log has no
+"rebind-no-localaddr". The test fails on upstream v1.106.4.
+
+Drop: when upstream fixes the branch rebind-no-localaddr (#22589).
+---
+ wgengine/magicsock/derp.go               |  9 ++-
+ wgengine/magicsock/relaypatch_p3_test.go | 79 ++++++++++++++++++++++++
+ 2 files changed, 83 insertions(+), 5 deletions(-)
+ create mode 100644 wgengine/magicsock/relaypatch_p3_test.go
+
+diff --git a/wgengine/magicsock/derp.go b/wgengine/magicsock/derp.go
+index b360202..9e2a3cc 100644
+--- a/wgengine/magicsock/derp.go
++++ b/wgengine/magicsock/derp.go
+@@ -917,11 +917,10 @@ func (c *Conn) maybeCloseDERPsOnRebind(okayLocalIPs []netip.Prefix) {
+ 	defer c.mu.Unlock()
+ 	for regionID, ad := range c.activeDerp {
+ 		la, err := ad.c.LocalAddr()
+-		if err != nil {
+-			c.closeOrReconnectDERPLocked(regionID, "rebind-no-localaddr")
+-			continue
+-		}
+-		if !tsaddr.PrefixesContainsIP(okayLocalIPs, la.Addr()) {
++		// A DERP connection over WebSocket cannot report its local address
++		// (tailscale/tailscale#22589): ping it below instead of closing it on
++		// every rebind; a dead one fails the ping and is closed there.
++		if err == nil && la.IsValid() && !tsaddr.PrefixesContainsIP(okayLocalIPs, la.Addr()) {
+ 			c.closeOrReconnectDERPLocked(regionID, "rebind-default-route-change")
+ 			continue
+ 		}
+diff --git a/wgengine/magicsock/relaypatch_p3_test.go b/wgengine/magicsock/relaypatch_p3_test.go
+new file mode 100644
+index 0000000..6b237a8
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p3_test.go
+@@ -0,0 +1,79 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"context"
++	"fmt"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"tailscale.com/derp/derphttp"
++	"tailscale.com/net/netmon"
++	"tailscale.com/tailcfg"
++	"tailscale.com/types/key"
++)
++
++// TestRelayPatchP3KeepWebsocketOnRebind pins P3: a rebind does not close a
++// DERP connection that cannot report its local address (as a connection
++// over WebSocket, tailscale/tailscale#22589). maybeCloseDERPsOnRebind pings
++// it; only a failed ping closes it.
++func TestRelayPatchP3KeepWebsocketOnRebind(t *testing.T) {
++	var mu sync.Mutex
++	var logs []string
++	logf := func(format string, args ...any) {
++		mu.Lock()
++		defer mu.Unlock()
++		logs = append(logs, fmt.Sprintf(format, args...))
++	}
++	c := newConn(logf)
++	// A region client that never connects: LocalAddr gives an error, as
++	// for a connection over WebSocket. Its ping fails at once (no region),
++	// with no network.
++	dc := derphttp.NewRegionClient(key.NewNode(), logf, netmon.NewStatic(), func() *tailcfg.DERPRegion { return nil })
++	if _, err := dc.LocalAddr(); err == nil {
++		t.Fatal("LocalAddr of a client that never connected gives no error")
++	}
++	_, cancel := context.WithCancel(context.Background())
++	now := time.Now()
++	c.mu.Lock()
++	c.activeDerp = map[tailcfg.DERPRegionID]activeDerp{
++		901: {c: dc, cancel: cancel, writeCh: make(chan derpWriteRequest, 1), lastWrite: &now, createTime: now},
++	}
++	c.mu.Unlock()
++
++	c.maybeCloseDERPsOnRebind(nil)
++	c.mu.Lock()
++	_, kept := c.activeDerp[901]
++	c.mu.Unlock()
++	if !kept {
++		t.Fatal("the rebind closed the DERP connection with no local address; want a ping first")
++	}
++
++	// The ping fails (no region): the connection is closed by the ping.
++	deadline := time.Now().Add(10 * time.Second)
++	for {
++		c.mu.Lock()
++		_, still := c.activeDerp[901]
++		c.mu.Unlock()
++		if !still {
++			break
++		}
++		if time.Now().After(deadline) {
++			t.Fatal("the failed ping did not close the DERP connection")
++		}
++		time.Sleep(10 * time.Millisecond)
++	}
++	mu.Lock()
++	defer mu.Unlock()
++	all := strings.Join(logs, "\n")
++	if strings.Contains(all, "rebind-no-localaddr") {
++		t.Errorf("log has rebind-no-localaddr:\n%s", all)
++	}
++	if !strings.Contains(all, "(rebind-ping-fail)") {
++		t.Errorf("log has no rebind-ping-fail:\n%s", all)
++	}
++}
