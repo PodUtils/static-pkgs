@@ -97,6 +97,17 @@ ck_root() {
     fi
 }
 
+# Give the reason when a FUSE mount by the ELF file of the root cannot
+# work on this runner, else nothing. qemu-user copies the messages of
+# /dev/fuse with no change: they have the byte order of the kernel of
+# the runner (little-endian). A big-endian program (s390x) reads wrong
+# headers, and the kernel waits for ever for the answer to FUSE_INIT.
+ck_fuse_foreign() {
+    [ -n "$(python3 -I "$here/../../scripts/pkg.py" host "$arch" emulate)" ] || return 0
+    [ "$(od -An -tx1 -j5 -N1 "$1" | tr -d ' ')" = 02 ] || return 0
+    echo "qemu-user does not change the byte order of the FUSE messages for the big-endian $arch"
+}
+
 # Check the list of the static link (scripts/pkg.py linked) and end.
 ck_end() {
     python3 -I "$here/../../scripts/pkg.py" linked "$here" "$dist/$name-$release-linux-$arch.linked.txt" "$dist/../source"

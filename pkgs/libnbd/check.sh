@@ -60,27 +60,38 @@ cp "$work/a.img" "$f"
 grep -q '|static-pkgs nbd' "$work/dump.txt" || die "nbddump gives '$(head -n1 "$work/dump.txt")'"
 echo "check: nbddump: $(head -n1 "$work/dump.txt")"
 
-# nbdfuse: a mount needs /dev/fuse and root (or fusermount3).
+# nbdfuse: a mount needs /dev/fuse and root (or fusermount3). A bound
+# of 60 s (timeout) stops each step; a timeout is a fault. The trap
+# kills nbdfuse and unmounts before it removes the work directory.
 mp=$work/mnt
+fuse_stop() {
+    [ -s "$work/nbdfuse.pid" ] && ck_root kill -KILL "$(cat "$work/nbdfuse.pid")" 2> /dev/null
+    ck_root umount -l "$mp" 2> /dev/null
+    return 0
+}
+foreign=$(ck_fuse_foreign "$b/nbdfuse")
 if [ ! -c /dev/fuse ]; then
     echo "check: no /dev/fuse: skip the mount of nbdfuse"
+elif [ -n "$foreign" ]; then
+    echo "check: $foreign: skip the mount of nbdfuse"
 elif ! ck_root true 2> /dev/null; then
     echo "check: no root and no sudo -n: skip the mount of nbdfuse"
 else
     mkdir "$mp"
-    ck_root "$b/nbdfuse" -P "$work/nbdfuse.pid" "$mp" "$uri" 2> "$work/fuse.err" &
+    trap 'fuse_stop; kill "$srv" 2> /dev/null || true; rm -rf "$work"; docker rmi -f "$image" > /dev/null 2>&1 || true' EXIT
+    ck_root timeout -k 5 120 "$b/nbdfuse" -P "$work/nbdfuse.pid" "$mp" "$uri" 2> "$work/fuse.err" &
     fuse=$!
     n=0
     until [ -s "$work/nbdfuse.pid" ]; do
         n=$((n + 1))
-        if [ "$n" -gt 300 ] || ! kill -0 "$fuse" 2> /dev/null; then
+        if [ "$n" -gt 600 ] || ! kill -0 "$fuse" 2> /dev/null; then
             cat "$work/fuse.err" >&2
-            die "nbdfuse does not mount the export"
+            die "nbdfuse does not mount the export in 60 s"
         fi
         sleep 0.1
     done
-    ck_root cmp "$work/a.img" "$mp/nbd" || die "the file of nbdfuse has other bytes than the export"
-    ck_root umount "$mp" || die "umount of the mount of nbdfuse fails"
+    ck_root timeout -k 5 60 cmp "$work/a.img" "$mp/nbd" || die "the file of nbdfuse has other bytes than the export (or no answer in 60 s)"
+    ck_root timeout -k 5 60 umount "$mp" || die "umount of the mount of nbdfuse fails"
     wait "$fuse" || die "nbdfuse ends with a fault: $(cat "$work/fuse.err")"
     echo "check: nbdfuse: the file $mp/nbd has the bytes of the export"
 fi

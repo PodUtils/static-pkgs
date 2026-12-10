@@ -62,11 +62,19 @@ echo "check: mkntfs, ntfscp and ntfscat: a file of 300000 bytes goes in and out 
 "$b/ntfscmp" "$img" "$work/img2" > "$work/cmp.txt" 2>&1 || die "ntfscmp finds differences: $(cat "$work/cmp.txt")"
 echo "check: ntfsls, ntfsinfo, ntfslabel, ntfsfix -n, ntfs-3g.probe, ntfsresize, ntfscluster, ntfsclone and ntfscmp run on the file"
 
-# The mount: /dev/fuse and root (directly or by sudo -n, ck_root).
+# The mount: /dev/fuse and root (directly or by sudo -n, ck_root). A
+# bound (timeout) stops each step; a timeout is a fault. The trap kills
+# ntfs-3g and unmounts before it removes the work directory.
+mnt=$work/mnt
+mount_stop() {
+    ck_root pkill -KILL -f "^$b/ntfs-3g -o no_detach" 2> /dev/null
+    ck_root umount -l "$mnt" 2> /dev/null
+    return 0
+}
 mount_check() {
-    mnt=$work/mnt
     mkdir "$mnt"
-    ck_root "$b/ntfs-3g" -o no_detach "$img" "$mnt" > "$work/mount.txt" 2>&1 &
+    trap 'mount_stop; rm -rf "$work"; docker rmi -f "$image" > /dev/null 2>&1 || true' EXIT
+    ck_root timeout -k 5 120 "$b/ntfs-3g" -o no_detach "$img" "$mnt" > "$work/mount.txt" 2>&1 &
     pid=$!
     n=0
     until grep -q " $mnt fuse" /proc/mounts; do
@@ -77,9 +85,9 @@ mount_check() {
         fi
         sleep 0.2
     done
-    ck_root cp "$work/in.bin" "$mnt/mounted.bin"
-    ck_root cmp "$work/in.bin" "$mnt/in.bin" || die "the file of ntfscp in the mount has other bytes"
-    ck_root umount "$mnt"
+    ck_root timeout -k 5 60 cp "$work/in.bin" "$mnt/mounted.bin" || die "cp into the mount fails (or no answer in 60 s)"
+    ck_root timeout -k 5 60 cmp "$work/in.bin" "$mnt/in.bin" || die "the file of ntfscp in the mount has other bytes (or no answer in 60 s)"
+    ck_root timeout -k 5 60 umount "$mnt" || die "umount of the mount of ntfs-3g fails"
     wait "$pid" || die "ntfs-3g fails at the unmount: $(cat "$work/mount.txt")"
     "$b/ntfscat" "$img" mounted.bin > "$work/out2.bin"
     cmp "$work/in.bin" "$work/out2.bin" || die "ntfscat does not give the bytes of the file of the mount"
@@ -88,10 +96,11 @@ mount_check() {
 }
 # The mount as a user: a new user and mount namespace (unshare -r -m)
 # mounts, writes a file and unmounts (patches/userns-setgroups.patch).
+# A bound of 120 s (timeout) kills the namespaces (-p -f: each process).
 userns_check() {
     mkdir "$work/mnt2"
     # shellcheck disable=SC2016 # the inner shell expands its arguments.
-    unshare -r -m sh -c '"$1" -o no_detach "$2" "$3" & p=$!; i=0
+    timeout -k 5 120 unshare -r -m -p -f --kill-child sh -c '"$1" -o no_detach "$2" "$3" & p=$!; i=0
         until grep -q " $3 fuse" /proc/self/mounts; do
             i=$((i + 1)); { [ "$i" -lt 50 ] && kill -0 "$p"; } || exit 1; sleep 0.2
         done
@@ -102,8 +111,11 @@ userns_check() {
     "$b/ntfsfix" -n "$img" > /dev/null || die "ntfsfix -n finds faults after the user-namespace mount"
     echo "check: as a user, ntfs-3g in a user namespace mounts the file, writes a file, unmounts; ntfscat reads it"
 }
+foreign=$(ck_fuse_foreign "$b/ntfs-3g")
 if [ ! -c /dev/fuse ]; then
     echo "check: no /dev/fuse: skip each mount with ntfs-3g"
+elif [ -n "$foreign" ]; then
+    echo "check: $foreign: skip each mount with ntfs-3g"
 else
     if [ "$(id -u)" = 0 ]; then
         echo "check: the check runs as root: skip the mount as a user in a user namespace"

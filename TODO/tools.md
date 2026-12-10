@@ -1791,6 +1791,12 @@ boot and read logs out of it. Ubuntu apt was the only source of
   (the same SHA-256 as tuxera.com). `get` of `scripts/pkglib2.sh` tries
   more URLs for GNU only, so `[source]` has one URL: tuxera.com is not
   in it.
+* 2026-12-11: each mount has bounds (`timeout`), as in T-042. The trap
+  kills `ntfs-3g` and unmounts before it removes the work directory.
+  The mount in a user namespace also has a new PID namespace (`unshare
+  -p -f --kill-child`): the timeout kills each process in it. On s390x
+  (big-endian, qemu-user) the check skips each mount
+  (`ck_fuse_foreign`, T-042): the kernel refuses the FUSE answers.
 
 ## Prove
 
@@ -1908,6 +1914,16 @@ regular file. Only Ubuntu apt had it.
 * Measured: the builds of amd64, i686 and riscv64 (emulated) pass, and
   `check.sh` passes on each, with the mount of `nbdfuse` as root (also
   under qemu-user for riscv64). `nbdfuse` is 1.0 to 1.2 MB.
+* Measured (2026-12-11): in the dry run 48618246471, the step Check of
+  s390x stopped after `nbddump` for 5 hours; the cancel stopped it. The
+  other 8 hosts passed. On the host of the session, the same check on
+  s390x (qemu-user) stops at `cmp` of the file of the mount. The cause:
+  qemu-user copies the messages of `/dev/fuse` with no change, in the
+  byte order of the kernel (little-endian). The big-endian `nbdfuse`
+  reads FUSE_INIT (104 bytes), and the kernel refuses its answer
+  (`fuse: writing device: Invalid argument`). Each access to the mount
+  then waits for the answer to FUSE_INIT. A kill of `nbdfuse` ends the
+  wait.
 
 ## Approach
 
@@ -1925,6 +1941,12 @@ regular file. Only Ubuntu apt had it.
   `nbds://`). No `nbdsh`, `nbddiscard` and `nbdzero` (Python), no
   `nbdublk` (libublksrv and liburing), no manual pages in the archive.
   The recipe is done; the first release waits for `release.yml`.
+* 2026-12-11: the mount of `nbdfuse` has bounds: 60 s for the mount,
+  60 s for `cmp` and for `umount`, 120 s for `nbdfuse` (`timeout`). A
+  timeout is a fault. The trap kills `nbdfuse` and unmounts (`umount
+  -l`) before it removes the work directory. `ck_fuse_foreign` of
+  `scripts/pkgchecklib.sh` skips the mount for a big-endian program
+  under qemu-user (s390x), with the reason.
 
 ## Prove
 
