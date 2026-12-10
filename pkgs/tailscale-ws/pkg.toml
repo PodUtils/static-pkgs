@@ -7,10 +7,10 @@
 # the Go toolchain by its SHA-256 and its signature.
 name = "tailscale-ws"
 version = "1.106.4"
-summary = "tailscaled, tailscale and derper 1.106.4 with the WebSocket DERP patch queue P1 to P6, fully static (Go 1.27.4, CGO_ENABLED=0)"
+summary = "tailscaled, tailscale and derper 1.106.4 with the WebSocket DERP patch queue P1 to P6, fully static (Go 1.27.4, CGO_ENABLED=0); tailscaled.exe and tailscale.exe for Windows amd64 with an overlay installer"
 licence = "BSD-3-Clause"
-licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (Apache-2.0, BSD-3-Clause, MIT, BSD-2-Clause, ISC, and FTL OR GPL-2.0-or-later for golang/freetype; LICENSE of each module): the source asset tailscale-ws-1.106.4-vendor.tar.xz holds the source of each module (go mod vendor). The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. The recipe is 0BSD."
-hosts = ["amd64", "arm64"]
+licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (Apache-2.0, BSD-3-Clause, MIT, BSD-2-Clause, ISC, and FTL OR GPL-2.0-or-later for golang/freetype; LICENSE of each module): the source asset tailscale-ws-1.106.4-vendor.tar.xz holds the source of each module (go mod vendor). The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. Windows amd64 (windows-amd64): wintun.dll is the unmodified file of wintun-0.14.1.zip of WireGuard LLC under its Prebuilt Binaries License (LICENSE.txt of the zip, in the zip of the release as wintun-LICENSE.txt): it permits redistribution only with software that uses it through the API of wintun.h. The installer is the zlib stub of NSIS 3.11 (zlib/libpng licence; the source asset nsis-3.11-src.tar.bz2). The recipe is 0BSD."
+hosts = ["amd64", "arm64", "windows-amd64"]
 patches = [
     "patches/0001-p1-websocket-each-goos.patch",
     "patches/0002-p2-ws-regions.patch",
@@ -46,3 +46,25 @@ signature = "https://go.dev/dl/go1.27.4.src.tar.gz.asc"
 signer = "EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
 licence = "BSD-3-Clause"
 note = "The signer is the Google Linux Packages Signing Authority (the key of https://dl.google.com/linux/linux_signing_key.pub); it signs each release file of Go. The SHA-256 is the value of https://go.dev/dl/?mode=json."
+
+# windows-amd64: wintun.dll of WireGuard LLC (Prebuilt Binaries License),
+# shipped unmodified beside tailscaled.exe. The zip has no signature of
+# upstream: the pin is its SHA-256.
+[[dep]]
+name = "wintun"
+version = "0.14.1"
+tarball = "https://www.wintun.net/builds/wintun-0.14.1.zip"
+tarball-sha256 = "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51"
+licence = "LicenseRef-Wintun-Prebuilt-Binaries"
+note = "The SHA-256 of the zip of https://www.wintun.net/builds/ downloaded on 2026-12-10. The zip holds wintun.dll for amd64, arm, arm64 and x86 (each with an Authenticode signature of WireGuard LLC), wintun.h, README.md and LICENSE.txt. The build ships bin/amd64/wintun.dll unmodified."
+
+# windows-amd64: NSIS, the compiler of the overlay installer, built from
+# its source (Alpine has no package nsis). The installer uses the zlib
+# stub (zlib/libpng licence); the LZMA module (CPL-1.0) is not in it.
+[[dep]]
+name = "nsis"
+version = "3.11"
+tarball = "https://downloads.sourceforge.net/nsis/nsis-3.11-src.tar.bz2"
+tarball-sha256 = "19e72062676ebdc67c11dc032ba80b979cdbffd3886c60b04bb442cdd401ff4b"
+licence = "Zlib AND bzip2-1.0.6 AND CPL-1.0"
+note = "NSIS signs no release file. The pin is the SHA-256 of the file of SourceForge downloaded on 2026-12-10. COPYING of the source: zlib/libpng for NSIS, bzip2 for the bzip2 module, CPL-1.0 with a link exception for the LZMA module."

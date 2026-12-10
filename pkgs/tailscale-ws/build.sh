@@ -9,6 +9,8 @@
 #   tailscale-ws-RELEASE-linux-ARCH.tar.gz   ./bin/tailscaled, ./bin/tailscale, ./bin/derper
 #   tailscale-ws-RELEASE-linux-ARCH.linked.txt  each Go module of the links
 #   tailscale-ws-RELEASE-linux-ARCH.components.txt  each package of Alpine
+# For the Windows pseudo-host windows-amd64, windows.sh writes the assets
+# tailscale-ws-RELEASE-windows-amd64.* and -windows-amd64-setup.exe.
 set -eu
 # shellcheck source=/dev/null # scripts/pkglib.sh, at /scripts in the container.
 . /scripts/pkglib.sh
@@ -36,9 +38,17 @@ licence_of() {
     fi
 }
 
-# make.bash of Go needs bash.
-start go bash
+# make.bash of Go needs bash. windows-amd64: zip, and the tools that
+# build NSIS (windows.sh).
+case $PKG_ARCH in
+    windows-amd64) start go bash zip scons i686-mingw-w64-gcc g++ zlib-dev gnu-libiconv-dev ;;
+    *) start go bash ;;
+esac
 pkg_source
+# wintun.dll (windows-amd64) and NSIS (the installer of windows-amd64):
+# their source assets are the same on each host.
+dep_fetch wintun
+dep_fetch nsis
 # Each patch must apply: apply_patches stops the build at the first
 # patch that does not apply (git apply, no fuzz).
 apply_patches
@@ -64,6 +74,7 @@ say "the Go toolchain is $gover ($(command -v go))"
 garm=
 case $PKG_ARCH in
     amd64 | arm64 | riscv64 | ppc64le | s390x) garch=$PKG_ARCH ;;
+    windows-amd64) garch=amd64 ;;
     i686) garch=386 ;;
     armv7) garch=arm garm=7 ;;
     armv6) garch=arm garm=6 ;;
@@ -140,6 +151,38 @@ while [ "$i" -le "$n" ]; do
 done
 say "the tests of the $n patches pass"
 
+# Each Go module of the links of the files FILE... (go version -m) into
+# the file OUT: owner tailscale-ws (the main module, in the tarball of the
+# tag; each other module, in the vendor asset), dep:go (the standard
+# library and the runtime).
+linked_go() {
+    l_out=$1
+    shift
+    go version -m "$@" | awk -F '\t' '$2 == "mod" || $2 == "dep" { print $2, $3, $4 }' | sort -u > /work/modules.txt
+    l_asset=$(basename "$PKG_SOURCE_TARBALL")
+    {
+        echo "# The Go modules of the static links of $(for l_f; do basename "$l_f"; done | tr '\n' ' ')(go version -m)."
+        echo "# FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE"
+        while read -r kind mod ver; do
+            if [ "$kind" = mod ]; then
+                [ "$mod" = tailscale.com ] || die "the main module is $mod"
+                printf '%s@%s\ttailscale-ws\t%s\tBSD-3-Clause\t%s\n' "$mod" "$PKG_SOURCE_REF" "$PKG_SOURCE_REF" "$l_asset"
+                continue
+            fi
+            grep -qx "# $mod $ver" "$tree/vendor/modules.txt" || die "$mod $ver is not in vendor/modules.txt"
+            printf '%s@%s\ttailscale-ws\t%s\t%s\t%s\n' "$mod" "$ver" "$ver" "$(licence_of "$tree/vendor/$mod")" "$vendor"
+        done < /work/modules.txt
+        printf '%s\tdep:go\t%s\tBSD-3-Clause\t%s\n' "$deps/go/src" "$(dep_get go version)" "$(dep_get go asset)"
+    } > "$l_out"
+    grep -q '^github.com/coder/websocket@' "$l_out" || die "linked.txt has no module coder/websocket (P1)"
+}
+
+if [ "$PKG_ARCH" = windows-amd64 ]; then
+    # shellcheck source=/dev/null # windows.sh of the recipe, at /recipe.
+    . /recipe/windows.sh
+    exit 0
+fi
+
 # The binaries: Go with no cgo (static), the tag ts_debug_websockets (P1).
 GOARCH=$garch GOARM=$garm go build -trimpath -buildvcs=false -tags ts_debug_websockets -ldflags="$ldflags" \
     -o /work/stage/bin/ ./cmd/tailscaled ./cmd/tailscale ./cmd/derper
@@ -161,28 +204,8 @@ line=$("$b/derper" --version)
 say "--version: $PKG_VERSION, $VERSION_LONG"
 pack tailscale-ws /work/stage
 
-# Each Go module of the links (go version -m): owner tailscale-ws (the
-# main module, in the tarball of the tag; each other module, in the
-# vendor asset), dep:go (the standard library and the runtime).
-go version -m $b/tailscaled $b/tailscale $b/derper |
-    awk -F '\t' '$2 == "mod" || $2 == "dep" { print $2, $3, $4 }' | sort -u > /work/modules.txt
-asset=$(basename "$PKG_SOURCE_TARBALL")
 l=/out/dist/tailscale-ws-$PKG_RELEASE-linux-$PKG_ARCH.linked.txt
-{
-    echo "# The Go modules of the static links of tailscaled, tailscale and derper (go version -m)."
-    echo "# FILE<TAB>OWNER<TAB>VERSION<TAB>LICENCE<TAB>SOURCE"
-    while read -r kind mod ver; do
-        if [ "$kind" = mod ]; then
-            [ "$mod" = tailscale.com ] || die "the main module is $mod"
-            printf '%s@%s\ttailscale-ws\t%s\tBSD-3-Clause\t%s\n' "$mod" "$PKG_SOURCE_REF" "$PKG_SOURCE_REF" "$asset"
-            continue
-        fi
-        grep -qx "# $mod $ver" "$tree/vendor/modules.txt" || die "$mod $ver is not in vendor/modules.txt"
-        printf '%s@%s\ttailscale-ws\t%s\t%s\t%s\n' "$mod" "$ver" "$ver" "$(licence_of "$tree/vendor/$mod")" "$vendor"
-    done < /work/modules.txt
-    printf '%s\tdep:go\t%s\tBSD-3-Clause\t%s\n' "$deps/go/src" "$(dep_get go version)" "$(dep_get go asset)"
-} > "$l"
-grep -q '^github.com/coder/websocket@' "$l" || die "linked.txt has no module coder/websocket (P1)"
+linked_go "$l" $b/tailscaled $b/tailscale $b/derper
 say "linked.txt: $(grep -vc '^#' "$l") modules"
 apk list --installed > /work/apk.list
 finish

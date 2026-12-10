@@ -3,7 +3,8 @@
 `tailscaled`, `tailscale` and `derper` of Tailscale 1.106.4, built from
 the release tag `v1.106.4` of upstream with the patch queue of
 `patches/` (P1 to P6), fully static (Go 1.27.4 with `CGO_ENABLED=0`),
-for a Linux host (each of `hosts` in `pkg.toml`). The patches add DERP
+for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
+and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
 over WebSocket for each region, keep a WebSocket DERP connection across
 a rebind, and make the DERP write queue deeper (T-033, GitHub #34).
 `pkgs/tailscale` stays the stock binary of upstream.
@@ -24,11 +25,25 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE
 | `tailscale-ws-RELEASE-linux-ARCH.linked.txt` | each Go module of the links (`go version -m`), its owner, its licence and its source asset |
 | `tailscale-ws-RELEASE-linux-ARCH.components.txt` | each package of Alpine in the build |
 
+For Windows amd64 (the pseudo-host `windows-amd64`):
+
+| Asset | Member or contents |
+| --- | --- |
+| `tailscale-ws-RELEASE-windows-amd64.zip` | `tailscaled.exe`, `tailscale.exe`, `wintun.dll`, `LICENSE` (Tailscale), `wintun-LICENSE.txt` |
+| `tailscale-ws-RELEASE-windows-amd64-setup.exe` | the overlay installer (NSIS, `installer.nsi`) |
+| `tailscale-ws-RELEASE-windows-amd64.linked.txt` | each Go module of the links, the stub of NSIS, `wintun.dll` |
+| `tailscale-ws-RELEASE-windows-amd64.components.txt` | each package of Alpine in the build |
+
+The Windows files have no bare asset and no image. Each one is in
+`SHA256SUMS` and the Sigstore bundle signs it. There is no Authenticode
+signature (the owner, 2026-12-10): Windows SmartScreen can warn.
+
 The source, one copy for all hosts: `v1.106.4.tar.gz` (the tag of
 upstream), each patch of `patches/`, `tailscale-ws-1.106.4-vendor.tar.xz`
 (the source of each Go module, `go mod vendor` after the patches, with
 no `tool` directive of `go.mod`), and
-`go1.27.4.src.tar.gz` with its signature `.asc`.
+`go1.27.4.src.tar.gz` with its signature `.asc`, `wintun-0.14.1.zip`
+and `nsis-3.11-src.tar.bz2`.
 
 ## Version
 
@@ -89,9 +104,52 @@ new tag.
 
 Not in this release: P7 (a loss-aware second road), P8 (several
 WebSocket connections for each region, with a patch of `derper`) and P9
-(a merge of queued frames). The Windows assets with the installer and
-the scheduled build of each tag of upstream are the next steps of T-033
-(the rulings of the owner of 2026-12-10, `docs/decisions.md`).
+(a merge of queued frames). The scheduled build of each tag of upstream
+is the next step of T-033 (the rulings of the owner of 2026-12-10,
+`docs/decisions.md`).
+
+## Windows
+
+The installer needs the stock Tailscale for Windows (the MSI of
+upstream) in `C:\Program Files\Tailscale` (or `/D=DIR`). As
+administrator:
+
+```bat
+tailscale-ws-RELEASE-windows-amd64-setup.exe /S /TS_PREFER_DERP_REGION=900 /TS_DERP_WS_REGIONS=900
+```
+
+It stops the service `Tailscale` (`net stop`), renames each stock file
+`tailscaled.exe`, `tailscale.exe` and `wintun.dll` to `NAME.prev` (once:
+an existing `NAME.prev` stays), copies the files of tailscale-ws, and
+starts the service. It writes a knob to
+`%ProgramData%\Tailscale\tailscaled-env.txt` only when the command line
+gives it (`/KNOB=VALUE`; `/KNOB=` removes the line); each other line of
+the file stays. Values: digits (and commas for `TS_DERP_WS_REGIONS`);
+another value stops the installer before a change. There is no default
+region. The uninstaller (`tailscale-ws-uninstall.exe`, also in "Apps")
+stops the service, puts each `NAME.prev` back and starts the service; it
+does not change `tailscaled-env.txt`. An update of the stock Tailscale
+replaces the files of tailscale-ws: run the installer again.
+
+`wintun.dll` is the unmodified `bin/amd64/wintun.dll` of
+`wintun-0.14.1.zip` of WireGuard LLC (Prebuilt Binaries License,
+`wintun-LICENSE.txt`). The programs load it at run time; they do not
+import it.
+
+The build compiles both programs from the same patched tree with
+`GOOS=windows GOARCH=amd64 CGO_ENABLED=0`, the same tags and `-X`
+stamps, and compiles the tests of the patches for Windows. NSIS 3.11
+comes from its source (Alpine has no package `nsis`): `makensis` with
+GNU libiconv (the iconv of musl refuses `CP1252//TRANSLIT`), the stubs
+and plug-ins with i686 MinGW, with `SOURCE_DATE_EPOCH`. The installer
+uses the zlib stub (zlib/libpng licence). Two compiles give the same
+bytes. `check-windows.sh` (from `check.sh`) checks the members of the
+zip, runs `scripts/check-pe.py` (AMD64 for the programs, i386 for the
+stub of the installer, only system DLLs, no import of `wintun.dll`, no
+certificate table) in place of `check-static.sh`, compares `wintun.dll`
+with the zip, finds the long version in each program, and runs `wine
+tailscale.exe --version` only when the host has `wine` (else it tells
+so and skips the step).
 
 ## Use
 
@@ -131,7 +189,8 @@ and `scripts/pkg.py linked`.
 
 ## Hosts
 
-amd64 and arm64 are the hosts in use. Go 1.27.4 cross-builds the three
+amd64, arm64 and windows-amd64 (a pseudo-host: it builds in the
+container of amd64) are the hosts in use. Go 1.27.4 cross-builds the three
 binaries of the patched tree for i686, armv7, armv6, riscv64, ppc64le,
 s390x and loongarch64 (`GOARCH` 386, arm, riscv64, ppc64le, s390x and
 loong64). These hosts are not in `hosts` yet: no container build of them
@@ -145,7 +204,10 @@ BSD-3-Clause, MIT, BSD-2-Clause, ISC (`coder/websocket`) and `FTL OR
 GPL-2.0-or-later` (`golang/freetype`) (the column LICENCE of
 `linked.txt`). The vendor asset holds the source of each module of the
 module graph, also the MPL-2.0 modules that are not in the links. The Go
-standard library is BSD-3-Clause.
+standard library is BSD-3-Clause. `wintun.dll` (Windows) is under the
+Prebuilt Binaries License of WireGuard LLC: it permits redistribution
+only beside software that uses it through the API of `wintun.h`. The
+stub of NSIS in the installer is zlib/libpng.
 
 The recipe is of this repository (0BSD). `scripts/pkglib.sh` and
 `scripts/pkgchecklib.sh` are the common functions of the recipes of

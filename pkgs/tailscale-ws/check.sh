@@ -9,8 +9,10 @@
 # in userspace mode with the state in memory (no root, no TUN device, no
 # login), and tailscale reads its state (NeedsLogin) through the socket.
 # tailscale reports its version in a scratch container with no network.
+# The Windows pseudo-host windows-amd64 has its own check (check-windows.sh).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
+case ${3:-} in windows-*) exec sh "$here/check-windows.sh" "$@" ;; esac
 # shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
 . "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"
