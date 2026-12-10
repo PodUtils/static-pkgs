@@ -56,7 +56,7 @@ if [ -n "$cache" ]; then
     mkdir -p "$cache"
     cache=$(cd "$cache" && pwd)
 fi
-echo "build: $name $release for linux/$arch in $image"
+echo "build: $name $release for $arch in $image ($platform)"
 sed 's/^/build: /' "$envfile"
 
 # shellcheck disable=SC2086 # STATIC_PKGS_DOCKER_ARGS is a list of words.
@@ -67,5 +67,11 @@ docker run --rm --platform "$platform" --env-file "$envfile" \
 rm -f "$envfile"
 ls -l "$out/dist" "$out/source"
 # Each script of each archive (a file with #!) must be in
-# pkgs/NAME/scripts.txt (T-022).
-python3 -I "$root/scripts/check-scripts.py" "$pkgdir" "$out"/dist/*.tar.gz
+# pkgs/NAME/scripts.txt (T-022). A Windows pseudo-host (windows-amd64,
+# T-033) has no archive .tar.gz.
+set -- "$out"/dist/*.tar.gz
+if [ -f "$1" ]; then
+    python3 -I "$root/scripts/check-scripts.py" "$pkgdir" "$@"
+else
+    case $arch in windows-*) echo "build: $arch has no archive .tar.gz: no script to check" ;; *) echo "build: no archive in $out/dist" >&2; exit 1 ;; esac
+fi

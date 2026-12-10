@@ -21,7 +21,8 @@
 #    (index). A release with no bundle or no index has the fault absent;
 # 4. unpacks each NAME-RELEASE-linux-HOST.tar.gz and runs check-static.sh
 #    of podcrates on each ELF member of the machine of its host and each
-#    bare asset (static);
+#    bare asset (static); for a Windows pseudo-host (windows-amd64), runs
+#    scripts/check-pe.py on each .exe of NAME-RELEASE-HOST.zip (static);
 # 5. checks the bare assets with the rule of scripts/assemble.sh and
 #    pkg.toml at the tag (bare; scripts/verify_release.py bare);
 # 6. with --run-checks, runs the check.sh of pkg.toml at the tag for each
@@ -198,6 +199,26 @@ for f in "$dir"/assets/*-linux-*.tar.gz; do
     done > "$dir/x/$a.elf"
 done
 for h in $hosts; do
+    case $h in windows-*)
+        # A Windows pseudo-host (T-033): its zip holds the programs.
+        n=0
+        for z in "$dir"/assets/*-"$release"-"$h".zip; do
+            [ -f "$z" ] || continue
+            mkdir "$dir/x/${z##*/}"
+            python3 -I -m zipfile -e "$z" "$dir/x/${z##*/}" && n=$((n + 1))
+        done
+        find "$dir/x" -path "*-$release-$h.zip/*" -name '*.exe' -type f | sort > "$dir/pe-$h.txt"
+        if [ "$n" = 0 ] || [ ! -s "$dir/pe-$h.txt" ]; then
+            add "$h" static fail "no zip NAME-$release-$h.zip with a .exe file"
+        elif tr '\n' '\0' < "$dir/pe-$h.txt" | xargs -0 python3 -I "$root/scripts/check-pe.py" > "$dir/pe-$h.log" 2>&1; then
+            add "$h" static pass "$(wc -l < "$dir/pe-$h.txt") PE files of $h (scripts/check-pe.py)"
+        else
+            add "$h" static fail "scripts/check-pe.py: $(grep -m1 -v ': amd64, imports' "$dir/pe-$h.log")"
+        fi
+        # No ELF file: the check.sh of the host is untested (step 6).
+        : > "$dir/elf-$h.txt"
+        continue ;;
+    esac
     m=$(python3 -I "$root/scripts/pkg.py" host "$h" bare)
     cat "$dir"/x/*-"$release"-linux-"$h".tar.gz.elf > "$dir/elf-$h.txt" 2> /dev/null || true
     for f in "$dir"/assets/*-"$m"-Linux-*; do

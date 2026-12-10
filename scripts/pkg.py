@@ -10,6 +10,7 @@
   python3 -I scripts/pkg.py linked PKGDIR LINKED SOURCEDIR
   python3 -I scripts/pkg.py host HOST FIELD
   python3 -I scripts/pkg.py platforms PKGDIR
+  python3 -I scripts/pkg.py image-hosts PKGDIR
   python3 -I scripts/pkg.py publishable PKGDIR
 
 check: the rules of each pkg.toml (all of pkgs/ when no PKGDIR is given).
@@ -39,7 +40,8 @@ PKG_MIRROR_UNWRAP (mirror.unwrap, comma-separated).
 host: one field of the host HOST: runner, platform (of docker), uname
 (the names of `uname -m` in its container), bare (the `uname -m` of its
 bare assets) or emulate (the qemu-user target on an amd64 runner).
-platforms: the platforms of docker of the hosts, comma-separated.
+platforms: the platforms of docker of the hosts with an image, comma-separated.
+image-hosts: the hosts with an image: each host but a Windows pseudo-host.
 publishable: exit 1 when pkg.toml has moved-to (OWNER/REPO, the project
 that now makes the releases of the tool): release.yml makes no new
 release of it; a dry run is still possible.
@@ -80,6 +82,8 @@ HOSTS = {
     # The Alpine image has no loongarch64: scripts/rootfs.sh imports the
     # minirootfs of the same release.
     "loongarch64": ("ubuntu-24.04", "linux/loong64", "loongarch64", "loongarch64", "loongarch64"),
+    # A Windows pseudo-host (T-033), built in the container of amd64: no bare asset, no image.
+    "windows-amd64": ("ubuntu-24.04", "linux/amd64", "x86_64", "", ""),
 }
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VERSION = re.compile(r"^[0-9]+(\.[0-9]+)*$")
@@ -145,6 +149,8 @@ def faults(pkgdir: Path) -> list[str]:
     hosts = p.get("hosts")
     if not isinstance(hosts, list) or not hosts or not set(hosts) <= set(HOSTS) or len(set(hosts)) != len(hosts):
         out.append(f"{where}: hosts must be a list of distinct items of {sorted(HOSTS)}")
+    elif all(h.startswith("windows-") for h in hosts):
+        out.append(f"{where}: hosts must have a host with an image (not only a Windows pseudo-host)")
     if "moved-to" in p and not (isinstance(p["moved-to"], str) and REPO.match(p["moved-to"])):
         out.append(f"{where}: moved-to must be OWNER/REPO")
     # The feature set: the last word of the name of each bare asset.
@@ -469,7 +475,9 @@ def main(argv: list[str]) -> int:
             print(f"pkg: {p['name']} moved to {p['moved-to']}: no new release here", file=sys.stderr)
             return 1
     elif cmd == "platforms" and len(args) == 1:
-        print(",".join(HOSTS[h][1] for h in p["hosts"]))
+        print(",".join(HOSTS[h][1] for h in p["hosts"] if not h.startswith("windows-")))
+    elif cmd == "image-hosts" and len(args) == 1:
+        print("\n".join(h for h in p["hosts"] if not h.startswith("windows-")))
     elif cmd == "sources" and len(args) == 1:
         for part, asset in sources(p):
             print(f"{part}\t{asset}")

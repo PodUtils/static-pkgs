@@ -8,7 +8,7 @@
 #   sh scripts/image.sh compare ASSETS NAME RELEASE ARCH ROOT
 #
 # context: write CTX/Dockerfile and CTX/rootfs-ARCH for each host of
-# pkgs/NAME/pkg.toml from the assets in ASSETS (checked by SHA256SUMS).
+# pkgs/NAME/pkg.toml with an image (scripts/pkg.py image-hosts) from the assets in ASSETS (checked by SHA256SUMS).
 # compare: ROOT (the files of the image of ARCH) holds the same files with
 # the same bytes and modes as the archives of ARCH. Exit 1 on a difference.
 set -eu
@@ -43,7 +43,8 @@ case $cmd in
         [ -z "$(find "$ctx" -mindepth 1 -maxdepth 1)" ] || die "$ctx is not empty"
         # rootfs-TARGETARCHTARGETVARIANT: the platform with no linux/ and no
         # / (linux/arm/v7 gives armv7, linux/386 gives 386).
-        for h in $(python3 -I "$root/scripts/pkg.py" get "$pkgdir" hosts); do
+        # Each host with an image: not a Windows pseudo-host (T-033).
+        for h in $(python3 -I "$root/scripts/pkg.py" image-hosts "$pkgdir"); do
             r=rootfs-$(python3 -I "$root/scripts/pkg.py" host "$h" platform | sed -e 's|^linux/||' -e 's|/||g')
             mkdir "$ctx/$r"
             unpack "$h" "$ctx/$r"

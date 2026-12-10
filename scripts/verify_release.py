@@ -350,10 +350,11 @@ def matrix(rows: list) -> tuple[list[str], int]:
     return out, (1 if faults else 0)
 
 
-# The ELF class and machine (e_machine) of each host of scripts/pkg.py.
+# The ELF class and machine (e_machine) of each host of scripts/pkg.py; a
+# Windows pseudo-host has no ELF file (0, 0).
 MACHINES = {"amd64": (2, 62), "arm64": (2, 183), "i686": (1, 3), "armv7": (1, 40),
             "armv6": (1, 40), "riscv64": (2, 243), "ppc64le": (2, 21), "s390x": (2, 22),
-            "loongarch64": (2, 258)}
+            "loongarch64": (2, 258), "windows-amd64": (0, 0)}
 
 
 def elf_kind(head: bytes) -> tuple[int, int] | None:

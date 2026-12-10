@@ -5,7 +5,9 @@
 #
 # INDIR holds one directory out-ARCH for each host of pkgs/NAME/pkg.toml,
 # each with dist/ and source/ (scripts/build.sh). OUTDIR gets each file of
-# each dist/, each ./bin/NAME of each archive (not a symbolic link, not a
+# each dist/ (NAME-RELEASE-linux-ARCH.*; for a Windows pseudo-host
+# windows-amd64, NAME-RELEASE-windows-amd64.* and -windows-amd64-*, with
+# no bare asset), each ./bin/NAME of each archive (not a symbolic link, not a
 # script) as the bare asset NAME-ARCH-Linux-SET (ARCH as uname -m; SET
 # is `set` of pkg.toml, default full), the files of source/ (the same bytes on each host, else exit 1),
 # and SHA256SUMS of them all. NOTES gets the body of the release.
@@ -37,7 +39,12 @@ for h in $hosts; do
     if [ ! -d "$d/dist" ] || [ ! -d "$d/source" ]; then die "no build of $h in $d"; fi
     for f in "$d"/dist/*; do
         b=$(basename "$f")
-        case $b in *-linux-"$h".*) ;; *) die "$f does not name the host $h" ;; esac
+        case $h:$b in
+            windows-*:*-"$h".* | windows-*:*-"$h"-*) ;;
+            windows-*:*) die "$f does not name the host $h" ;;
+            *:*-linux-"$h".*) ;;
+            *) die "$f does not name the host $h" ;;
+        esac
         [ ! -e "$out/$b" ] || die "two files $b"
         cp "$f" "$out/$b"
     done
@@ -185,6 +192,9 @@ EOF
     echo "The files \`*.linked.txt\` give each input file of the static link, its owner, its licence and its source asset."
     echo
     echo "Each binary is also a bare asset \`NAME-ARCH-Linux-$set_name\` (\`ARCH\` as \`uname -m\`): the same bytes as \`./bin/NAME\` of its archive. Download it, check it with \`SHA256SUMS\`, and run it with no archive tool. A tool that is a symbolic link to a multi-call binary (\`ls\` to \`coreutils\`) has no bare asset: make the link to the bare binary, with the name of the tool. A program with a character other than \`A-Z a-z 0-9 . _ -\` in its name (\`c++filt\`) has no bare asset: it is in the archive only."
+    for h in $hosts; do
+        case $h in windows-*) echo; echo "The files \`$tag-$h.*\` and \`$tag-$h-*\` are the programs of $h. They have no bare asset." ;; esac
+    done
     if [ -n "$bare_note" ]; then
         echo
         echo "Only the programs that match \`$(echo "$bare_pats" | tr '\n' ' ' | sed 's/ $//')\` have a bare asset in this release. $bare_note"

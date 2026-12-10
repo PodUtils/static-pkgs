@@ -262,7 +262,7 @@ jobs:
           hosts=$(python3 -I scripts/pkg.py platforms "pkgs/$PACKAGE")
           docker buildx build --platform "$hosts" --provenance=false --sbom=false \
             --output "type=local,dest=$RUNNER_TEMP/fs" "$RUNNER_TEMP/ctx"
-          for h in $(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts); do
+          for h in $(python3 -I scripts/pkg.py image-hosts "pkgs/$PACKAGE"); do
             # One platform: buildx writes its files into dest, with no
             # directory linux_ARCH.
             d=$RUNNER_TEMP/fs/$(python3 -I scripts/pkg.py host "$h" platform | tr / _)
@@ -446,7 +446,7 @@ jobs:
           docker buildx imagetools inspect --raw "$REPO@$DIGEST" > "$RUNNER_TEMP/index.json"
           rows=$RUNNER_TEMP/rows.md
           echo "| \`$REPO:$TAG\` | each | \`$DIGEST\` |" > "$rows"
-          for h in $(python3 -I scripts/pkg.py get "pkgs/$PACKAGE" hosts); do
+          for h in $(python3 -I scripts/pkg.py image-hosts "pkgs/$PACKAGE"); do
             pl=$(python3 -I scripts/pkg.py host "$h" platform)
             d=$(jq -r --arg p "$pl" '.manifests[] | select(("\(.platform.os)/\(.platform.architecture)\(if .platform.variant then "/" + .platform.variant else "" end)" | sub("/v8$"; "")) == $p) | .digest' "$RUNNER_TEMP/index.json")
             case "$d" in sha256:*) ;; *) echo "the index has no $pl"; exit 1 ;; esac
