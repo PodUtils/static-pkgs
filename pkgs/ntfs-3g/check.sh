@@ -10,10 +10,11 @@
 # file of 64 MiB; ntfscp writes a file into it, and ntfscat reads it back
 # with the same bytes; ntfsls, ntfsinfo, ntfslabel, ntfsfix -n,
 # ntfs-3g.probe, ntfsresize --info, ntfscluster and ntfsclone with
-# ntfscmp read it. The mount with ntfs-3g needs /dev/fuse and root (the
-# internal FUSE runs mount(2) itself; it runs no fusermount): with both,
+# ntfscmp read it. A mount with ntfs-3g needs /dev/fuse, and root or a
+# user namespace (the internal FUSE runs mount(2) itself; it runs no
+# fusermount). As a user with unshare -r -m, and as root (or sudo -n),
 # the check mounts, writes a file, unmounts, reads the file with ntfscat
-# and runs ntfsfix -n. Else it tells the reason and skips the mount.
+# and runs ntfsfix -n. Else it tells the reason and skips that mount.
 # ntfs-3g reports its version in a scratch container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -85,12 +86,39 @@ mount_check() {
     "$b/ntfsfix" -n "$img" > /dev/null || die "ntfsfix -n finds faults after the mount"
     echo "check: ntfs-3g mounts the file, writes a file, unmounts; ntfscat reads it; ntfsfix -n finds no fault"
 }
+# The mount as a user: a new user and mount namespace (unshare -r -m)
+# mounts, writes a file and unmounts (patches/userns-setgroups.patch).
+userns_check() {
+    mkdir "$work/mnt2"
+    # shellcheck disable=SC2016 # the inner shell expands its arguments.
+    unshare -r -m sh -c '"$1" -o no_detach "$2" "$3" & p=$!; i=0
+        until grep -q " $3 fuse" /proc/self/mounts; do
+            i=$((i + 1)); { [ "$i" -lt 50 ] && kill -0 "$p"; } || exit 1; sleep 0.2
+        done
+        cp "$4" "$3/userns.bin" && umount "$3" && wait "$p"' sh "$b/ntfs-3g" "$img" "$work/mnt2" "$work/in.bin" \
+        > "$work/userns.txt" 2>&1 || die "ntfs-3g in a user namespace fails: $(cat "$work/userns.txt")"
+    "$b/ntfscat" "$img" userns.bin > "$work/out3.bin"
+    cmp "$work/in.bin" "$work/out3.bin" || die "ntfscat does not give the bytes of the file of the user-namespace mount"
+    "$b/ntfsfix" -n "$img" > /dev/null || die "ntfsfix -n finds faults after the user-namespace mount"
+    echo "check: as a user, ntfs-3g in a user namespace mounts the file, writes a file, unmounts; ntfscat reads it"
+}
 if [ ! -c /dev/fuse ]; then
-    echo "check: no /dev/fuse: skip the mount with ntfs-3g"
-elif ck_root true 2> /dev/null; then
-    mount_check
+    echo "check: no /dev/fuse: skip each mount with ntfs-3g"
 else
-    echo "check: no root and no sudo -n: skip the mount with ntfs-3g (its internal FUSE needs root to mount)"
+    if [ "$(id -u)" = 0 ]; then
+        echo "check: the check runs as root: skip the mount as a user in a user namespace"
+    elif [ ! -r /dev/fuse ] || [ ! -w /dev/fuse ]; then
+        echo "check: the user cannot open /dev/fuse: skip the mount as a user in a user namespace"
+    elif ! unshare -r -m true 2> /dev/null; then
+        echo "check: unshare -r -m fails (no user namespace for a user): skip the mount as a user"
+    else
+        userns_check
+    fi
+    if ck_root true 2> /dev/null; then
+        mount_check
+    else
+        echo "check: no root and no sudo -n: skip the mount with ntfs-3g as root"
+    fi
 fi
 ck_scratch "ntfs-3g $version integrated FUSE 28" /bin/ntfs-3g --version
 ck_end

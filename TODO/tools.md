@@ -1725,7 +1725,7 @@ the releases of the repository (123 tools, 0 faults). The installer of
 **Milestone:** M3
 **Priority:** P2
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -1737,25 +1737,55 @@ boot and read logs out of it. Ubuntu apt was the only source of
 
 ## Premise
 
-* Read: GitHub #42 (author of the team). tuxera/ntfs-3g 2022.10.3 or
-  later, GPL-2.0-or-later, internal FUSE (`--with-fuse=internal`),
-  `--enable-ntfsprogs`. ntfsprogs work on a plain file with no FUSE.
-* Not measured: the build in the container of static-pkgs.
+* Read: GitHub #42 (author of the team). The latest release of
+  tuxera/ntfs-3g is 2026.11.30 (light tag, commit
+  `76c5f3de5103c50889c7ad1709bb423139489eba`), GPL-2.0-or-later; its
+  internal FUSE (libfuse-lite) is LGPLv2. Upstream signs no tarball and
+  no tag (tuxera.com has no `.asc` or `.sig`): the pin is the SHA-256 of
+  the notes of the release, and each file of the commit is in the
+  tarball with the same bytes.
+* Measured (2026-12-10, the container of static-pkgs): the build with
+  `--with-fuse=internal --enable-ntfsprogs --enable-extras
+  --enable-quarantined` and `-all-static` gives 25 static programs. The
+  link has no copyleft input but NTFS-3G itself (`linked.txt`: ntfs-3g,
+  musl, the runtime of GCC). `ntfs-3g.probe`, `ntfsck`,
+  `ntfsdump_logfile` and `ntfsusermap` have no option for the version
+  (`patches/version.patch` adds `--version`).
+* Measured: the internal FUSE runs mount(2) itself and no `fusermount`.
+  As a user, `/dev/fuse` mode 0600 gives `Permission denied`; mode 0666
+  gives `mount failed: Operation not permitted`. In `unshare -r -m`,
+  mount(2) passes, but upstream stops on `setgroups` (EPERM) and
+  unmounts; `patches/userns-setgroups.patch` lets the mount stay.
+* Not measured: arm64, armv7, armv6, ppc64le, s390x, loongarch64 (no
+  qemu-user entry for them on the host of the session); the run of
+  `release.yml`.
 
 ## Approach
 
 1. A new package ntfs-3g from the pinned source, with ntfsprogs, no
    setuid bit, the nine hosts.
-2. `check.sh`: `mkntfs -F -f` on a 64 MiB file, `ntfscp` a file in,
-   `ntfscat` it back, compare; with `/dev/fuse`, a mount, a write, an
-   unmount and `ntfsfix -n`.
+2. `check.sh`: `mkntfs -Q -F` on a 64 MiB file, `ntfscp` a file in,
+   `ntfscat` it back, compare; `ntfsls`, `ntfsinfo`, `ntfslabel`,
+   `ntfsfix -n`, `ntfsresize --info`, `ntfsclone`, `ntfscmp`; with
+   `/dev/fuse`, a mount as a user in a user namespace and a mount as
+   root, a write, an unmount and `ntfsfix -n`.
 3. The README says what each program needs at run time.
+
+## Decision
+
+* 2026-12-10: the recipe `pkgs/ntfs-3g` (NTFS-3G 2026.11.30) builds
+  and its check passes on amd64, i686 and riscv64 (emulated). No
+  `ntfsdecrypt`: it needs GnuTLS, libgcrypt, nettle, GMP and
+  libgpg-error (five more pinned sources) for one program. The catalog
+  has the state `recipe`. The release `ntfs-3g-2026.11.30` waits for a
+  run of `release.yml`.
 
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
-sh scripts/build.sh ntfs-3g VERSION amd64 OUT/ntfs-3g
+sh scripts/build.sh ntfs-3g 2026.11.30 amd64 OUT/ntfs-3g
+CHECK_STATIC=PATH/check-static.sh sh pkgs/ntfs-3g/check.sh OUT/ntfs-3g/dist 2026.11.30 amd64
 ```
 
 # T-041: A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42)

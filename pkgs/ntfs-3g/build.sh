@@ -4,7 +4,7 @@
 # (scripts/build.sh starts it). scripts/pkglib.sh and scripts/pkglib2.sh
 # have the common functions.
 #
-# Out: /out/source: the tarball of NTFS-3G and the patch. /out/dist:
+# Out: /out/source: the tarball of NTFS-3G and the patches. /out/dist:
 #   ntfs-3g-RELEASE-linux-ARCH.tar.gz  ./bin/PROGRAM for each program, and
 #                                    the links mount.ntfs-3g,
 #                                    mount.lowntfs-3g and mkfs.ntfs
@@ -62,7 +62,7 @@ for p in ntfs-3g lowntfs-3g; do
     [ "$line" = "$p $PKG_VERSION integrated FUSE 28" ] || die "$p --version gives '$line'"
 done
 for p in ntfs-3g.probe $progs; do
-    line=$($b/$p --version 2>&1 | grep -v '^$' | head -n1) || true
+    line=$("$b/$p" --version 2>&1 | grep -v '^$' | head -n1) || true
     case $line in
         "$p v$PKG_VERSION"* | "$b/$p v$PKG_VERSION"*) ;;
         "ntfssecaudit 1.5.0 : "*) [ "$p" = ntfssecaudit ] || die "$p --version gives '$line'" ;;

@@ -6,9 +6,9 @@ name = "ntfs-3g"
 version = "2026.11.30"
 summary = "ntfs-3g, lowntfs-3g, mkntfs, ntfscp, ntfscat, ntfsls, ntfsinfo, ntfsfix, ntfsclone, ntfsresize and the other ntfsprogs of NTFS-3G 2026.11.30 with its internal FUSE, fully static with musl"
 licence = "GPL-2.0-or-later"
-licence-note = "NTFS-3G is GPL-2.0-or-later (COPYING and the headers of the source); its internal FUSE (libfuse-lite, from FUSE 2.7) is under the GNU LGPLv2 (COPYING.LIB: the GNU Library General Public License version 2). The tarball of upstream and the patch are the source assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
+licence-note = "NTFS-3G is GPL-2.0-or-later (COPYING and the headers of the source); its internal FUSE (libfuse-lite, from FUSE 2.7) is under the GNU LGPLv2 (COPYING.LIB: the GNU Library General Public License version 2). The tarball of upstream and the patches are the source assets. The file NAME-RELEASE-linux-ARCH.linked.txt gives each file of the static links, its owner, its licence and its source asset."
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
-patches = ["patches/version.patch"]
+patches = ["patches/version.patch", "patches/userns-setgroups.patch"]
 
 [source]
 repo = "https://github.com/tuxera/ntfs-3g.git"
