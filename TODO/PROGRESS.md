@@ -29,7 +29,9 @@
 1. `T-044` (open): tailscale-ws P7, the UDP receive path with a capped
    SO_RCVBUF (GitHub #43). Tailscale first (the owner, 2026-12-10).
 2. `T-040` (open): A static ntfs-3g with ntfsprogs (GitHub #42).
-3. `T-041` (open): A static uml-utilities (GitHub #42).
+3. `T-041` (partial): A static uml-utilities (GitHub #42). It builds and
+   checks on amd64, i686, riscv64 and s390x (local); it waits for a dry
+   run.
 4. `T-042` (partial): nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42).
    `pkgs/libnbd` builds and checks on amd64, i686, riscv64 and armv7
    (local); it waits for a dry run.
