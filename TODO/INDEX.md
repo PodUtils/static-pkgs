@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**44 entries: 1 open, 2 partial, 0 blocked, 41 done.**
+**44 entries: 0 open, 3 partial, 0 blocked, 41 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
 | P2 | 0 | 1 | 0 | 20 | 21 |
-| P3 | 1 | 1 | 0 | 11 | 13 |
-| **All** | 1 | 2 | 0 | 41 | 44 |
+| P3 | 0 | 2 | 0 | 11 | 13 |
+| **All** | 0 | 3 | 0 | 41 | 44 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -81,5 +81,5 @@ entries.
 | [T-040](tools.md) | P2 | M | M3 | feature | done | A static ntfs-3g with ntfsprogs (GitHub #42) |
 | [T-041](tools.md) | P2 | S | M3 | feature | done | A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42) |
 | [T-042](tools.md) | P3 | M | M3 | feature | done | A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42) |
-| [T-043](tools.md) | P3 | M | M3 | feature | open | A static criu, if feasible (GitHub #42) |
+| [T-043](tools.md) | P3 | M | M3 | feature | partial | A static criu, if feasible (GitHub #42) |
 | [T-044](tools.md) | P2 | L | M3 | feature | partial | tailscale-ws P7 to P13: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43) |
