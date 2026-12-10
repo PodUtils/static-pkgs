@@ -26,7 +26,8 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE
 
 The source, one copy for all hosts: `v1.106.4.tar.gz` (the tag of
 upstream), each patch of `patches/`, `tailscale-ws-1.106.4-vendor.tar.xz`
-(the source of each Go module, `go mod vendor` after the patches), and
+(the source of each Go module, `go mod vendor` after the patches, with
+no `tool` directive of `go.mod`), and
 `go1.27.4.src.tar.gz` with its signature `.asc`.
 
 ## Version
@@ -110,7 +111,10 @@ applies the patches. It checks the SHA-256 and the signature of
 `EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796`) and builds Go 1.27.4 with the
 Go of Alpine as the bootstrap toolchain (`go.mod` asks for go 1.27.4;
 Alpine 3.24 has 1.26.12). It runs `go mod vendor` (each module checked
-against `go.sum`) and `go mod verify`, and builds from `vendor/`. The
+against `go.sum`) and `go mod verify` with a copy of `go.mod` that has no
+`tool` directive (`-modfile`, the same `go.sum`): the modules of the tools
+of upstream (golangci-lint, frizbee) are not in `vendor/`. It builds from
+`vendor/` with the `go.mod` of upstream. The
 version comes from `cmd/mkversion` of upstream (`build_dist.sh`) with
 `TS_VERSION_LONG`, and goes into the binaries with `-X
 tailscale.com/version...`. `go build` runs with `CGO_ENABLED=0`,

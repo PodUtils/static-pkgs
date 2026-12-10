@@ -27,7 +27,7 @@ commit = "495fc46e0376ace00c2c941cafd9d43a7be01e73"
 tarball = "https://github.com/tailscale/tailscale/archive/refs/tags/v1.106.4.tar.gz"
 tarball-sha256 = "6bfa4ff98d97323bce5d6628b02263f6aa01ca9e956bcea1483ac8f68165a66b"
 extra-sources = ["tailscale-ws-1.106.4-vendor.tar.xz"]
-note = "v1.106.4 is the latest stable tag of upstream on 2026-12-10 (released 2026-12-04). The tag is the tag object 88274021ae9e516526b3ff9271d37a89bcb7c73a; its signature is by a key that GitHub does not know: the build checks the commit, not the signature. The tarball is git archive of the tag, compressed with gzip -n (the same bytes as the tarball of GitHub; checked on v1.106.3 against the pin of pkgs/tailscale). The build checks that each file of the commit has the same bytes in the tarball. The vendor asset is the output of go mod vendor (each module checked against go.sum) after the patches."
+note = "v1.106.4 is the latest stable tag of upstream on 2026-12-10 (released 2026-12-04). The tag is the tag object 88274021ae9e516526b3ff9271d37a89bcb7c73a; its signature is by a key that GitHub does not know: the build checks the commit, not the signature. The tarball is git archive of the tag, compressed with gzip -n (the same bytes as the tarball of GitHub; checked on v1.106.3 against the pin of pkgs/tailscale). The build checks that each file of the commit has the same bytes in the tarball. The vendor asset is the output of go mod vendor (each module checked against go.sum) after the patches, with a copy of go.mod that has no tool directive (the tools golangci-lint and frizbee are not in the build)."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"

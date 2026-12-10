@@ -82,9 +82,18 @@ grep -qx "go $(dep_get go version)" go.mod || die "go.mod does not ask for go $(
 
 # vendor/: the source of each module of the build (go mod vendor), after
 # the patches. go mod verify checks the modules of the cache against
-# go.sum. The vendor asset is the same on each host.
-retry go mod vendor
-go mod verify
+# go.sum. The vendor asset is the same on each host. go mod vendor runs
+# with a copy of go.mod with no tool directive (-modfile) and the same
+# go.sum: the tools of go.mod (golangci-lint, frizbee) are not in the
+# build, and their modules are not in vendor/. The build with -mod=vendor
+# reads the go.mod of upstream.
+sed '/^tool (/,/^)/d; /^tool[[:space:]]/d' go.mod > /work/vendor.mod
+cp go.sum /work/vendor.sum
+if diff go.mod /work/vendor.mod | grep -q '^>'; then die "vendor.mod adds a line to go.mod"; fi
+if go mod edit -json /work/vendor.mod | grep -q '"Tool"'; then die "vendor.mod has a tool directive"; fi
+retry go mod vendor -modfile=/work/vendor.mod
+go mod verify -modfile=/work/vendor.mod
+cmp go.sum /work/vendor.sum || die "go mod vendor changed go.sum"
 vendor=tailscale-ws-$PKG_VERSION-vendor.tar.xz
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$tree" -cf - vendor | xz -T1 -9 > "/out/source/$vendor"
