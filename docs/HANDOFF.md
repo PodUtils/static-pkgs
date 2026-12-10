@@ -20,7 +20,7 @@ table of `README.md`. Read the catalog for the list of releases.
 
 State (2026-12-10):
 
-* 118 of the 121 tools of `catalog/tools.toml` are published. Each
+* 120 of the 123 tools of `catalog/tools.toml` are published. Each
   current release has `release-index.json`, `SHA256SUMS.sigstore.json`
   and its bare assets. qemu, qemu-pcache, qemu-pcid and
   cloud-hypervisor have `moved-to = "PodUtils/podos"` (`T-018`):
@@ -30,8 +30,10 @@ State (2026-12-10):
   `apptainer-1.6.0.1` (links `proot-rootless` and `archivemount`) are
   published (2026-12-09). `scripts/verify-release.sh` gives 0 faults for
   each. `T-014`, `T-020`, `T-028`, `T-030` and `T-031` are done.
-* New requests: GitHub #33 (`T-032`, rungvx of gvx with five patches)
-  and GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
+* `gvx-0.37.10002026120700` (rungvx with five patches, `T-032` done,
+  GitHub #33) and `tailscale-ws-1.106.4` (linux amd64 and arm64) are
+  published (2026-12-10). The Windows step and the scheduled publish of
+  tailscale-ws are on `main`. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
   `docs/decisions.md`). GitHub #35 is the relay with the sibling
   projects (`T-034`). Ask the owner in the chat of the session.
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
@@ -78,7 +80,8 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    "A run of a workflow"; the owner, 2026-12-10). Do not push to
    `main` while a request for `main` or a release waits. A test machine
    needs a `[test machine] requested` issue.
-2. `T-033` first (the owner, 2026-12-10), then `T-032` (gvx).
+2. `T-033` first (the owner, 2026-12-10): `tailscale-ws-1.106.4.1` with
+   windows-amd64, the installer and more Linux hosts.
 3. `T-033`: the package tailscale-ws, linux hosts, patches P1 to P6.
    Then windows-amd64 with the installer, and the scheduled publish.
 4. COORD-011 (#32, to all): podos, podvm, podssh and podnet answered.
