@@ -1421,7 +1421,9 @@ each release of upstream.
   against upstream. On a copy of `pkg.toml` set to v1.106.3 and Go
   1.27.3, it gives exit 0 and the pins of v1.106.4 and Go 1.27.4 of
   `pkg.toml` (the signature of Go passes, each patch applies); with a
-  changed context line in P3, it gives exit 20 and writes no file.
+  changed context line in P3, it gives exit 20 and writes no file. With
+  P6 two times in the queue, it gives exit 21 (the reverse check
+  excludes the files that the patch creates).
 * Not measured: the build of arm64 (CI), a Windows target of
   `release.yml`, a scheduled run on GitHub, and the throughput of the
   binaries of this package.
