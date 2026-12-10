@@ -25,10 +25,12 @@
    The owner puts it first (2026-12-10). Steps: the linux hosts with
    patches P1 to P6; windows-amd64 with the installer; the scheduled
    publish on each tag of upstream; Sigstore only (`docs/decisions.md`,
-   2026-12-10).
+   2026-12-10). The dry run 48550278768 passed amd64 and arm64; the
+   publish waits for its `[gh action] requested` issue. The scheduled
+   publish (`tailscale-ws-upstream.yml`) is on `main`.
 2. `T-032` (partial): A static rungvx of gvx with five patches (GitHub #33).
-   `pkgs/gvx` builds and checks on amd64 (local). Next: a dry run of
-   `release.yml` (amd64 and arm64) by a `[gh action] requested` issue.
+   The dry run 48550284907 passed amd64 and arm64; the publish waits for
+   its `[gh action] requested` issue.
 3. `T-035` (open): Check the SSH signature of a signed git tag (gvx).
 4. `T-034` (partial): The relay with the sibling projects (GitHub #35).
 

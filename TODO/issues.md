@@ -42,4 +42,4 @@ the rules.
 | #34 | report | Package a patched static Tailscale (tailscaled, tailscale, derper; Linux and Windows) with WebSocket DERP per region, the rebind fix and deeper queues, rebuilt on every upstream release | open | T-033 |
 | #35 | coord | COORD-012: relay of static-pkgs: releases to pin, asks and answers (to all) | open | T-034 |
 | #36 | request | [gh action] requested | closed | - |
-| #37 | request | [gh action] requested | open | - |
+| #37 | request | [gh action] requested | closed | - |
