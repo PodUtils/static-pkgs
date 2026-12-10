@@ -16,6 +16,8 @@ case ${3:-} in windows-*) exec sh "$here/check-windows.sh" "$@" ;; esac
 # shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
 . "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"
+# armv6 under qemu-user: the CPU arm1176 (ARMv6, VFPv2, no NEON), as build.sh.
+[ "$arch" != armv6 ] || export QEMU_CPU=arm1176
 ck_members tailscale-ws ./bin/tailscaled ./bin/tailscale ./bin/derper
 ck_static
 b=$root/bin

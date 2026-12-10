@@ -69,9 +69,14 @@ gover=$(go env GOVERSION)
 [ "$gover" = "go$(dep_get go version)" ] || die "the toolchain is $gover, not go$(dep_get go version)"
 say "the Go toolchain is $gover ($(command -v go))"
 
-# GOARCH of the host. A host of build.cross builds in the container of
-# amd64; qemu-user (binfmt_misc) runs the tests and the programs.
+# GOARCH of the host. A host of build.cross (PKG_CROSS=1) builds with the
+# Go cross compiler in the container of amd64: the tests of the patches
+# run there for amd64 and compile for the host (go test -c), and
+# qemu-user (binfmt_misc of scripts/binfmt.sh) runs the programs of the
+# host. armv6: the CPU arm1176 of qemu-user (ARMv6, VFPv2, no NEON), as
+# in check.sh. i686 builds in its own container (linux/386).
 garm=
+[ "$PKG_ARCH" != armv6 ] || export QEMU_CPU=arm1176
 case $PKG_ARCH in
     amd64 | arm64 | riscv64 | ppc64le | s390x) garch=$PKG_ARCH ;;
     windows-amd64) garch=amd64 ;;
@@ -154,10 +159,13 @@ ldflags="$ldflags -X tailscale.com/version.gitCommitStamp=$VERSION_GIT_HASH"
 ldflags="$ldflags -X tailscale.com/version.extraGitCommitStamp=$VERSION_EXTRA_HASH"
 
 # The test of each patch (TestRelayPatch*) in the packages that the
-# patches change, for the GOARCH of the host. Each patch Pn has a test.
+# patches change, for the GOARCH of the host (amd64 for a host of
+# build.cross). Each patch Pn has a test.
 grep -h '^+++ b/' /recipe/patches/*.patch | sed 's|^+++ b/||; s|/[^/]*$||' | sort -u | sed 's|^|./|' > /work/testpkgs.txt
+tarch=$garch tarm=$garm
+[ -z "${PKG_CROSS:-}" ] || tarch=amd64 tarm=
 # shellcheck disable=SC2046 # one word for each package.
-GOARCH=$garch GOARM=$garm go test -count=1 -tags ts_debug_websockets -run '^TestRelayPatch' -v \
+GOARCH=$tarch GOARM=$tarm go test -count=1 -tags ts_debug_websockets -run '^TestRelayPatch' -v \
     $(cat /work/testpkgs.txt) > /work/test.log 2>&1 || { tail -n 80 /work/test.log >&2; die "a test of the patches fails"; }
 grep -E '^(--- |ok |FAIL|PASS)' /work/test.log
 n=$(echo "$PKG_PATCHES" | tr , '\n' | grep -c .)
@@ -166,7 +174,14 @@ while [ "$i" -le "$n" ]; do
     grep -q "^--- PASS: TestRelayPatchP$i" /work/test.log || die "no passing test of the patch P$i"
     i=$((i + 1))
 done
-say "the tests of the $n patches pass"
+say "the tests of the $n patches pass ($tarch)"
+if [ -n "${PKG_CROSS:-}" ]; then
+    mkdir /work/crosstest
+    # shellcheck disable=SC2046 # one word for each package.
+    GOARCH=$garch GOARM=$garm go test -c -tags ts_debug_websockets -o /work/crosstest/ $(cat /work/testpkgs.txt) ||
+        die "a test of the patches does not compile for $garch"
+    say "the tests of the patches compile for linux/$garch"
+fi
 
 # Each Go module of the links of the files FILE... (go version -m) into
 # the file OUT: owner tailscale-ws (the main module, in the tarball of the
@@ -207,6 +222,8 @@ cd /
 b=/work/stage/bin
 for f in tailscaled tailscale derper; do
     file "$b/$f"
+    go version -m "$b/$f" | grep -qx "	build	GOARCH=$garch" || die "$f is not for GOARCH $garch"
+    [ -z "$garm" ] || go version -m "$b/$f" | grep -qx "	build	GOARM=$garm" || die "$f is not for GOARM $garm"
     readelf -lW "$b/$f" | grep -q 'Requesting program interpreter' && die "$f asks for a program interpreter"
     readelf -dW "$b/$f" | grep -q '(NEEDED)' && die "$f has a NEEDED entry"
 done
