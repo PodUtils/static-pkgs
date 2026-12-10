@@ -33,9 +33,14 @@ dep_lz4
 # only (nmk removes -Wl, from LDFLAGS): GNU ld writes the map of each link
 # to /work/maps/. No GnuTLS, no libbsd, no libnftables, no SELinux, no
 # libbpf, no libdrm: none of them is in the container.
+# armv6 and armv7: the static-pie link of criu stops at "read-only segment
+# has dynamic relocations" (reproduce: build for armv7 with -static only);
+# there criu links as a static program with no PIE.
 cd "$tree"
 export WRAPFLAGS="-Wl,-Map=/work/maps/"
-LDFLAGS="$LDFLAGS -static" make -j"$(nproc)" V=1 USERCFLAGS="$CPPFLAGS -D_LARGEFILE64_SOURCE" \
+c_static=-static
+case $PKG_ARCH in armv6 | armv7) c_static="-static -no-pie" ;; esac
+LDFLAGS="$LDFLAGS $c_static" make -j"$(nproc)" V=1 USERCFLAGS="$CPPFLAGS -D_LARGEFILE64_SOURCE" \
     PKG_CONFIG="$PKG_CONFIG" criu
 cd /
 cp "$tree/criu/criu" /work/stage/bin/criu
