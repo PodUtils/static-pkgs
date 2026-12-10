@@ -77,10 +77,21 @@ unpack() {
 }
 
 # Check the tag REF of /work/git: the commit COMMIT, signed by SIGNER (when given).
+# With no SIGNER and with keys/allowed_signers (git, gpg.ssh.allowedSignersFile):
+# the SSH signature of the tag by a key of that file (start ... openssh-keygen).
 tag_check() {
     t_ref=$1 t_commit=$2 t_signer=$3
     t_got=$(git -C /work/git rev-parse "refs/tags/$t_ref^{commit}")
     [ "$t_got" = "$t_commit" ] || die "$t_ref is the commit $t_got, not the pin $t_commit"
+    if [ -z "$t_signer" ] && [ -f /recipe/keys/allowed_signers ]; then
+        git -C /work/git cat-file tag "refs/tags/$t_ref" | sed -n 1p | grep -qx "object $t_commit" ||
+            die "$t_ref is not a tag object that names $t_commit"
+        git -C /work/git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
+            -c gpg.ssh.allowedSignersFile=/recipe/keys/allowed_signers verify-tag "refs/tags/$t_ref" ||
+            die "the tag $t_ref has no good SSH signature of a key of keys/allowed_signers"
+        say "the tag $t_ref: the SSH signature of keys/allowed_signers passes"
+        return 0
+    fi
     [ -n "$t_signer" ] || return 0
     [ "$(git -C /work/git cat-file -t "refs/tags/$t_ref")" = tag ] || die "$t_ref is not a signed tag object"
     git -C /work/git cat-file tag "refs/tags/$t_ref" > /work/tag.obj

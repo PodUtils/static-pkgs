@@ -73,8 +73,9 @@ gives `GOAMD64=v2`).
 uses the functions of `scripts/pkglib.sh`:
 
 1. It checks the SHA-256 of the tarball, that the tag is the commit of
-   `pkg.toml`, and that each file of the commit has the same bytes in the
-   tarball.
+   `pkg.toml`, the SSH signature of the tag (`git verify-tag` with
+   `keys/allowed_signers`, the key of the tagger lemon-mint), and that
+   each file of the commit has the same bytes in the tarball.
 2. It builds Go 1.27.4 from `go1.27.4.src.tar.gz` (SHA-256 of `pkg.toml`)
    with `make.bash` and the Go of Alpine (1.26.12) as the bootstrap. The
    dep cache keeps the toolchain. `GOTOOLCHAIN=local`: Go downloads no

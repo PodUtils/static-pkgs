@@ -1,0 +1,11 @@
+# The allowed signers of the SSH signatures of the git tags of gvx
+# (git gpg.ssh.allowedSignersFile; tag_check of scripts/pkglib.sh).
+# The tagger of v0.37.10002026120700 (tag object
+# c227af77a9e6f1e52662e1532f77193a1c1b7a5b) is lemon-mint
+# <ice.lemons.mint@gmail.com>. The key is in https://github.com/lemon-mint.keys
+# and in the SSH signing keys of the GitHub user lemon-mint
+# (GET /users/lemon-mint/ssh_signing_keys: id 1130591, created
+# 2026-08-24), read on 2026-12-10. Its fingerprint is
+# SHA256:ve/NDFd6D745dY0dDdW40vg16Yc8XL+RUO2f7QfUTnE. git verify-tag
+# with this file gave a good signature of the tag on 2026-12-10.
+ice.lemons.mint@gmail.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGbl1nC7HytIKtdRcJQQaWAMf/bEOLpN4DM3iRDaBXax

@@ -16,7 +16,8 @@ set -eu
 . /scripts/pkglib.sh
 
 # The Go of Alpine (1.26) is the bootstrap of Go 1.27.4; make.bash needs bash.
-start go bash
+# tag_check needs ssh-keygen for the SSH signature of the tag (keys/allowed_signers).
+start go bash openssh-keygen
 pkg_source
 
 # Go 1.27.4 from its pinned source ([[dep]] go), in /work/deps/go (the dep
