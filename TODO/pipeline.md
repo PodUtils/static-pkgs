@@ -665,7 +665,7 @@ sh scripts/build.sh gvx 0.37.10002026120700 amd64 OUT/gvx
 
 ## Done
 
-2026-12-10, commit `243e627`. `tag_check` of `scripts/pkglib.sh`: with
+2026-12-10, commit `420025d`. `tag_check` of `scripts/pkglib.sh`: with
 no OpenPGP signer and with `keys/allowed_signers`, it checks that the
 tag object names the commit and runs `git verify-tag` with
 `gpg.format=ssh`, `gpg.ssh.program=ssh-keygen` and that file. A package
