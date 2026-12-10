@@ -40,8 +40,10 @@ grep -q '^#define HAVE_LIBXML2 1' config.h || die "configure does not find libxm
 grep -q '^#define HAVE_FUSE 1' config.h || die "configure does not find libfuse 3"
 grep -q '^#define HAVE_GNUTLS' config.h && die "configure finds GnuTLS"
 progs="nbdinfo nbdcopy nbddump nbdfuse"
-make -j"$(nproc)" -C common
-make -j"$(nproc)" -C lib
+# The directories of the library, in the order of SUBDIRS of Makefile.am.
+for d in generator include common/include common/utils lib; do
+    make -j"$(nproc)" -C "$d"
+done
 for p in $progs; do
     make -j"$(nproc)" -C "${p#nbd}" "$p" LDFLAGS="$LDFLAGS -all-static -Wl,-Map=/work/maps/"
 done
