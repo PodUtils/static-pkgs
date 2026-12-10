@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 39 entries: 1 open, 1 partial, 0 blocked, 37 done.
+`TODO/INDEX.md` holds 39 entries: 0 open, 1 partial, 0 blocked, 38 done.
 
 ## State
 
@@ -20,12 +20,13 @@
 - `tailscale-ws-1.106.4.1` (nine Linux hosts and windows-amd64 with the
   installer) and `gvx-0.37.10002026120700` are published (2026-12-10).
   `tailscale-ws-upstream.yml` publishes each new stable tag of upstream.
+  The fix of the installer (`T-039`) is on `main`; it ships as
+  `tailscale-ws-1.106.4.2` after its dry run.
 - The done entries stay in `TODO/INDEX.md` and in their area files.
 
 ## Work order
 
-1. `T-039` (open): The installer of tailscale-ws keeps stale stock files.
-2. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+1. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.
 
 Each other entry is done. Read the watchers and the issues of PodUtils

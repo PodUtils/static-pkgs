@@ -90,8 +90,9 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    and set it closed in `TODO/github.txt` in the same commit.
 4. #35 (COORD-012) is the relay with the siblings: amend its body for
    each new release or ask. Ask the owner in the chat of the session.
-5. `T-039`: the `.prev` files of the installer of tailscale-ws go stale
-   when the MSI of upstream updates Tailscale. The signers of the tags of
+5. `T-039` is on `main`: publish `tailscale-ws-1.106.4.2` after its dry
+   run. An install of 1.106.4.1 has no manifest: its `.prev` files stay
+   (documented). The signers of the tags of
    tailscale/tailscale change (`T-038`, Decision).
 6. Do not change a workflow while a release with `dry_run: false` waits
    for its tag.
