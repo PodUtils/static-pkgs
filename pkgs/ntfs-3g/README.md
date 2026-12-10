@@ -127,6 +127,13 @@ It checks the version of each program, and `mkntfs`, `ntfscp`,
 `ntfscat` and `ntfslabel` on a file. It writes `linked.txt` from the
 maps of GNU ld.
 
+The tarball comes from the distfiles mirror of Gentoo
+(`distfiles.gentoo.org/distfiles/34/`), a copy of the tarball of
+tuxera.com with the same bytes and the same SHA-256. tuxera.com refuses
+the runners of GitHub (HTTP 403), and the GitHub release of upstream has
+no asset. The lookaside of Fedora and the `.orig.tar.gz` of Debian have
+the same bytes too.
+
 `check.sh` runs after the build: the members of the archive, no setuid
 bit, `check-static.sh` of podcrates, the version of each program;
 `mkntfs` on a file of 64 MiB, `ntfscp` of a file of 300000 bytes and

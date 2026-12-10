@@ -14,9 +14,9 @@ patches = ["patches/version.patch", "patches/userns-setgroups.patch"]
 repo = "https://github.com/tuxera/ntfs-3g.git"
 ref = "2026.11.30"
 commit = "76c5f3de5103c50889c7ad1709bb423139489eba"
-tarball = "https://tuxera.com/opensource/ntfs-3g_ntfsprogs-2026.11.30.tgz"
+tarball = "https://distfiles.gentoo.org/distfiles/34/ntfs-3g_ntfsprogs-2026.11.30.tgz"
 tarball-sha256 = "ef7162b8a94dc1a718d6e1e035345ae5ab96e8fa662b08ffccf06dd46baded43"
-note = "The tag 2026.11.30 is a light tag (no signature). Upstream signs no tarball: tuxera.com has no .asc or .sig file. The SHA-256 is the one of the notes of the GitHub release 2026.11.30. Each file of the commit is in the tarball with the same bytes; the tarball also has the files that autoreconf makes (configure)."
+note = "The tag 2026.11.30 is a light tag (no signature). Upstream signs no tarball: tuxera.com has no .asc or .sig file. The SHA-256 is the one of the notes of the GitHub release 2026.11.30. Each file of the commit is in the tarball with the same bytes; the tarball also has the files that autoreconf makes (configure). The URL is the copy of the tarball of tuxera.com on the distfiles mirror of Gentoo (the same bytes): tuxera.com refuses the runners of GitHub (HTTP 403, the dry run 48618228758), and the GitHub release has no asset. Other copies with the same bytes: the lookaside of Fedora (src.fedoraproject.org/repo/pkgs/ntfs-3g/, by its SHA-512; it can ask a bot check) and ntfs-3g_2026.11.30.orig.tar.gz of Debian."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"

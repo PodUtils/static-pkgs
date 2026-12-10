@@ -1756,6 +1756,14 @@ boot and read logs out of it. Ubuntu apt was the only source of
   gives `mount failed: Operation not permitted`. In `unshare -r -m`,
   mount(2) passes, but upstream stops on `setgroups` (EPERM) and
   unmounts; `patches/userns-setgroups.patch` lets the mount stay.
+* Measured (2026-12-10): the dry run 48618228758 failed on each host:
+  tuxera.com gives HTTP 403 to the runners of GitHub, and the GitHub
+  release 2026.11.30 has no asset. The distfiles mirror of Gentoo
+  (`distfiles.gentoo.org/distfiles/34/`), the lookaside of Fedora and
+  `ntfs-3g_2026.11.30.orig.tar.gz` of Debian serve the same bytes
+  (SHA-256 `ef7162b8...ded43`) to the host of the session. Through
+  fetch.web.pkgforge.dev, Gentoo gives the same bytes and Fedora gives
+  a bot check (Anubis).
 * Not measured: arm64, armv7, armv6, ppc64le, s390x, loongarch64 (no
   qemu-user entry for them on the host of the session); the run of
   `release.yml`.
@@ -1779,6 +1787,10 @@ boot and read logs out of it. Ubuntu apt was the only source of
   libgpg-error (five more pinned sources) for one program. The catalog
   has the state `recipe`. The release `ntfs-3g-2026.11.30` waits for a
   run of `release.yml`.
+* 2026-12-10: the tarball comes from the distfiles mirror of Gentoo
+  (the same SHA-256 as tuxera.com). `get` of `scripts/pkglib2.sh` tries
+  more URLs for GNU only, so `[source]` has one URL: tuxera.com is not
+  in it.
 
 ## Prove
 
