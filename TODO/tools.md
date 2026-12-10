@@ -1391,7 +1391,7 @@ answer.
 
 ## Premise
 
-* GitHub #35 is that place (the owner, 2026-12-10, "Questions"). #28
+* GitHub #35 (COORD-012, to all) is that place (the owner, 2026-12-10, "Questions"). #28
   lists the issues of the siblings that concern static-pkgs; #35 lists
   what static-pkgs gives and asks.
 * The questions of the lead to the owner go to the chat of the session,

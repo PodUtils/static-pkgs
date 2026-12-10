@@ -156,7 +156,7 @@ Lessons of 2026-12-08:
 
 `TODO/issues.md` maps each issue to its entries. Open on 2026-12-10: #28
 is the tracker; #32 is a COORD message; #33 (`T-032`) and #34 (`T-033`)
-are requests; #35 is the relay with the sibling projects (`T-034`). issue-sync
+are requests; #35 (COORD-012, to all) is the relay with the sibling projects (`T-034`); a sibling parses only a title of the form `COORD-NNN: subject (to OTHER)`. The next number is COORD-013. issue-sync
 sets the state of each issue from `TODO/github.txt`: close a COORD issue
 there too, else issue-sync opens it again. issue-sync fails on an open
 issue that is not in the record after three days.
