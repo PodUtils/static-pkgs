@@ -77,7 +77,7 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
    "A run of a workflow"), until Q-004 has an answer. Do not push to
    `main` while a request for `main` or a release waits. A test machine
    needs a `[test machine] requested` issue.
-2. `T-032`: the package gvx (rungvx with the patches of GitHub #33).
+2. `T-033` first (the owner, 2026-12-10), then `T-032` (gvx).
 3. `T-033`: the package tailscale-ws, linux hosts, patches P1 to P6.
    Read GitHub #35 for the answers to Q-001 to Q-003.
 4. COORD-011 (#32, to all): podos, podvm, podssh and podnet answered.

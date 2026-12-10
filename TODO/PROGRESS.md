@@ -21,11 +21,11 @@
 
 ## Work order
 
-1. `T-032` (open): A static rungvx of gvx with five patches (GitHub #33).
-2. `T-033` (open): A patched static Tailscale, tailscale-ws (GitHub #34).
-   First step: linux hosts, patches P1 to P6. The Windows target, the
-   signing keys and the automatic rebuild wait for the owner (Q-001 to
-   Q-003).
+1. `T-033` (open): A patched static Tailscale, tailscale-ws (GitHub #34).
+   The owner puts it first (2026-12-10). First step: linux hosts,
+   patches P1 to P6. The Windows target, the signing keys and the
+   automatic rebuild wait for the owner (Q-001 to Q-003).
+2. `T-032` (open): A static rungvx of gvx with five patches (GitHub #33).
 3. `T-034` (partial): The relay with the operator (GitHub #35).
 
 ## Questions for the owner
