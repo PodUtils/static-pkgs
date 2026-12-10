@@ -13,8 +13,9 @@ set -eu
 
 # protoc and protoc-gen-c (protobuf-c-compiler) write the C code of the
 # image schemas; protobuf-dev has google/protobuf/descriptor.proto. libnl
-# needs bison and flex.
-start protobuf protobuf-dev protobuf-c-compiler bash bison flex
+# needs bison and flex. perl writes the syscall tables of compel (gen-syscalls.pl;
+# not on x86).
+start protobuf protobuf-dev protobuf-c-compiler bash bison flex perl
 pkg_source
 export PKG_CONFIG="pkgconf --static"
 dep_ac protobuf-c --disable-protoc CFLAGS="-O2 -fPIC"
