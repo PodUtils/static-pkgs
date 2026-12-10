@@ -54,7 +54,7 @@ new DERP connection.
 | --- | --- | --- | --- |
 | `TS_DERP_WS_REGIONS` | empty | P2 | A comma-separated list of DERP region IDs. A listed region dials `wss://HOSTNAME/derp` (WebSocket); each other region keeps the HTTP upgrade to DERP. |
 | `TS_DERP_WRITE_QUEUE_DEPTH` | `256` | P4 | The depth of the write queue to one DERP region, 1 to 65536 (upstream: 32). A bad value is logged and gives 256. |
-| `TS_PREFER_DERP_REGION` | unset | P5 | The preferred home DERP region, as `tailscale debug force-prefer-derp` sets it, at each start. netcheck uses it only when the region has a latency sample or recent DERP traffic. |
+| `TS_PREFER_DERP_REGION` | unset | P5 | The preferred home DERP region, as `tailscale debug force-prefer-derp` sets it, at each start. netcheck makes it home when the region is in the DERP map and can serve DERP, also with no latency sample (a WebSocket-only region has no STUN). |
 | `TS_DEBUG_DERP_WS_CLIENT` | unset | upstream | `true` sends each DERP region over WebSocket. |
 
 The server half: `derper` is the stock `derper` of the same tag. Its
@@ -70,7 +70,7 @@ patches in order with `git apply` and stops when a patch does not
 apply. It then runs the test of each patch:
 
 ```sh
-go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./wgengine/magicsock ./net/wsconn
+go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./net/netcheck ./net/wsconn ./wgengine/magicsock
 ```
 
 | Patch | Upstream file | Default | Test | Drop when |
@@ -79,7 +79,7 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./wg
 | P2 `0002-p2-ws-regions.patch` | `derp/derphttp/derphttp_client.go` (`useWebsockets`) | off (knob empty) | `TestRelayPatchP2WebsocketRegions` | upstream has a WebSocket field for each region |
 | P3 `0003-p3-keep-ws-on-rebind.patch` | `wgengine/magicsock/derp.go` (`maybeCloseDERPsOnRebind`) | on | `TestRelayPatchP3KeepWebsocketOnRebind` | upstream fixes tailscale/tailscale#22589 |
 | P4 `0004-p4-derp-write-queue-depth.patch` | `wgengine/magicsock/derp.go` (`derpWriteQueueDepth`) | on (256) | `TestRelayPatchP4WriteQueueDepth` | upstream makes the queue deep enough or a knob |
-| P5 `0005-p5-prefer-derp-region.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`) | off (knob unset) | `TestRelayPatchP5PreferDERPRegion` | upstream keeps a preferred region in a pref |
+| P5 `0005-p5-prefer-derp-region.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`), `net/netcheck/netcheck.go` (`addReportHistoryAndSetPreferredDERP`) | off (knob unset) | `TestRelayPatchP5PreferDERPRegion` | upstream keeps a preferred region in a pref and selects it with no sample |
 | P6 `0006-p6-wsconn-no-read-limit.patch` | `net/wsconn/wsconn.go` (`NetConn`) | on | `TestRelayPatchP6NetConnLargeMessage` | tailscale/tailscale#22293 is in upstream |
 
 The tests of P3 and P6 fail on upstream v1.106.4. To check that upstream
