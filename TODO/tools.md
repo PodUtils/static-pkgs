@@ -2017,7 +2017,7 @@ only under qemu-user.
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -2026,22 +2026,69 @@ seccomp mode with criu.
 
 ## Premise
 
-* Read: GitHub #42. criu needs protobuf-c, libnl3, libnet, libcap and
-  recent kernel headers; upstream builds with glibc; the support of musl
-  is partial. A ptraced task cannot be dumped.
+* Read: GitHub #42 (author of the team). criu cannot dump a ptraced
+  task: only a UML machine in seccomp mode is a candidate.
+* Read: criu v4.3.1 (2026-11-12, the tag object of Andrei Vagin with no
+  signature, the commit `3ce556b7e8291c1bfdca974962f6282d7802b69f`) is
+  the latest release. Upstream publishes no tarball: the archive of
+  GitHub of the tag has the same bytes as `git archive | gzip -n`
+  (SHA-256 `76656dc2...2de2`). COPYING: GPL-2.0-only, `lib/` is
+  LGPL-2.1-only, `images/` is MIT. The ports: x86 (x86_64 only), arm
+  (armv6, armv7), aarch64, ppc64 (little endian only), s390, mips,
+  loongarch64, riscv64.
+* Read: Alpine aports `testing/criu` 4.2 (aports commit `9d055060`):
+  `arch="x86_64"`, two patches `lfs64.patch` and `lfs64-test.patch`
+  that change `off64_t` and `struct rlimit64` to the plain types for
+  musl 1.2.4.
+* Measured (2026-12-10, `alpine:3.24.4`): `-D_LARGEFILE64_SOURCE` in
+  `USERCFLAGS` replaces the patches of Alpine. `make criu` with
+  `LDFLAGS=-static` links a static-pie `criu` (1.9 MB stripped) with
+  protobuf-c 1.5.2, libnl 3.12.0, libnet 1.3, libuuid of util-linux
+  2.42.4 and LZ4 1.11.1 (pinned `[[dep]]`; libcap 2.78 gives the header
+  `sys/capability.h` only). `protoc` and `protoc-gen-c` of Alpine
+  (`protobuf-c-compiler`) are tools of the build. libnl needs bison and
+  flex; the syscall tables of compel need perl on each port but x86.
+* Measured, amd64: `criu --version` gives `Version: 4.3.1`.
+  `scripts/pkg.py linked`: 0 faults. As root on a 6.18 kernel:
+  `criu check` gives "Looks good." (exit 0); `criu check --all` gives
+  exit 1 (no dirty tracking, no autofs, no statmount by fd, no
+  libnftables); `criu dump` of a sleeping process and `criu restore -d`
+  pass, with the same PID.
+* Measured, riscv64 (qemu-user): the build passes; `criu --version`
+  passes; `check.sh` skips check, dump and restore (qemu-user has no
+  ptrace).
+* Measured, i686: the build fails. compel/plugins/std/log.c "right shift
+  count >= width of type", infect.c "format '%lx' expects ... uint64_t",
+  sigframe.h "the register 'r11' cannot be clobbered": the x86 port is
+  x86_64 only (`-DCONFIG_X86_64`). A 64-bit kernel runs the amd64 asset.
+* Not measured: a checkpoint of a UML machine in seccomp mode; criu
+  under the AppArmor profiles of the sandboxes of GitHub #42.
 
 ## Approach
 
-1. Try a static build of criu with musl. If it is not feasible, record
-   why (the exact errors) and close the entry with that result.
-2. `check.sh`: `criu --version`, `criu check` output recorded; a dump and
-   a restore of a sleeping process where the runner permits it.
+1. Done: the recipe, `check.sh`, the README, the catalog (`recipe`).
+2. Open: the first release by `release.yml`; then the catalog state
+   `published`.
+3. Open: a test of a UML machine in seccomp mode with the release
+   (podos owns the UML kernels).
+
+## Decision
+
+* A new package `pkgs/criu` (criu 4.3.1): the program only, no crit, no
+  libcriu, no plugins (a static program cannot `dlopen` one), no
+  GnuTLS, no libnftables, no libbsd. Hosts: amd64, arm64, armv7, armv6,
+  riscv64, ppc64le, s390x and loongarch64; no i686 (above).
+* `check.sh`: `criu --version`; as root on a native host the output of
+  `criu check` and `criu check --all` (exit 1 is not a fault, a signal
+  is), a dump and a restore of a sleeping process. A refused dump records
+  the end of `dump.log` and skips the restore.
 
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
-sh scripts/build.sh criu VERSION amd64 OUT/criu
+sh scripts/build.sh criu 4.3.1 amd64 OUT/criu
+CHECK_STATIC=PATH sh pkgs/criu/check.sh OUT/criu/dist 4.3.1 amd64
 ```
 
 # T-044: tailscale-ws P7 to P13: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43)

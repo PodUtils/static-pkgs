@@ -1,7 +1,8 @@
 # criu
 
 CRIU 4.3.1 (Checkpoint/Restore In Userspace), fully static with musl,
-for a Linux host (amd64): `criu`. criu writes the state of a running
+for a Linux host (amd64, arm64, armv7, armv6, riscv64, ppc64le, s390x,
+loongarch64): `criu`. criu writes the state of a running
 process tree to image files (`criu dump`) and starts the process tree
 again from them (`criu restore`).
 
@@ -26,6 +27,13 @@ For each host ARCH (each of `hosts` in `pkg.toml`) and release RELEASE
 The source, one copy for all hosts: the archive of the tag of upstream,
 and the tarball of each `[[dep]]` (with its signature when upstream
 signs it).
+
+## Hosts
+
+No i686: the x86 port of criu is x86_64 only (`-DCONFIG_X86_64`; the
+build of compel stops at the 64-bit shifts and the register `r11` of
+its parasite code). A 64-bit kernel runs the amd64 asset. criu has no
+port for big-endian ppc64.
 
 ## Run time
 
