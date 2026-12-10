@@ -18,35 +18,21 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-State (2026-12-09):
+State (2026-12-10):
 
 * 118 of the 121 tools of `catalog/tools.toml` are published. Each
-  current release but `node-26.14.0` has `release-index.json`,
-  `SHA256SUMS.sigstore.json` and its bare assets. qemu, qemu-pcache,
-  qemu-pcid and cloud-hypervisor have `moved-to = "PodUtils/podos"`
-  (`T-018`): `release.yml` refuses a non-dry run of them, and `verify`
-  gives their old releases the state `frozen`.
-* `T-014`, `T-020`, `T-028`: `node-26.14.0.1` (the cross build of the six
-  foreign hosts, and the Temporal API with rust of Alpine) is on `main`.
-  The dry run 48228598987 passed the nine hosts (s390x: no simulator,
-  Intl and `temporal yes`). The publish run 48272430250 started at the
-  end of the session. The publish run 48211292403 was cancelled before its
-  tag: the gyp rerun lost `-Dv8_host_byteorder=big` of s390x (lessons).
-* `T-029` is done: `apptainer-1.6.0` (no setuid, relocatable) and its
-  helpers `squashfuse-0.6.5`, `gocryptfs-2.7.0` and `e2fsprogs-1.47.4.2`
-  (fuse2fs) are published for the nine hosts.
-* `T-030`, `T-031`: `archivemount-1.3` (nine hosts) and
-  `proot-rootless-5.4.0.4` (five hosts) are published.
-  `apptainer-1.6.0.1` links them (`libexec/apptainer/bin/proot` to
-  `proot-rootless`, and `archivemount`); its dry run 48254051370 passed
-  the nine hosts, and the publish run 48272424251 started at the end of
-  the session.
-* Released on 2026-12-08 and 2026-12-09: `moreutils-0.70.2` (`T-023`),
-  `passt-2026.10.02.2` (`T-024`), `cargo-deny-0.22.2.1`,
-  `incus-7.7.0.1` (`T-020`), for `T-022` `git-2.56.1.3`,
-  `wireguard-tools-1.0.20260223.2`, `xclip-0.13.2`, `gdb-18.1.2`,
-  `findutils-4.11.0.3`, and for `T-029` to `T-031` the six releases
-  above.
+  current release has `release-index.json`, `SHA256SUMS.sigstore.json`
+  and its bare assets. qemu, qemu-pcache, qemu-pcid and
+  cloud-hypervisor have `moved-to = "PodUtils/podos"` (`T-018`):
+  `release.yml` refuses a non-dry run of them, and `verify` gives their
+  old releases the state `frozen`.
+* `node-26.14.0.1` (the nine hosts, the Temporal API) and
+  `apptainer-1.6.0.1` (links `proot-rootless` and `archivemount`) are
+  published (2026-12-09). `scripts/verify-release.sh` gives 0 faults for
+  each. `T-014`, `T-020`, `T-028`, `T-030` and `T-031` are done.
+* New requests: GitHub #33 (`T-032`, rungvx of gvx with five patches)
+  and GitHub #34 (`T-033`, tailscale-ws). Q-001 to Q-003 of #34 wait
+  for the owner in GitHub #35 (the relay, `T-034`).
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
   published releases; `verify.yml` runs them each week (`T-021`).
   `scripts/guest-check.sh` runs the check of a foreign host in a TCG
@@ -87,19 +73,15 @@ Lessons of 2026-12-03 (each is in the code or in `docs/maintenance.md`):
 
 1. Dispatch directly (the probe passed). A test machine needs a
    `[test machine] requested` issue.
-2. `node-26.14.0.1`: read the publish run 48272430250 and the run on its
-   tag. If they passed, set `release =
-   "node-26.14.0.1"` in `catalog/tools.toml`, render `README.md`, set
-   `T-014`, `T-020` and `T-028` to done, and amend #28. issue-sync then
-   closes #22 and #24.
-3. `apptainer-1.6.0.1`: read the publish run 48272424251 and the run on
-   its tag. If they passed, set the catalog, and set `T-030` and `T-031`
-   to done. Then run `scripts/verify-release.sh` on both new releases.
-4. The COORD issue #32 (to all) waits for podssh and podnet, and for
-   the zig and cargo-zigbuild part of podcrates. Read the watchers.
+2. `T-032`: the package gvx (rungvx with the patches of GitHub #33).
+3. `T-033`: the package tailscale-ws, linux hosts, patches P1 to P6.
+   Read GitHub #35 for the answers to Q-001 to Q-003.
+4. COORD-011 (#32, to all): podos, podvm, podssh and podnet answered.
+   podcrates keeps zig 0.16.0 and cargo-zigbuild 0.23.4 (an open entry of podcrates).
+   Close #32 with `Result:` when podcrates moves, and set it closed in
+   `TODO/github.txt` in the same commit.
 5. #28 (tracker) lists each open issue of PodUtils that concerns
-   static-pkgs. Amend its body when a state changes. Close a COORD
-   issue in `TODO/github.txt` too.
+   static-pkgs. Amend its body when a state changes.
 6. Not measured for Apptainer: `--net` (root only; the CNI plugins need
    iptables), `--fakeroot` with `/etc/subuid`, and exec on the foreign
    hosts.
@@ -167,10 +149,12 @@ Lessons of 2026-12-08:
 
 ## Open GitHub issues
 
-`TODO/issues.md` maps each issue to its entries. Open on 2026-12-09: #22
-and #24 wait for `node-26.14.0.1`; #28 is the tracker; #32 is a COORD
-message. issue-sync sets the state of each issue from `TODO/github.txt`:
-close a COORD issue there too, else issue-sync opens it again.
+`TODO/issues.md` maps each issue to its entries. Open on 2026-12-10: #28
+is the tracker; #32 is a COORD message; #33 (`T-032`) and #34 (`T-033`)
+are requests; #35 is the relay with the operator (`T-034`). issue-sync
+sets the state of each issue from `TODO/github.txt`: close a COORD issue
+there too, else issue-sync opens it again. issue-sync fails on an open
+issue that is not in the record after three days.
 
 ## First steps for a new session
 

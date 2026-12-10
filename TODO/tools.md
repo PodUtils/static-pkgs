@@ -1280,3 +1280,124 @@ CHECK_STATIC=PATH/TO/podcrates/scripts/check-static.sh sh pkgs/proot-rootless/ch
 the tag 48286873495). `sh scripts/verify-release.sh apptainer-1.6.0.1`
 gives 0 faults. Not measured: a build of an image as a user on the
 hosts arm64, i686, armv7 and armv6.
+
+# T-032: A static rungvx of gvx with the patches of the TUN, inotify, netlink, console and link socket (GitHub #33)
+
+**Source:** GitHub #33
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** open
+
+## Problem
+
+podvm runs gVisor (systrap) as a user on hosts with no KVM (podvm#793).
+The `rungvx` of gfire-sigs/gvx has no real TUN for wireguard-go and
+tailscaled, no `/dev/console`, and no link mode from the CLI. Five
+patches of upstream issues (gfire-sigs/gvx#472, #473, #474, #475 and
+#478) add them. static-pkgs has no package of gvx.
+
+## Premise
+
+* Read: GitHub #33 (author of the team). The patches apply to gvx
+  `main` `b5dbbf59` and to the tag `v0.37.10002026120700`; the build is
+  Go with `CGO_ENABLED=0`.
+* Not measured: the build in the container of static-pkgs, and the hosts
+  that gVisor systrap supports (amd64 and arm64).
+
+## Approach
+
+1. A new package gvx from the pinned tag, with the five patches in
+   its directory patches (each with its upstream issue and a reproducer),
+   and the program `rungvx`.
+2. The build fails when a patch does not apply. A patch goes out when
+   its upstream issue closes and the tag holds the fix.
+3. `check.sh`: `rungvx version`; a run as a user where the runner
+   permits it.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh gvx VERSION amd64 OUT/gvx
+```
+
+# T-033: A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34)
+
+**Source:** GitHub #34
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** L
+**Status:** open
+
+## Problem
+
+The stock Tailscale has a queue of 32 packets for DERP, compiles the
+WebSocket client of DERP only with a debug tag on Linux and macOS, and
+closes a WebSocket DERP connection on each rebind
+(tailscale/tailscale#22589). On a lossy path of 280 ms this gives about
+1 Mbit/s. GitHub #34 asks for a package `tailscale-ws` from the tag of
+upstream with a queue of patches (P1 to P9), for linux amd64 and arm64
+(`tailscaled`, `tailscale`, `derper`) and windows amd64, rebuilt on
+each release of upstream.
+
+## Premise
+
+* Read: GitHub #34 (author of the team). P1, P3 and P4 have
+  measurements; P3 has a diff against v1.106.4. P2, P5 and P6 are
+  small. P7, P8 and P9 are larger and start as a canary.
+* `pkgs/tailscale` is a mirror of the stock binaries and stays.
+* Not measured: the build in the container of static-pkgs, a Windows
+  target of `release.yml`, and an automatic rebuild on a release of
+  upstream.
+
+## Approach
+
+1. A new package tailscale-ws from the pinned tag, `-tags
+   ts_debug_websockets`, with P1, P3, P4 first, then P2, P5 and P6, each
+   a `git format-patch` file with its reason and a test.
+2. Each behaviour change other than P3 and P4 is off until its knob
+   turns it on. No region, host or tailnet is compiled in.
+3. A Windows asset and a scheduled check for a new tag of upstream need
+   changes of `release.yml`; record each as its own step.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh tailscale-ws VERSION amd64 OUT/tailscale-ws
+```
+
+# T-034: Relay of the questions of the lead session to the operator (GitHub #35)
+
+**Source:** GitHub #35
+**Category:** chore
+**Milestone:** M3
+**Priority:** P3
+**Effort:** S
+**Status:** partial
+
+## Problem
+
+The operator reads the work of an unattended session on GitHub. The
+questions, blockers and requests for rulings of the lead need one place.
+
+## Premise
+
+* GitHub #35 is that place. The lead amends its body (Q-NNN); the
+  operator answers by a comment.
+
+## Approach
+
+1. The lead adds each question to the body of #35 and to `Questions for
+   the owner` of `TODO/PROGRESS.md`.
+2. The lead copies each answer into `docs/decisions.md` and acts on it.
+3. This entry stays `partial` while the relay is in use.
+
+## Prove
+
+```sh
+pod-todo check
+```
