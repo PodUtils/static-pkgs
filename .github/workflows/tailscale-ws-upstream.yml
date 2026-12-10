@@ -39,8 +39,6 @@ jobs:
       issues: write
       # The runs of release.yml: the list, and the dispatch.
       actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +46,8 @@ jobs:
           persist-credentials: true
       - name: A run of release.yml for tailscale-ws in progress
         id: busy
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           n=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --limit 100 \
@@ -63,12 +63,18 @@ jobs:
       - name: The latest stable tag of upstream
         id: bump
         if: steps.busy.outputs.busy == 'false'
+        env:
+          # The limit of the API: api.github.com only (an unredirected header).
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           rc=0
           python3 -I scripts/bump-tailscale-ws.py --report "$RUNNER_TEMP/report.md" > "$RUNNER_TEMP/out.txt" || rc=$?
           out=$(cat "$RUNNER_TEMP/out.txt")
-          echo "exit $rc: $out"
+          echo "exit $rc"
+          # One line only: grep -x passes when one of more lines matches.
+          [ "$(printf '%s\n' "$out" | wc -l)" -eq 1 ] || { echo "stdout is not one line"; exit 1; }
+          echo "stdout: $out"
           case $rc in
             0|10) printf '%s\n' "$out" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "not a version: $out"; exit 1; } ;;
             20|21) printf '%s\n' "$out" | grep -Eqx '[A-Za-z0-9._-]+\.patch v[0-9]+\.[0-9]+\.[0-9]+' ||
@@ -80,6 +86,7 @@ jobs:
       - name: No new tag, or a patch that does not apply
         if: steps.bump.outputs.rc != '' && steps.bump.outputs.rc != '0'
         env:
+          GH_TOKEN: ${{ github.token }}
           RC: ${{ steps.bump.outputs.rc }}
           OUT: ${{ steps.bump.outputs.out }}
         run: |
@@ -141,8 +148,8 @@ jobs:
           rc=0
           git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || rc=$?
           [ "$rc" = 2 ] || { echo "the tag $tag exists, or git ls-remote failed (exit $rc)"; exit 1; }
-          # Only these files change: the job tag of release.yml refuses a
-          # commit that changes .github/workflows/.
+          # Only these files change. github.token cannot push a change of
+          # .github/workflows/, and the bump changes nothing else.
           changed=$(git status --porcelain --untracked-files=all | sed 's/^...//' | sort | tr '\n' ' ')
           for f in $changed; do
             case $f in "pkgs/$PACKAGE/pkg.toml"|catalog/tools.toml|README.md) ;;
@@ -165,10 +172,20 @@ jobs:
       - name: The release
         if: steps.bump.outputs.rc == '0'
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.bump.outputs.out }}
         run: |
           set -eu
           # A push by github.token starts no workflow: start release.yml.
           sh scripts/publish.sh retry gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main \
             -f "package=$PACKAGE" -f "release=$VERSION" -f dry_run=false
+          # Wait until the run is in the list: the step busy of the next run
+          # (the concurrency group queues it) must see it.
+          i=0
+          until [ "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --limit 20 --json displayTitle \
+                    --jq "[.[] | select(.displayTitle == \"release $PACKAGE $VERSION\")] | length")" -gt 0 ] 2> /dev/null; do
+            i=$((i + 1))
+            [ "$i" -lt 30 ] || { echo "::warning::the run of release.yml for $PACKAGE $VERSION is not in the list after 5 minutes"; break; }
+            sleep 10
+          done
           echo "release.yml builds, checks and publishes $PACKAGE-$VERSION from main"

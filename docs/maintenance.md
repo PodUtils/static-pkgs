@@ -238,7 +238,8 @@ dispatch.
    vX.Y.Z (scheduled publish)") and pushes it with `github.token`. A push
    by `github.token` starts no workflow, so the job then starts
    `release.yml` (`package=tailscale-ws`, `release=X.Y.Z`,
-   `dry_run=false`) with `gh workflow run`.
+   `dry_run=false`) with `gh workflow run`, and waits until the run is
+   in the list of runs.
 5. `release.yml` builds, runs `check.sh` and the tests of the patches
    (`TestRelayPatch*`), and pushes the tag only when all pass (section "A
    release"). Then the run on the tag signs and publishes.
@@ -250,7 +251,7 @@ The exit codes of `scripts/bump-tailscale-ws.py` (stdout has one line):
 | 0 | `pkg.toml` has the new tag | `X.Y.Z` | checks, commit, push, `release.yml` |
 | 10 | no new stable tag | the current version | stops (green) |
 | 20 | a patch does not apply to the new tag | `PATCH TAG` | one issue, stops |
-| 21 | upstream has a patch (`git apply --reverse --check` passes) | `PATCH TAG` | one issue, stops |
+| 21 | upstream has a patch (`git apply --reverse --check` passes, with `--exclude` of each file that the patch creates) | `PATCH TAG` | one issue, stops |
 | 1 | another fault (the network, a SHA-256, a signature, the form of `pkg.toml`) | - | fails (red) |
 | 2 | a usage fault | - | fails (red) |
 
