@@ -94,22 +94,39 @@ grep -qx "go $(dep_get go version)" go.mod || die "go.mod does not ask for go $(
 # vendor/: the source of each module of the build (go mod vendor), after
 # the patches. go mod verify checks the modules of the cache against
 # go.sum. The vendor asset is the same on each host. go mod vendor runs
-# with a copy of go.mod with no tool directive (-modfile) and the same
-# go.sum: the tools of go.mod (golangci-lint, frizbee) are not in the
-# build, and their modules are not in vendor/. The build with -mod=vendor
-# reads the go.mod of upstream.
+# in a copy of the tree with no package of VENDOR_SKIP, with a copy of
+# go.mod with no tool directive (-modfile) and the same go.sum. The tools
+# of go.mod (golangci-lint, frizbee) and the gokrazy appliances with their
+# kernel and firmware images (gokrazy/tsapp*, gokrazy/natlabapp*, their
+# test, tstest/natlab/vmtest) are not in the build: their modules are not
+# in vendor/ (2026-12-10: 59.8 MB with them, 14.3 MB without). The build
+# reads the go.mod of upstream, with -mod=vendor and GOPROXY=off: a module
+# of the links that vendor/ does not hold stops the build, and linked_go
+# checks each module of go version -m against vendor/modules.txt.
+VENDOR_SKIP="gokrazy/tsapp gokrazy/tsapp-pi.arm64 gokrazy/tsapp-vm.arm64 gokrazy/natlabapp gokrazy/natlabapp.arm64 gokrazy/gokrazy_test.go tstest/natlab/vmtest"
+cp -a "$tree" /work/vtree
+for f in $VENDOR_SKIP; do
+    [ -e "/work/vtree/$f" ] || die "VENDOR_SKIP: $f is not in the tree"
+    rm -r "/work/vtree/$f"
+done
+for f in /work/vtree/gokrazy/tsapp* /work/vtree/gokrazy/natlabapp*; do
+    [ ! -e "$f" ] || die "VENDOR_SKIP does not give ${f#/work/vtree/}"
+done
 sed '/^tool (/,/^)/d; /^tool[[:space:]]/d' go.mod > /work/vendor.mod
 cp go.sum /work/vendor.sum
 if diff go.mod /work/vendor.mod | grep -q '^>'; then die "vendor.mod adds a line to go.mod"; fi
 if go mod edit -json /work/vendor.mod | grep -q '"Tool"'; then die "vendor.mod has a tool directive"; fi
-retry go mod vendor -modfile=/work/vendor.mod
-go mod verify -modfile=/work/vendor.mod
+(cd /work/vtree && retry go mod vendor -modfile=/work/vendor.mod && go mod verify -modfile=/work/vendor.mod) ||
+    die "go mod vendor failed"
 cmp go.sum /work/vendor.sum || die "go mod vendor changed go.sum"
+[ ! -e vendor ] || die "the tree has a directory vendor/"
+mv /work/vtree/vendor vendor
+rm -rf /work/vtree
 vendor=tailscale-ws-$PKG_VERSION-vendor.tar.xz
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
     --mtime="@$SOURCE_DATE_EPOCH" -C "$tree" -cf - vendor | xz -T1 -9 > "/out/source/$vendor"
 say "$vendor: $(grep -c '^# ' vendor/modules.txt) modules"
-export GOFLAGS=-mod=vendor
+export GOFLAGS=-mod=vendor GOPROXY=off
 
 # The version of upstream (build_dist.sh: go run ./cmd/mkversion, then
 # -X tailscale.com/version...). The short version is the version of

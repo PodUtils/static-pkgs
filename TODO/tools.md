@@ -1435,7 +1435,8 @@ each release of upstream.
   and firmware images, 169 MB of 342 MB of `vendor/`): with no package of
   `gokrazy/tsapp*`, `gokrazy/natlabapp*`, `gokrazy/gokrazy_test.go` and
   `tstest/natlab/vmtest`, the vendor asset is 14,320,808 bytes, and the
-  three Linux binaries are the same bytes (not applied).
+  three Linux binaries are the same bytes (applied, the lead,
+  2026-12-10).
 * Measured 2026-12-10: Alpine 3.24 and edge have no package `nsis`.
   NSIS 3.11 builds from its source in the build image (scons, i686
   MinGW, GNU libiconv; the iconv of musl refuses `CP1252//TRANSLIT`).
@@ -1501,7 +1502,10 @@ each release of upstream.
   with no latency sample, when the region is in the DERP map and can
   serve DERP (`net/netcheck`, `forceWithNoSample`). A region of `tailscale
   debug force-prefer-derp` keeps the rule of upstream. `go mod vendor`
-  runs with a copy of `go.mod` with no `tool` directive.
+  runs with a copy of `go.mod` with no `tool` directive, in a copy of the
+  tree with no gokrazy appliance (`VENDOR_SKIP`). The build reads
+  `vendor/` with `GOPROXY=off`; each module of `go version -m` of each
+  program must be in `vendor/modules.txt`.
 * 2026-12-10: step 3 (Windows amd64). The pseudo-host `windows-amd64`
   of `scripts/pkg.py` builds in the container of amd64; only a package
   that lists it gets it. Its assets are

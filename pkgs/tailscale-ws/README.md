@@ -41,8 +41,9 @@ signature (the owner, 2026-12-10): Windows SmartScreen can warn.
 
 The source, one copy for all hosts: `vVERSION.tar.gz` (the tag of
 upstream), each patch of `patches/`, `tailscale-ws-VERSION-vendor.tar.xz`
-(the source of each Go module, `go mod vendor` after the patches, with
-no `tool` directive of `go.mod`), and
+(the source of each Go module of the links and of the tests of the
+patches: `go mod vendor` after the patches, with no `tool` directive and
+no gokrazy appliance; see "Build"), and
 `goGOVERSION.src.tar.gz` with its signature `.asc`, and the source asset
 of each other `[[dep]]` (`wintun-WINTUNVERSION.zip`,
 `nsis-NSISVERSION-src.tar.bz2`).
@@ -173,8 +174,17 @@ Go of Alpine as the bootstrap toolchain (`go.mod` asks for a newer Go than
 the Go of Alpine). It runs `go mod vendor` (each module checked
 against `go.sum`) and `go mod verify` with a copy of `go.mod` that has no
 `tool` directive (`-modfile`, the same `go.sum`): the modules of the tools
-of upstream (golangci-lint, frizbee) are not in `vendor/`. It builds from
-`vendor/` with the `go.mod` of upstream. The
+of upstream (golangci-lint, frizbee) are not in `vendor/`. The copy of
+the tree for `go mod vendor` has no `gokrazy/tsapp*`,
+`gokrazy/natlabapp*`, `gokrazy/gokrazy_test.go` and
+`tstest/natlab/vmtest` (`VENDOR_SKIP` of `build.sh`): the gokrazy
+appliances and their kernel and firmware images are not in the build
+(the vendor asset: 59.8 MB with them, 14.3 MB without, 2026-12-10). A
+new or removed path of that kind stops the build. It builds from
+`vendor/` with the `go.mod` of upstream, `-mod=vendor` and
+`GOPROXY=off`: a module of the links that `vendor/` does not hold stops
+the build, and each module of `go version -m` of each program must be in
+`vendor/modules.txt`. The
 version comes from `cmd/mkversion` of upstream (`build_dist.sh`) with
 `TS_VERSION_LONG`, and goes into the binaries with `-X
 tailscale.com/version...`. `go build` runs with `CGO_ENABLED=0`,
@@ -205,7 +215,8 @@ that they change. The Go modules of the links are Apache-2.0,
 BSD-3-Clause, MIT, BSD-2-Clause, ISC (`coder/websocket`) and `FTL OR
 GPL-2.0-or-later` (`golang/freetype`) (the column LICENCE of
 `linked.txt`). The vendor asset holds the source of each module of the
-module graph, also the MPL-2.0 modules that are not in the links. The Go
+links (and of the tests of the patches), not the test-only kernel and
+firmware images of the gokrazy appliances. The Go
 standard library is BSD-3-Clause. `wintun.dll` (Windows) is under the
 Prebuilt Binaries License of WireGuard LLC: it permits redistribution
 only beside software that uses it through the API of `wintun.h`. The
