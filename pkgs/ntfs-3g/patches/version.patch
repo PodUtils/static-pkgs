@@ -1,0 +1,72 @@
+diff --git a/ntfsprogs/ntfsck.c b/ntfsprogs/ntfsck.c
+index 5355cfd..d22db0b 100644
+--- a/ntfsprogs/ntfsck.c
++++ b/ntfsprogs/ntfsck.c
+@@ -824,6 +824,11 @@ int main(int argc, char **argv)
+ 	const char *name;
+ 	int ret;
+ 
++	/* static-pkgs: report the version (patches/version.patch). */
++	if (argc == 2 && (!strcmp(argv[1], "-V") || !strcmp(argv[1], "--version"))) {
++		printf("%s v%s (libntfs-3g)\n", "ntfsck", VERSION);
++		return 0;
++	}
+ 	if (argc != 2)
+ 		return RETURN_USAGE_OR_SYNTAX_ERROR;
+ 	name = argv[1];
+diff --git a/ntfsprogs/ntfsdump_logfile.c b/ntfsprogs/ntfsdump_logfile.c
+index 99d1a74..36a9785 100644
+--- a/ntfsprogs/ntfsdump_logfile.c
++++ b/ntfsprogs/ntfsdump_logfile.c
+@@ -670,6 +670,11 @@ int main(int argc, char **argv)
+ 	logfile_file logfile;
+ 	u8 *buf;
+ 
++	/* static-pkgs: report the version (patches/version.patch). */
++	if (argc == 2 && (!strcmp(argv[1], "-V") || !strcmp(argv[1], "--version"))) {
++		printf("%s v%s (libntfs-3g)\n", "ntfsdump_logfile", VERSION);
++		return 0;
++	}
+ 	ntfs_log_set_handler(ntfs_log_handler_outerr);
+ 
+ 	ntfs_log_info("\n");
+diff --git a/ntfsprogs/ntfsusermap.c b/ntfsprogs/ntfsusermap.c
+index 42fb160..974f652 100644
+--- a/ntfsprogs/ntfsusermap.c
++++ b/ntfsprogs/ntfsusermap.c
+@@ -1148,6 +1148,11 @@ int main(int argc, char *argv[])
+ 	boolean ok;
+ 	boolean silent;
+ 
++	/* static-pkgs: report the version (patches/version.patch). */
++	if (argc == 2 && (!strcmp(argv[1], "-V") || !strcmp(argv[1], "--version"))) {
++		printf("%s v%s (libntfs-3g)\n", "ntfsusermap", VERSION);
++		return 0;
++	}
+ 	silent = !isatty(1);
+ 	if (!silent)
+ 		welcome();
+diff --git a/src/ntfs-3g.probe.c b/src/ntfs-3g.probe.c
+index cb73aee..ff42ec4 100644
+--- a/src/ntfs-3g.probe.c
++++ b/src/ntfs-3g.probe.c
+@@ -31,6 +31,7 @@
+ #include <errno.h>
+ #endif
+ #include <getopt.h>
++#include <stdio.h>
+ 
+ #include "compat.h"
+ #include "volume.h"
+@@ -149,6 +150,11 @@ int main(int argc, char *argv[])
+ {
+ 	int err;
+ 
++	/* static-pkgs: report the version (patches/version.patch). */
++	if (argc == 2 && (!strcmp(argv[1], "-V") || !strcmp(argv[1], "--version"))) {
++		printf("%s v%s (libntfs-3g)\n", "ntfs-3g.probe", VERSION);
++		return 0;
++	}
+ 	ntfs_log_set_handler(ntfs_log_handler_stderr);
+ 
+ 	if (parse_options(argc, argv)) {
