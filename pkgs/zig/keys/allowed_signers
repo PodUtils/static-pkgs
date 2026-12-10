@@ -1,0 +1,11 @@
+# The allowed signers of the SSH signatures of the git tags of zig
+# (git gpg.ssh.allowedSignersFile; tag_check of scripts/pkglib.sh).
+# The tagger of 0.17.1 (tag object
+# 4fe56ac80cdd98e7cfb267acfebaaf9fc5255279) is Alex Rønne Petersen <alex@alexrp.com>.
+# The key is in https://github.com/alexrp.keys and in the SSH signing
+# keys of the GitHub user alexrp (GET /users/alexrp/ssh_signing_keys:
+# id 41376, created 2022-12-09), read on 2026-12-10.
+# Its fingerprint is SHA256:7B/LJ7bpR1eX8aCXSr4mtd5M45VMPKcx9zY8e95b5QM.
+# git verify-tag with this file gave a good signature of the tag on
+# 2026-12-10.
+alex@alexrp.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHVPuchTVXjN7qyPHRIGOGSo0CHDIlqiaMrMf7NwORGI

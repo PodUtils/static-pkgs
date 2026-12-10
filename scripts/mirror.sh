@@ -17,6 +17,8 @@
 # directory SRC of the top directory of the asset to ./DEST of the
 # archive (the lib/ of zig). With /recipe/keys/minisign.pub, the asset
 # and the source tarball must have a good minisign signature (URL.minisig).
+# With /recipe/keys/allowed_signers, the tag of [source] must have a good
+# SSH signature of the tagger (tag_check of scripts/pkglib.sh).
 set -eu
 say() { echo "mirror: $*"; }
 die() { echo "mirror: $*" >&2; exit 1; }
@@ -37,6 +39,7 @@ host_check
 
 retry apk add --no-cache binutils curl file git gpg gpgv tar unzip xz zstd
 [ ! -f /recipe/keys/minisign.pub ] || retry apk add --no-cache minisign
+[ ! -f /recipe/keys/allowed_signers ] || retry apk add --no-cache openssh-keygen
 mkdir -p /work/in /work/x /work/stage/bin /out/dist /out/source
 
 # The asset of upstream, by its SHA-256.
@@ -116,7 +119,14 @@ if [ -n "${PKG_SOURCE_SIGNATURE:-}" ]; then
     grep -q "VALIDSIG.* $PKG_SOURCE_SIGNER\$\|VALIDSIG $PKG_SOURCE_SIGNER " /work/gpgv.status ||
         die "the signature of $src is not by $PKG_SOURCE_SIGNER"
 fi
-if [ -n "${PKG_SOURCE_COMMIT:-}" ]; then
+if [ -n "${PKG_SOURCE_COMMIT:-}" ] && [ -f /recipe/keys/allowed_signers ]; then
+    # The SSH signature of the tag: tag_check of scripts/pkglib.sh.
+    # shellcheck source=/dev/null # scripts/pkglib.sh, at /scripts in the container.
+    . /scripts/pkglib.sh
+    git_fetch "$PKG_SOURCE_REPO" "$PKG_SOURCE_REF"
+    tag_check "$PKG_SOURCE_REF" "$PKG_SOURCE_COMMIT" ""
+    rm -rf /work/git
+elif [ -n "${PKG_SOURCE_COMMIT:-}" ]; then
     got=$(retry git ls-remote "$PKG_SOURCE_REPO" "refs/tags/$PKG_SOURCE_REF^{}" "refs/tags/$PKG_SOURCE_REF" |
         awk -v t="refs/tags/$PKG_SOURCE_REF" '$2 == t "^{}" { p = $1 } $2 == t && p == "" { l = $1 } END { print (p != "" ? p : l) }')
     [ "$got" = "$PKG_SOURCE_COMMIT" ] || die "$PKG_SOURCE_REF is the commit $got, not the pin $PKG_SOURCE_COMMIT"

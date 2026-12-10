@@ -86,10 +86,14 @@ tag_check() {
     if [ -z "$t_signer" ] && [ -f /recipe/keys/allowed_signers ]; then
         git -C /work/git cat-file tag "refs/tags/$t_ref" | sed -n 1p | grep -qx "object $t_commit" ||
             die "$t_ref is not a tag object that names $t_commit"
-        git -C /work/git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
-            -c gpg.ssh.allowedSignersFile=/recipe/keys/allowed_signers verify-tag "refs/tags/$t_ref" ||
-            die "the tag $t_ref has no good SSH signature of a key of keys/allowed_signers"
-        say "the tag $t_ref: the SSH signature of keys/allowed_signers passes"
+        t_out=$(git -C /work/git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
+            -c gpg.ssh.allowedSignersFile=/recipe/keys/allowed_signers verify-tag "refs/tags/$t_ref" 2>&1) ||
+            die "the tag $t_ref has no good SSH signature of a key of keys/allowed_signers: $t_out"
+        # The principal of the key must be the email of the tagger.
+        t_who=$(echo "$t_out" | sed -n 's/^Good "git" signature for \(.*\) with [^ ]* key [^ ]*$/\1/p')
+        t_mail=$(git -C /work/git cat-file tag "refs/tags/$t_ref" | sed -n '/^$/q;s/^tagger .*<\([^>]*\)> [0-9]* [-+][0-9]*$/\1/p')
+        [ -n "$t_who" ] && [ "$t_who" = "$t_mail" ] || die "the SSH signer '$t_who' of $t_ref is not the tagger '$t_mail'"
+        say "the tag $t_ref: the SSH signature of $t_who (keys/allowed_signers) passes"
         return 0
     fi
     [ -n "$t_signer" ] || return 0

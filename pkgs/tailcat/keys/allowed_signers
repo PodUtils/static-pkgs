@@ -1,0 +1,11 @@
+# The allowed signers of the SSH signatures of the git tags of tailcat
+# (git gpg.ssh.allowedSignersFile; tag_check of scripts/pkglib.sh).
+# The tagger of v0.8.0 (tag object
+# 87a9943e4df8b44f60bbfeba39126311a793db05) is Brad Fitzpatrick <bradfitz@tailscale.com>.
+# The key is in https://github.com/bradfitz.keys and in the SSH signing
+# keys of the GitHub user bradfitz (GET /users/bradfitz/ssh_signing_keys:
+# id 1128009, created 2026-08-21), read on 2026-12-10.
+# Its fingerprint is SHA256:5Y4vTmdS4IIZhkCrvpM/xun6RuA8HQv+FNjymOcUZPc.
+# git verify-tag with this file gave a good signature of the tag on
+# 2026-12-10.
+bradfitz@tailscale.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBcKp+dixkjzqBnQNyNxS6nC+sVDWagtQvHmnwOjy3G8

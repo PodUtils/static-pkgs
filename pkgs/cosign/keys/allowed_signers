@@ -1,0 +1,10 @@
+# The allowed signers of the SSH signatures of the git tags of cosign
+# (git gpg.ssh.allowedSignersFile; tag_check of scripts/pkglib.sh).
+# The tagger of v3.1.6 (tag object
+# 859cd19d53aa3ad500ece5640efdc577e6243afb) is Zach Steindler <steiza@github.com>.
+# The key is in the SSH signing keys of the GitHub user steiza
+# (GET /users/steiza/ssh_signing_keys: id 1059955, created 2026-07-17), read on 2026-12-10.
+# Its fingerprint is SHA256:OPQVdZQIsOfhNelTY43zdd2sUODdeCq/p2wK9mqZMPw.
+# git verify-tag with this file gave a good signature of the tag on
+# 2026-12-10.
+steiza@github.com namespaces="git" ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBMXZvv3mtxri2x7NoqO67KfILIv4f5rOFBViFNlzTguJQnJvK/UuTlWVZBPP/KvvEcp1I3umUOBH7ALsCdjaEWw=

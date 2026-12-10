@@ -1,0 +1,11 @@
+# The allowed signers of the SSH signatures of the git tags of pkgconf
+# (git gpg.ssh.allowedSignersFile; tag_check of scripts/pkglib.sh).
+# The tagger of pkgconf-3.0.11 (tag object
+# 79557f836f62fb7814979b9bae4ec16b4bde0c2f) is Ariadne Conill <ariadne@ariadne.space>.
+# The key is in https://github.com/kaniini.keys and in the SSH signing
+# keys of the GitHub user kaniini (GET /users/kaniini/ssh_signing_keys:
+# id 1046260, created 2026-07-10), read on 2026-12-10.
+# Its fingerprint is SHA256:z3PhywAR5VOxU+rl30+PGtN9Mh4xxdSSD8ymllupnwY.
+# git verify-tag with this file gave a good signature of the tag on
+# 2026-12-10.
+ariadne@ariadne.space namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPJoJbOKctGGRoynQbCAHZ3UoTUXUFrVBDhz4DPY9s5b

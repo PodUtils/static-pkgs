@@ -11,7 +11,7 @@ set -eu
 # shellcheck source=/dev/null # scripts/pkglib.sh, at /scripts in the container.
 . /scripts/pkglib.sh
 
-start
+start openssh-keygen
 pkg_source
 
 # pkgconf: static, libpkgconf in the program. The search path of a usual
