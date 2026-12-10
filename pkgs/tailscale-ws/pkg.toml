@@ -9,7 +9,7 @@ name = "tailscale-ws"
 version = "1.106.4"
 summary = "tailscaled, tailscale and derper 1.106.4 with the WebSocket DERP patch queue P1 to P6, fully static (Go 1.27.4, CGO_ENABLED=0)"
 licence = "BSD-3-Clause"
-licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (BSD-3-Clause, BSD-2-Clause, MIT, Apache-2.0, ISC and MPL-2.0; LICENSE of each module): the source asset tailscale-ws-1.106.4-vendor.tar.xz holds the source of each module (go mod vendor). The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. The recipe is 0BSD."
+licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (Apache-2.0, BSD-3-Clause, MIT, BSD-2-Clause, ISC, and FTL OR GPL-2.0-or-later for golang/freetype; LICENSE of each module): the source asset tailscale-ws-1.106.4-vendor.tar.xz holds the source of each module (go mod vendor). The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. The recipe is 0BSD."
 hosts = ["amd64", "arm64"]
 patches = [
     "patches/0001-p1-websocket-each-goos.patch",

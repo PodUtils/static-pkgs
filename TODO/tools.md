@@ -1411,9 +1411,15 @@ each release of upstream.
 * Measured: Go 1.27.4 cross-builds `tailscaled`, `tailscale` and
   `derper` of the patched tree for amd64, arm64, 386, arm (6, 7),
   riscv64, ppc64le, s390x, loong64 and windows amd64.
-* Not measured: a Windows target of `release.yml`, an automatic rebuild
-  on a release of upstream, and the throughput of the binaries of this
-  package.
+* Measured 2026-12-10, local container build of amd64: the patches
+  apply, `TestRelayPatchP1` to `P6` pass, `--version` gives `1.106.4`
+  and `1.106.4-t495fc46e0-gc38f5109d`, `check.sh` passes (check-static,
+  a start of `tailscaled` in userspace mode, `scripts/pkg.py linked`).
+  105 modules are in the links: Apache-2.0, BSD-3-Clause, MIT,
+  BSD-2-Clause, ISC and `FTL OR GPL-2.0-or-later`.
+* Not measured: the build of arm64 (CI), a Windows target of
+  `release.yml`, an automatic rebuild on a release of upstream, and the
+  throughput of the binaries of this package.
 
 ## Approach
 
@@ -1439,8 +1445,8 @@ each release of upstream.
   `-buildvcs=false` and the tag `ts_debug_websockets`. The version
   comes from `cmd/mkversion` of upstream: short `1.106.4`, long
   `1.106.4-t495fc46e0-gQUEUE`; `QUEUE` is the git tree ID of `patches/`.
-  The source assets add the vendor tree (MPL-2.0 modules are in the
-  links). Knobs: `TS_DERP_WS_REGIONS` (empty), `TS_DERP_WRITE_QUEUE_DEPTH`
+  The source assets add the vendor tree (the source of each module).
+  Knobs: `TS_DERP_WS_REGIONS` (empty), `TS_DERP_WRITE_QUEUE_DEPTH`
   (256), `TS_PREFER_DERP_REGION` (unset).
 * Next steps: Windows amd64 with the installer, and the scheduled
   workflow (the rulings of the owner of 2026-12-10, `docs/decisions.md`);

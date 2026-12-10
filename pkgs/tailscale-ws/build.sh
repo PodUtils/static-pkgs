@@ -25,8 +25,10 @@ licence_of() {
         echo Apache-2.0
     elif grep -q 'Permission is hereby granted, free of charge' "$o_f"; then
         echo MIT
-    elif grep -q 'Permission to use, copy, modify, and/or distribute' "$o_f"; then
+    elif grep -q 'Permission to use, copy, modify, and\(/or\)\{0,1\} distribute' "$o_f"; then
         echo ISC
+    elif grep -q 'The FreeType License' "$o_f" && grep -q 'GNU General Public License (GPL), version 2 or later' "$o_f"; then
+        echo 'FTL OR GPL-2.0-or-later'
     elif grep -q 'Redistributions in binary form' "$o_f"; then
         if grep -qi 'Neither the name\|endorse or promote' "$o_f"; then echo BSD-3-Clause; else echo BSD-2-Clause; fi
     else

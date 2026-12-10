@@ -86,10 +86,11 @@ The tests of P3 and P6 fail on upstream v1.106.4. To check that upstream
 carries a patch, run `git apply --reverse --check PATCH` in the tree of a
 new tag.
 
-Not in this release (rulings of the owner, `docs/decisions.md`): P7 (a
-loss-aware second road), P8 (several WebSocket connections for each
-region, with a patch of `derper`), P9 (a merge of queued frames), the
-Windows assets, and an automatic build of each tag of upstream.
+Not in this release: P7 (a loss-aware second road), P8 (several
+WebSocket connections for each region, with a patch of `derper`) and P9
+(a merge of queued frames). The Windows assets with the installer and
+the scheduled build of each tag of upstream are the next steps of T-033
+(the rulings of the owner of 2026-12-10, `docs/decisions.md`).
 
 ## Use
 
@@ -135,9 +136,11 @@ has run.
 ## Licence
 
 Tailscale is BSD-3-Clause. The patches are BSD-3-Clause, as the files
-that they change. The Go modules of the links are BSD-3-Clause,
-BSD-2-Clause, MIT, Apache-2.0, ISC and MPL-2.0 (the column LICENCE of
-`linked.txt`); the vendor asset holds the source of each module. The Go
+that they change. The Go modules of the links are Apache-2.0,
+BSD-3-Clause, MIT, BSD-2-Clause, ISC (`coder/websocket`) and `FTL OR
+GPL-2.0-or-later` (`golang/freetype`) (the column LICENCE of
+`linked.txt`). The vendor asset holds the source of each module of the
+module graph, also the MPL-2.0 modules that are not in the links. The Go
 standard library is BSD-3-Clause.
 
 The recipe is of this repository (0BSD). `scripts/pkglib.sh` and
