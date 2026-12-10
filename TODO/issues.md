@@ -47,3 +47,4 @@ the rules.
 | #39 | request | [gh action] requested | closed | - |
 | #40 | request | [gh action] requested | closed | - |
 | #41 | request | [gh action] requested | closed | - |
+| #42 | report | Package ntfs-3g (with ntfsprogs), uml-utilities (uml_mconsole, uml_moo), libnbd's nbdfuse and, if feasible, criu | open | T-040, T-041, T-042, T-043 |

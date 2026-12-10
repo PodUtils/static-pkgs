@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**39 entries: 0 open, 1 partial, 0 blocked, 38 done.**
+**43 entries: 4 open, 1 partial, 0 blocked, 38 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 0 | 0 | 0 | 18 | 18 |
-| P3 | 0 | 1 | 0 | 10 | 11 |
-| **All** | 0 | 1 | 0 | 38 | 39 |
+| P2 | 2 | 0 | 0 | 18 | 20 |
+| P3 | 2 | 1 | 0 | 10 | 13 |
+| **All** | 4 | 1 | 0 | 38 | 43 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -78,3 +78,7 @@ entries.
 | [T-037](pipeline.md) | P3 | S | M3 | defect | done | The notes of a release name no signer for a tarball with no signature |
 | [T-038](pipeline.md) | P3 | M | M3 | feature | done | Check the SSH signatures of the other SSH-signed tags |
 | [T-039](tools.md) | P3 | S | M3 | defect | done | The installer of tailscale-ws keeps stale stock files |
+| [T-040](tools.md) | P2 | M | M3 | feature | open | A static ntfs-3g with ntfsprogs (GitHub #42) |
+| [T-041](tools.md) | P2 | S | M3 | feature | open | A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42) |
+| [T-042](tools.md) | P3 | M | M3 | feature | open | A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42) |
+| [T-043](tools.md) | P3 | M | M3 | feature | open | A static criu, if feasible (GitHub #42) |

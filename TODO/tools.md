@@ -1717,3 +1717,153 @@ release (sums, digest, bundle, index) and for each of the ten hosts
 (static: pass, bare: pass), with 0 faults. The catalog check passes with
 the releases of the repository (123 tools, 0 faults). The installer of
 `1.106.4.1` has no manifest, so its `NAME.prev` stays.
+
+# T-040: A static ntfs-3g with ntfsprogs (GitHub #42)
+
+**Source:** GitHub #42
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** open
+
+## Problem
+
+Hosts with no root, no KVM, no loop and no nbd device (Colab and
+similar) need to put files into a Windows disk image before its first
+boot and read logs out of it. Ubuntu apt was the only source of
+`ntfs-3g`, `ntfscp`, `ntfscat`, `ntfsls`, `ntfsinfo`, `ntfsfix` and
+`mkntfs`.
+
+## Premise
+
+* Read: GitHub #42 (author of the team). tuxera/ntfs-3g 2022.10.3 or
+  later, GPL-2.0-or-later, internal FUSE (`--with-fuse=internal`),
+  `--enable-ntfsprogs`. ntfsprogs work on a plain file with no FUSE.
+* Not measured: the build in the container of static-pkgs.
+
+## Approach
+
+1. A new package ntfs-3g from the pinned source, with ntfsprogs, no
+   setuid bit, the nine hosts.
+2. `check.sh`: `mkntfs -F -f` on a 64 MiB file, `ntfscp` a file in,
+   `ntfscat` it back, compare; with `/dev/fuse`, a mount, a write, an
+   unmount and `ntfsfix -n`.
+3. The README says what each program needs at run time.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh ntfs-3g VERSION amd64 OUT/ntfs-3g
+```
+
+# T-041: A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42)
+
+**Source:** GitHub #42
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** open
+
+## Problem
+
+A launcher of User-Mode Linux machines checkpoints a machine with
+`uml_mconsole` (`stop`, `go`, `sysrq s`) and merges a COW file with
+`uml_moo`. Only Ubuntu apt had them.
+
+## Premise
+
+* Read: GitHub #42. Upstream `uml_utilities_20070815` has no newer
+  release; Debian carries patches (20070815.4). `mconsole/`, `moo/` and
+  `uml_mkcow` are small C with no dependency.
+* GitHub #42 asks for one home: podos owns the UML kernels
+  (PodUtils/podos#46). static-pkgs builds the static tools of PodUtils
+  (AGENTS.md section 1), so static-pkgs takes it.
+
+## Approach
+
+1. A new package uml-utilities from the pinned tarball and the patches
+   of Debian (each with its reason), the nine hosts.
+2. `check.sh`: `uml_mkcow` on a small backing file, `uml_moo -b` merge,
+   compare; `uml_mconsole` against a fake mconsole server (a unix
+   datagram socket that answers `version`).
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh uml-utilities VERSION amd64 OUT/uml-utilities
+```
+
+# T-042: A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42)
+
+**Source:** GitHub #42
+**Category:** feature
+**Milestone:** M3
+**Priority:** P3
+**Effort:** M
+**Status:** open
+
+## Problem
+
+With no `/dev/nbd*`, `nbdfuse` makes an NBD export (of `qemu-nbd`) a
+regular file. Only Ubuntu apt had it.
+
+## Premise
+
+* Read: GitHub #42. libnbd is LGPL-2.1-or-later; `nbdfuse` needs
+  libfuse3 (`pkgs/fuse3/fuselib.sh`); no TLS and no libxml2 are needed.
+  podos may replace it with `qemu-storage-daemon --export type=fuse`
+  (PodUtils/podos#47).
+
+## Approach
+
+1. A new package libnbd with `nbdfuse`, `nbdinfo` and `nbdcopy`, libfuse3
+   as a pinned `[[dep]]`, the nine hosts.
+2. `check.sh`: serve a file with a static NBD server (`nbdkit` or
+   `qemu-nbd`, if one is available to the check), mount with `nbdfuse`
+   where `/dev/fuse` exists, compare; `nbdinfo` and `nbdcopy` with no
+   FUSE.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh libnbd VERSION amd64 OUT/libnbd
+```
+
+# T-043: A static criu, if feasible (GitHub #42)
+
+**Source:** GitHub #42
+**Category:** feature
+**Milestone:** M3
+**Priority:** P3
+**Effort:** M
+**Status:** open
+
+## Problem
+
+A research step: checkpoint and restore a User-Mode Linux machine in
+seccomp mode with criu.
+
+## Premise
+
+* Read: GitHub #42. criu needs protobuf-c, libnl3, libnet, libcap and
+  recent kernel headers; upstream builds with glibc; the support of musl
+  is partial. A ptraced task cannot be dumped.
+
+## Approach
+
+1. Try a static build of criu with musl. If it is not feasible, record
+   why (the exact errors) and close the entry with that result.
+2. `check.sh`: `criu --version`, `criu check` output recorded; a dump and
+   a restore of a sleeping process where the runner permits it.
+
+## Prove
+
+```sh
+python3 -I scripts/pkg.py check
+sh scripts/build.sh criu VERSION amd64 OUT/criu
+```
