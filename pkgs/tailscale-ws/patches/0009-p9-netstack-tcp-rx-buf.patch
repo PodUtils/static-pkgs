@@ -1,0 +1,229 @@
+From 3a472da4f07ff5c8d9c03c8b61e28671af8557ca Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 19:38:35 +0000
+Subject: [PATCH 09/11] wgengine/netstack: TCP receive buffer 8 MiB, at most 32
+ MiB, knobs TS_DEBUG_NETSTACK_TCP_RX_BUF_MB and
+ TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB (P9)
+
+Upstream file: wgengine/netstack/netstack.go (setTCPBufSizes, the
+tcp.NewForwarder of Impl.Start). New file: relaypatch_tcpbuf.go
+(tcpRXBufSizes).
+
+Reason: gVisor advertises half of the receive buffer as the receive
+window (wndFromSpace), and its auto tuning (ModerateRecvBuf) grows the
+buffer slowly when the window limits the sender. Upstream gives a
+forwarded inbound connection 1 MiB at the start (the rcvWnd of the
+forwarder) and 8 MiB at most: a window of 512 KiB at the start and 4 MiB
+at most, 28 MB/s at most on a path of 140 ms. gVisor also drops a
+segment when the receive buffer is full (SegmentQueueDropped). With this
+patch, the receive buffer is 8 MiB at the start and 32 MiB at most. The
+receive buffer is a limit: gVisor allocates memory only for the data
+that it holds. The knob TS_DEBUG_NETSTACK_TCP_RX_BUF_MB (0 to 256) sets
+the start size in MiB, and TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB (0 to
+256) the largest size in MiB; 0 gives the upstream value. iOS keeps the
+upstream values. netstack logs the two sizes at the start.
+
+Evidence: lab of P7, receiver as root (SO_RCVBUF forced, no UDP drops),
+upstream sizes: 1 stream at 23.7 MB/s with 3203 segments (4 MiB) in
+flight; the sender was limited by the receive window for 4 to 11 % of
+the time. Its send buffer (tcp_wmem 4 MiB) is the next limit. Receiver
+unprivileged, P7 and P10 on: with upstream sizes 1 stream 21.8 and 22.2
+MB/s, with P9 23.9 to 24.5 MB/s. P9 alone does not remove the UDP drops
+(1 stream 2.23 MB/s, 112 RcvbufErrors).
+
+Test: wgengine/netstack/relaypatch_p9_test.go, TestRelayPatchP9TCPRXBuf:
+the defaults, the knobs, 0 for upstream, the maximum at least the start
+size, a bad value, and the option of a stack after setTCPBufSizes.
+
+Drop: when upstream raises the receive buffer of netstack.
+---
+ wgengine/netstack/netstack.go           | 17 ++++--
+ wgengine/netstack/relaypatch_p9_test.go | 56 ++++++++++++++++++++
+ wgengine/netstack/relaypatch_tcpbuf.go  | 70 +++++++++++++++++++++++++
+ 3 files changed, 140 insertions(+), 3 deletions(-)
+ create mode 100644 wgengine/netstack/relaypatch_p9_test.go
+ create mode 100644 wgengine/netstack/relaypatch_tcpbuf.go
+
+diff --git a/wgengine/netstack/netstack.go b/wgengine/netstack/netstack.go
+index de27614..33c2894 100644
+--- a/wgengine/netstack/netstack.go
++++ b/wgengine/netstack/netstack.go
+@@ -316,15 +316,19 @@ func setTCPBufSizes(ipstack *stack.Stack) error {
+ 	// the relationship between these Linux and gVisor tunables. The chosen
+ 	// values are biased towards higher throughput on high bandwidth-delay
+ 	// product paths, except on memory-constrained platforms.
++	//
++	// tailscale-ws: the knobs of relaypatch_tcpbuf.go set the receive
++	// buffer (P9).
++	rxDef, rxMax, _ := tcpRXBufSizes()
+ 	tcpRXBufOpt := tcpip.TCPReceiveBufferSizeRangeOption{
+ 		// Min is unused by gVisor at the time of writing, but partially plumbed
+ 		// for application by the TCP_WINDOW_CLAMP socket option.
+ 		Min: tcpRXBufMinSize,
+ 		// Default is used by gVisor at socket creation.
+-		Default: tcpRXBufDefSize,
++		Default: rxDef,
+ 		// Max is used by gVisor to cap the advertised receive window post-read.
+ 		// (tcp_moderate_rcvbuf=true, the default).
+-		Max: tcpRXBufMaxSize,
++		Max: rxMax,
+ 	}
+ 	tcpipErr := ipstack.SetTransportProtocolOption(tcp.ProtocolNumber, &tcpRXBufOpt)
+ 	if tcpipErr != nil {
+@@ -687,7 +691,14 @@ func (ns *Impl) Start(b LocalBackend) error {
+ 	default:
+ 		panic(fmt.Sprintf("unexpected type for LocalBackend: %T", b))
+ 	}
+-	tcpFwd := tcp.NewForwarder(ns.ipstack, tcpRXBufDefSize, maxInFlightConnectionAttempts(), ns.acceptTCP)
++	// tailscale-ws: the receive buffer of a forwarded connection is the
++	// knob TS_DEBUG_NETSTACK_TCP_RX_BUF_MB (P9).
++	rxDef, rxMax, err := tcpRXBufSizes()
++	if err != nil {
++		ns.logf("netstack: %v", err)
++	}
++	ns.logf("netstack: TCP receive buffer %d KiB, at most %d KiB", rxDef>>10, rxMax>>10)
++	tcpFwd := tcp.NewForwarder(ns.ipstack, rxDef, maxInFlightConnectionAttempts(), ns.acceptTCP)
+ 	udpFwd := udp.NewForwarder(ns.ipstack, ns.acceptUDPNoICMP)
+ 	ns.ipstack.SetTransportProtocolHandler(tcp.ProtocolNumber, ns.wrapTCPProtocolHandler(tcpFwd.HandlePacket))
+ 	ns.ipstack.SetTransportProtocolHandler(udp.ProtocolNumber, ns.wrapUDPProtocolHandler(udpFwd.HandlePacket))
+diff --git a/wgengine/netstack/relaypatch_p9_test.go b/wgengine/netstack/relaypatch_p9_test.go
+new file mode 100644
+index 0000000..0024ba2
+--- /dev/null
++++ b/wgengine/netstack/relaypatch_p9_test.go
+@@ -0,0 +1,56 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package netstack
++
++import (
++	"runtime"
++	"testing"
++
++	"gvisor.dev/gvisor/pkg/tcpip"
++	"gvisor.dev/gvisor/pkg/tcpip/stack"
++	"gvisor.dev/gvisor/pkg/tcpip/transport/tcp"
++	"tailscale.com/envknob"
++)
++
++// TestRelayPatchP9TCPRXBuf pins P9: the TCP receive buffer of netstack is
++// 8 MiB at the start and 32 MiB at most by default, the knobs set them, and
++// 0 gives the upstream values.
++func TestRelayPatchP9TCPRXBuf(t *testing.T) {
++	if runtime.GOOS == "ios" {
++		t.Skip("iOS keeps the upstream values")
++	}
++	const mib = 1 << 20
++	for _, tt := range []struct {
++		def, max         string
++		wantDef, wantMax int
++	}{
++		{"", "", 8 * mib, 32 * mib},
++		{"4", "64", 4 * mib, 64 * mib},
++		{"0", "0", tcpRXBufDefSize, tcpRXBufMaxSize},
++		{"16", "8", 16 * mib, 16 * mib}, // max is at least the default
++		{"x", "257", 8 * mib, 32 * mib},
++	} {
++		envknob.SetenvForTest(t, "TS_DEBUG_NETSTACK_TCP_RX_BUF_MB", tt.def)
++		envknob.SetenvForTest(t, "TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB", tt.max)
++		def, max, err := tcpRXBufSizes()
++		if def != tt.wantDef || max != tt.wantMax || (err != nil) != (tt.def == "x") {
++			t.Errorf("knobs %q %q: sizes %d %d, %v; want %d %d", tt.def, tt.max, def, max, err, tt.wantDef, tt.wantMax)
++		}
++	}
++
++	envknob.SetenvForTest(t, "TS_DEBUG_NETSTACK_TCP_RX_BUF_MB", "")
++	envknob.SetenvForTest(t, "TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB", "")
++	s := stack.New(stack.Options{TransportProtocols: []stack.TransportProtocolFactory{tcp.NewProtocol}})
++	defer s.Close()
++	if err := setTCPBufSizes(s); err != nil {
++		t.Fatal(err)
++	}
++	var opt tcpip.TCPReceiveBufferSizeRangeOption
++	if err := s.TransportProtocolOption(tcp.ProtocolNumber, &opt); err != nil {
++		t.Fatal(err)
++	}
++	if opt.Default != 8*mib || opt.Max != 32*mib {
++		t.Errorf("stack receive buffer %d %d, want %d %d", opt.Default, opt.Max, 8*mib, 32*mib)
++	}
++}
+diff --git a/wgengine/netstack/relaypatch_tcpbuf.go b/wgengine/netstack/relaypatch_tcpbuf.go
+new file mode 100644
+index 0000000..a6d8da3
+--- /dev/null
++++ b/wgengine/netstack/relaypatch_tcpbuf.go
+@@ -0,0 +1,70 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package netstack
++
++import (
++	"errors"
++	"fmt"
++	"runtime"
++	"strconv"
++
++	"tailscale.com/envknob"
++)
++
++// The TCP receive buffer of netstack (P9). gVisor advertises half of the
++// receive buffer as the receive window (wndFromSpace), and its auto tuning
++// (ModerateRecvBuf) grows the buffer slowly when the window limits the
++// sender: to two times the bytes of the last RTT, plus 16 segments. With the
++// upstream values (1 MiB at the start, 8 MiB at most) a forwarded inbound
++// connection on a path of 280 ms starts at a window of 512 KiB (1.9 MB/s)
++// and cannot pass 4 MiB (15 MB/s). The receive buffer is a limit: gVisor
++// allocates memory only for the data that it holds.
++//
++// The knob TS_DEBUG_NETSTACK_TCP_RX_BUF_MB (1 to 256) sets the receive
++// buffer of a new connection in MiB, 8 by default. The knob
++// TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB (1 to 256) sets the largest receive
++// buffer of the auto tuning in MiB, 32 by default. The value 0 gives the
++// upstream value (1 MiB, 8 MiB). iOS keeps the upstream values.
++
++const (
++	tcpRXBufMBDefault    = 8
++	tcpRXBufMaxMBDefault = 32
++	tcpRXBufMBMax        = 256
++)
++
++// tcpRXBufSizes returns the receive buffer of a new TCP connection of
++// netstack and the largest receive buffer of the auto tuning, in bytes.
++// A bad knob value gives the default and an error.
++func tcpRXBufSizes() (def, max int, err error) {
++	if runtime.GOOS == "ios" {
++		return tcpRXBufDefSize, tcpRXBufMaxSize, nil
++	}
++	def, err1 := parseTCPRXBufMB("TS_DEBUG_NETSTACK_TCP_RX_BUF_MB", envknob.String("TS_DEBUG_NETSTACK_TCP_RX_BUF_MB"), tcpRXBufMBDefault, tcpRXBufDefSize)
++	max, err2 := parseTCPRXBufMB("TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB", envknob.String("TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB"), tcpRXBufMaxMBDefault, tcpRXBufMaxSize)
++	return def, maxInt(def, max), errors.Join(err1, err2)
++}
++
++// parseTCPRXBufMB returns the size in bytes of the knob name with the value
++// v in MiB: defMB if v is empty, upstream if v is 0. A bad value gives
++// defMB and an error.
++func parseTCPRXBufMB(name, v string, defMB, upstream int) (int, error) {
++	if v == "" {
++		return defMB << 20, nil
++	}
++	n, err := strconv.Atoi(v)
++	if err != nil || n < 0 || n > tcpRXBufMBMax {
++		return defMB << 20, fmt.Errorf("%s=%q is not 0 to %d; using %d", name, v, tcpRXBufMBMax, defMB)
++	}
++	if n == 0 {
++		return upstream, nil
++	}
++	return n << 20, nil
++}
++
++func maxInt(a, b int) int {
++	if a > b {
++		return a
++	}
++	return b
++}
+-- 
+2.56.1
+

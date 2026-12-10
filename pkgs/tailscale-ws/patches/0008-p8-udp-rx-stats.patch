@@ -1,0 +1,373 @@
+From c08e915c32ee7eeff04dc716c2c5df81ecc84372 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 19:38:35 +0000
+Subject: [PATCH 08/11] wgengine/magicsock: log the UDP receive options and the
+ kernel drops, knob TS_DEBUG_UDP_RX_STATS (P8)
+
+Upstream file: wgengine/magicsock/magicsock.go (Conn.bindSocket,
+Conn.mkReceiveFunc). New files: net/batching/relaypatch_state_linux.go
+and relaypatch_state_other.go (batching.StateOf, batching.RXQOverflows),
+wgengine/magicsock/relaypatch_rxstats.go.
+
+Reason: upstream sets UDP_GRO and SO_RXQ_OVFL on Linux in each mode
+(userspace networking too), and counts the kernel drops in the
+clientmetric magicsock_udp_rxq_overflows (tailscale debug metrics), but
+it logs neither. With this patch, after a bind that changes them,
+magicsock logs for each UDP socket: recvmmsg, UDP_GRO, UDP_GSO,
+SO_RXQ_OVFL and SO_RCVBUF, for example "udp4 socket 0: recvmmsg=true
+UDP_GRO=true UDP_GSO=true SO_RXQ_OVFL=true SO_RCVBUF=425984 (asked
+7340032)". While packets arrive, it logs at most each 10 s the growth of
+the SO_RXQ_OVFL counter: "the kernel dropped N received UDP datagrams
+in 10s (UDP receive buffer full, SO_RXQ_OVFL; total M)". The knob
+TS_DEBUG_UDP_RX_STATS=false turns the log lines off.
+
+Evidence: the lab of P7 logged the same SO_RCVBUF (425984) as Colab, and
+the drop lines matched the growth of Udp RcvbufErrors of /proc/net/snmp.
+
+Test: wgengine/magicsock/relaypatch_p8_test.go, TestRelayPatchP8RxStats:
+the knob, the socket log line (once for the same state), and the drop
+line at most each 10 s (Linux only for the socket parts).
+
+Drop: when upstream logs the UDP receive options and drops.
+---
+ net/batching/relaypatch_state_linux.go   |  64 ++++++++++++++
+ net/batching/relaypatch_state_other.go   |  23 +++++
+ wgengine/magicsock/magicsock.go          |   4 +
+ wgengine/magicsock/relaypatch_p8_test.go |  89 +++++++++++++++++++
+ wgengine/magicsock/relaypatch_rxstats.go | 105 +++++++++++++++++++++++
+ 5 files changed, 285 insertions(+)
+ create mode 100644 net/batching/relaypatch_state_linux.go
+ create mode 100644 net/batching/relaypatch_state_other.go
+ create mode 100644 wgengine/magicsock/relaypatch_p8_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_rxstats.go
+
+diff --git a/net/batching/relaypatch_state_linux.go b/net/batching/relaypatch_state_linux.go
+new file mode 100644
+index 0000000..1ef0b49
+--- /dev/null
++++ b/net/batching/relaypatch_state_linux.go
+@@ -0,0 +1,64 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package batching
++
++import (
++	"net"
++
++	"golang.org/x/sys/unix"
++	"tailscale.com/types/nettype"
++)
++
++// SocketState describes the receive options of a UDP socket (P8).
++type SocketState struct {
++	Batching     bool // recvmmsg and sendmmsg ([TryUpgradeToConn] upgraded it)
++	GRO          bool // UDP_GRO is set
++	GSO          bool // UDP_SEGMENT is supported
++	RXQOverflows bool // SO_RXQ_OVFL is set: the clientmetric counts the drops
++	RcvBuf       int  // SO_RCVBUF in bytes (the kernel doubles the asked size); 0 if unknown
++}
++
++// StateOf returns the receive options of pconn: a [Conn] of
++// [TryUpgradeToConn], or a *net.UDPConn.
++func StateOf(pconn nettype.PacketConn) SocketState {
++	var s SocketState
++	var uc *net.UDPConn
++	switch c := pconn.(type) {
++	case *linuxBatchingConn:
++		s.Batching = true
++		s.GRO = c.rxOffload
++		s.GSO = c.txOffload.Load()
++		s.RXQOverflows = c.rxqOverflowsMetric != nil
++		uc = c.pc
++	case *net.UDPConn:
++		uc = c
++	}
++	if uc == nil {
++		return s
++	}
++	rc, err := uc.SyscallConn()
++	if err != nil {
++		return s
++	}
++	rc.Control(func(fd uintptr) {
++		if v, err := unix.GetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_RCVBUF); err == nil {
++			s.RcvBuf = v
++		}
++	})
++	return s
++}
++
++// RXQOverflows returns the value of the SO_RXQ_OVFL clientmetric of the
++// name given to [TryUpgradeToConn]: the datagrams that the kernel dropped
++// because the receive buffer of a socket was full. ok is false if no socket
++// has the metric.
++func RXQOverflows(name string) (n int64, ok bool) {
++	rxqOverflowsMetricsMu.Lock()
++	m := rxqOverflowsMetricsByName[name]
++	rxqOverflowsMetricsMu.Unlock()
++	if m == nil {
++		return 0, false
++	}
++	return m.Value(), true
++}
+diff --git a/net/batching/relaypatch_state_other.go b/net/batching/relaypatch_state_other.go
+new file mode 100644
+index 0000000..28676a1
+--- /dev/null
++++ b/net/batching/relaypatch_state_other.go
+@@ -0,0 +1,23 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build !linux
++
++package batching
++
++import "tailscale.com/types/nettype"
++
++// SocketState describes the receive options of a UDP socket (P8).
++type SocketState struct {
++	Batching     bool // recvmmsg and sendmmsg ([TryUpgradeToConn] upgraded it)
++	GRO          bool // UDP_GRO is set
++	GSO          bool // UDP_SEGMENT is supported
++	RXQOverflows bool // SO_RXQ_OVFL is set: the clientmetric counts the drops
++	RcvBuf       int  // SO_RCVBUF in bytes; 0 if unknown
++}
++
++// StateOf returns the receive options of pconn. Only Linux has them.
++func StateOf(pconn nettype.PacketConn) SocketState { return SocketState{} }
++
++// RXQOverflows reports no SO_RXQ_OVFL counter: only Linux has it.
++func RXQOverflows(name string) (n int64, ok bool) { return 0, false }
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+index 0fcd686..65cba5d 100644
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -1887,6 +1887,8 @@ func (c *Conn) mkReceiveFunc(cfg udpReceiveConfig) conn.ReceiveFunc {
+ 				readErrsSince = time.Time{}
+ 				healthItem.SetBroken(false)
+ 			}
++			// tailscale-ws: log the kernel drops of the sockets (P8).
++			maybeLogRXQOverflows(c.logf)
+ 
+ 			reportToCaller := false
+ 			for i, batchingPacket := range batchingPackets[:numMsgs] {
+@@ -4041,6 +4043,8 @@ func (c *Conn) bindSocket(ruc *RebindingUDPConn, network string, curPortFate cur
+ 			c.logf("magicsock: bindSocket: successfully listened %v port %d", network, port)
+ 		}
+ 		ruc.setConnLocked(pconns, c.udpSockets, network, c.controlKnobs)
++		// tailscale-ws: log the receive options of the sockets (P8).
++		c.logUDPSocketState(network, ruc)
+ 		if network == "udp4" {
+ 			c.health.SetUDP4Unbound(false)
+ 		}
+diff --git a/wgengine/magicsock/relaypatch_p8_test.go b/wgengine/magicsock/relaypatch_p8_test.go
+new file mode 100644
+index 0000000..7593b1d
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p8_test.go
+@@ -0,0 +1,89 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"fmt"
++	"runtime"
++	"strings"
++	"sync"
++	"testing"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/batching"
++	"tailscale.com/util/clientmetric"
++)
++
++// TestRelayPatchP8RxStats pins P8: the receive options of a bound socket
++// are logged, and the growth of the SO_RXQ_OVFL counter is logged at most
++// each 10 seconds. TS_DEBUG_UDP_RX_STATS=false turns the log lines off.
++func TestRelayPatchP8RxStats(t *testing.T) {
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RX_STATS", "")
++	if !rxStatsOn() {
++		t.Error("rxStatsOn() = false by default, want true")
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RX_STATS", "false")
++	if rxStatsOn() {
++		t.Error("rxStatsOn() = true with the knob false")
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RX_STATS", "")
++	if runtime.GOOS != "linux" {
++		t.Skip("the socket options and SO_RXQ_OVFL are Linux only")
++	}
++
++	var mu sync.Mutex
++	var lines []string
++	logf := func(format string, args ...any) {
++		mu.Lock()
++		defer mu.Unlock()
++		lines = append(lines, fmt.Sprintf(format, args...))
++	}
++	c, _ := newRxRingTestConn(t)
++	c.logf = logf
++	if s := batching.StateOf(c.pconn4.connAt(0)); !s.Batching || s.RcvBuf <= 0 {
++		t.Fatalf("StateOf = %+v, want batching and a SO_RCVBUF", s)
++	}
++	lastLogLines.Delete("udp4 socket 0")
++	c.pconn4.mu.Lock()
++	c.logUDPSocketState("udp4", &c.pconn4)
++	c.pconn4.mu.Unlock()
++	c.pconn4.mu.Lock()
++	c.logUDPSocketState("udp4", &c.pconn4) // the same state: no new line
++	c.pconn4.mu.Unlock()
++	if len(lines) != 1 || !strings.Contains(lines[0], "udp4 socket 0: recvmmsg=true") || !strings.Contains(lines[0], "SO_RCVBUF=") {
++		t.Fatalf("socket state log = %q, want one line", lines)
++	}
++
++	var m *clientmetric.Metric
++	for _, x := range clientmetric.Metrics() {
++		if x.Name() == rxqOverflowsMetricName {
++			m = x
++		}
++	}
++	if _, ok := batching.RXQOverflows(rxqOverflowsMetricName); !ok || m == nil {
++		t.Skip("the kernel does not support SO_RXQ_OVFL")
++	}
++	rxqLog.next.Store(0)
++	maybeLogRXQOverflows(logf) // the first check
++	lines = nil
++	m.Add(5)
++	maybeLogRXQOverflows(logf) // in the interval: no check
++	if len(lines) != 0 {
++		t.Fatalf("log in the interval: %q", lines)
++	}
++	rxqLog.next.Store(0)
++	maybeLogRXQOverflows(logf)
++	if len(lines) != 1 || !strings.Contains(lines[0], "dropped 5 received UDP datagrams in") {
++		t.Fatalf("drop log = %q, want one line with 5 drops", lines)
++	}
++	rxqLog.next.Store(0)
++	maybeLogRXQOverflows(logf) // no growth: no line
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RX_STATS", "false")
++	m.Add(1)
++	rxqLog.next.Store(0)
++	maybeLogRXQOverflows(logf)
++	if len(lines) != 1 {
++		t.Fatalf("log lines = %q, want no new line", lines)
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_rxstats.go b/wgengine/magicsock/relaypatch_rxstats.go
+new file mode 100644
+index 0000000..1700b7a
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_rxstats.go
+@@ -0,0 +1,105 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"fmt"
++	"sync"
++	"sync/atomic"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/batching"
++	"tailscale.com/tstime/mono"
++	"tailscale.com/types/logger"
++)
++
++// The receive diagnostics (P8). After a bind that changes them, magicsock
++// logs the receive options of each UDP socket: batched reads, UDP GRO, UDP
++// GSO, SO_RXQ_OVFL and SO_RCVBUF. While packets arrive, it logs at most each 10 seconds the
++// datagrams that the kernel dropped because a receive buffer was full (the
++// SO_RXQ_OVFL counter, clientmetric magicsock_udp_rxq_overflows).
++//
++// The knob TS_DEBUG_UDP_RX_STATS=false turns the log lines off. The
++// clientmetric is upstream and stays.
++
++// rxqOverflowsMetricName is the name that magicsock gives to
++// [batching.TryUpgradeToConn] (rebinding_conn.go).
++const rxqOverflowsMetricName = "magicsock_udp_rxq_overflows"
++
++// rxStatsLogInterval is the minimum time between two drop log lines.
++const rxStatsLogInterval = 10 * time.Second
++
++var rxStatsKnob = envknob.RegisterOptBool("TS_DEBUG_UDP_RX_STATS")
++
++// rxStatsOn reports whether the receive diagnostics log (default true).
++func rxStatsOn() bool {
++	v, ok := rxStatsKnob().Get()
++	return !ok || v
++}
++
++// logUDPSocketState logs the receive options of the bound sockets of ruc.
++// ruc.mu must be held.
++func (c *Conn) logUDPSocketState(network string, ruc *RebindingUDPConn) {
++	if !rxStatsOn() {
++		return
++	}
++	for i, pconn := range ruc.group.conns[:ruc.group.bound] {
++		s := batching.StateOf(pconn)
++		logIfChanged(c.logf, fmt.Sprintf("%s socket %d", network, i),
++			"magicsock: %s socket %d: recvmmsg=%v UDP_GRO=%v UDP_GSO=%v SO_RXQ_OVFL=%v SO_RCVBUF=%d (asked %d)",
++			network, i, s.Batching, s.GRO, s.GSO, s.RXQOverflows, s.RcvBuf, socketBufferSize)
++	}
++}
++
++// lastLogLines holds the last line that logIfChanged logged for each key.
++var lastLogLines sync.Map // string -> string
++
++// logIfChanged logs the line of format and args if it differs from the last
++// line of key. A rebind each few seconds thus logs no new line.
++func logIfChanged(logf logger.Logf, key, format string, args ...any) {
++	line := fmt.Sprintf(format, args...)
++	if old, ok := lastLogLines.Swap(key, line); ok && old.(string) == line {
++		return
++	}
++	logf("%s", line)
++}
++
++// rxqLog is the state of the drop log lines, shared by each socket (the
++// clientmetric is one counter for each socket).
++var rxqLog struct {
++	next atomic.Int64 // mono.Time of the next check
++
++	mu       sync.Mutex
++	last     int64     // the counter at the last check
++	lastTime mono.Time // the time of the last check
++}
++
++// maybeLogRXQOverflows logs the growth of the SO_RXQ_OVFL counter at most
++// each rxStatsLogInterval. The receive funcs call it after each read.
++func maybeLogRXQOverflows(logf logger.Logf) {
++	now := mono.Now()
++	if int64(now) < rxqLog.next.Load() || !rxStatsOn() {
++		return
++	}
++	rxqLog.next.Store(int64(now.Add(rxStatsLogInterval)))
++	total, ok := batching.RXQOverflows(rxqOverflowsMetricName)
++	if !ok {
++		return
++	}
++	rxqLog.mu.Lock()
++	delta, since := total-rxqLog.last, now.Sub(rxqLog.lastTime)
++	first := rxqLog.lastTime.IsZero()
++	rxqLog.last, rxqLog.lastTime = total, now
++	rxqLog.mu.Unlock()
++	if delta <= 0 {
++		return
++	}
++	if first {
++		logf("magicsock: the kernel dropped %d received UDP datagrams (UDP receive buffer full, SO_RXQ_OVFL)", total)
++		return
++	}
++	logf("magicsock: the kernel dropped %d received UDP datagrams in %v (UDP receive buffer full, SO_RXQ_OVFL; total %d)",
++		delta, since.Round(time.Second), total)
++}
+-- 
+2.56.1
+

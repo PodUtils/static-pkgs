@@ -1,0 +1,707 @@
+From fb7c98ffde6a9275ee157f9c0122357d376e6545 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 19:38:34 +0000
+Subject: [PATCH 07/11] wgengine/magicsock: receive ring for each UDP socket,
+ knob TS_DEBUG_UDP_RECV_RING_MB (P7)
+
+Upstream file: wgengine/magicsock/magicsock.go (Conn.mkReceiveFunc,
+connBind.Close, a field of Conn). New file: relaypatch_rxring.go (rxRing,
+Conn.rxRingReadFunc, Conn.drainRxRing).
+
+Reason: on Linux, the receive func of a UDP socket reads it only when
+wireguard-go calls it, and wireguard-go gives a slab of 128 KiB. With UDP
+GRO on, the slot of recvmmsg is 64 KiB, thus one read gets 2 datagrams
+when the kernel does not coalesce them. When the socket cannot get
+SO_RCVBUFFORCE (no CAP_NET_ADMIN), its receive buffer is 416 KiB, and a
+stall of the reader causes drops. With this patch, one drain goroutine
+for each socket reads up to 128 datagrams for each recvmmsg into a ring
+in user space (32 MiB by default). The receive func copies up to the
+slab of wireguard-go from the ring, one datagram after the other. The
+ring drops a datagram only when it is full: the clientmetric
+magicsock_udp_recv_ring_overflow counts it, and a log line gives the
+peak fill and the drops at most each 10 s. The knob
+TS_DEBUG_UDP_RECV_RING_MB (0 to 1024) sets the size of the ring in MiB;
+0 turns the ring off. The ring starts only on a socket with batched
+reads (Linux recvmmsg). connBind.Close changes the ring generation, and
+the drain goroutine of an older ring stops.
+
+Evidence: a lab (headscale v0.29.8, two tailscaled 1.106.4 in
+network namespaces, netem 70 ms each way, receiver unprivileged in
+userspace networking with SO_RCVBUF 425984, as Colab): iperf3 into the
+receiver, 10 s. The ring alone does not remove the drops: a burst of
+the sender arrives in the socket faster than a reader can read it (see
+P10). Upstream: 1 stream 4.64 MB/s, 117 RcvbufErrors; 4 streams
+3.26 MB/s, 876 RcvbufErrors. P7 alone: 1 stream 5.95 MB/s, 52
+RcvbufErrors; 4 streams 3.72 MB/s, 427 RcvbufErrors. The ring peak was
+0.8 to 1.6 MiB, with no ring overflow.
+
+Test: wgengine/magicsock/relaypatch_p7_test.go, TestRelayPatchP7RecvRing
+(the knob; the FIFO, the wrap and the overflow of the ring; the errors;
+4 MB into a loopback socket while the consumer stalls, all in order) and
+TestRelayPatchP7ReadFunc (the read func with and without the ring, and
+net.ErrClosed after the close). The socket tests are Linux only.
+
+Drop: when upstream drains its UDP sockets independently of
+wireguard-go.
+---
+ wgengine/magicsock/magicsock.go          |  11 +-
+ wgengine/magicsock/relaypatch_p7_test.go | 277 ++++++++++++++++++++
+ wgengine/magicsock/relaypatch_rxring.go  | 319 +++++++++++++++++++++++
+ 3 files changed, 606 insertions(+), 1 deletion(-)
+ create mode 100644 wgengine/magicsock/relaypatch_p7_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_rxring.go
+
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+index 976c3e2..0fcd686 100644
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -291,6 +291,10 @@ type Conn struct {
+ 	closed  bool        // Close was called
+ 	closing atomic.Bool // Close is in progress (or done)
+ 
++	// rxRingGen is the generation of the receive rings (P7). connBind.Close
++	// increments it, and the drain goroutine of an older ring stops.
++	rxRingGen atomic.Uint64
++
+ 	// derpCleanupTimer is the timer that fires to occasionally clean
+ 	// up idle DERP connections. It's only used when there is a non-home
+ 	// DERP connection in use.
+@@ -1830,6 +1834,9 @@ func (c *Conn) mkReceiveFunc(cfg udpReceiveConfig) conn.ReceiveFunc {
+ 	// epCache caches an epAddr->endpoint for hot flows.
+ 	var epCache epAddrEndpointCache
+ 	var batchingPackets []batching.ReceivedPacket
++	// tailscale-ws: readBatch reads from the receive ring of the socket
++	// (P7, relaypatch_rxring.go), or from the socket when the ring is off.
++	readBatch := c.rxRingReadFunc(cfg, name)
+ 
+ 	return func(slab []byte, packets []conn.ReceivedPacket) (int, error) {
+ 		if buildfeatures.HasHealth && healthItem != nil {
+@@ -1847,7 +1854,7 @@ func (c *Conn) mkReceiveFunc(cfg udpReceiveConfig) conn.ReceiveFunc {
+ 			if c.connCtx.Err() != nil {
+ 				return 0, net.ErrClosed
+ 			}
+-			numMsgs, err := ruc.ReadBatch(cfg.socket, slab, batchingPackets)
++			numMsgs, err := readBatch(slab, batchingPackets)
+ 			if err != nil {
+ 				if neterror.PacketWasTruncated(err) {
+ 					continue
+@@ -3727,6 +3734,8 @@ func (c *connBind) Close() error {
+ 		return nil
+ 	}
+ 	c.closed = true
++	// tailscale-ws: stop the drain goroutines of the receive rings (P7).
++	c.rxRingGen.Add(1)
+ 	// Unblock all outstanding receives.
+ 	c.pconn4.Close()
+ 	c.pconn6.Close()
+diff --git a/wgengine/magicsock/relaypatch_p7_test.go b/wgengine/magicsock/relaypatch_p7_test.go
+new file mode 100644
+index 0000000..6f98486
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p7_test.go
+@@ -0,0 +1,277 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"bytes"
++	"context"
++	"encoding/binary"
++	"errors"
++	"net"
++	"net/netip"
++	"runtime"
++	"testing"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/batching"
++	"tailscale.com/types/nettype"
++)
++
++// TestRelayPatchP7RecvRing pins P7: the receive ring keeps the datagrams in
++// order, drops on overflow, returns errors after the packets, and holds a
++// burst larger than the kernel receive buffer while the consumer stalls.
++func TestRelayPatchP7RecvRing(t *testing.T) {
++	t.Run("knob", func(t *testing.T) {
++		envknob.SetenvForTest(t, "TS_DEBUG_UDP_RECV_RING_MB", "")
++		if got := rxRingSize(); got != 32<<20 {
++			t.Errorf("default size = %d, want %d", got, 32<<20)
++		}
++		envknob.SetenvForTest(t, "TS_DEBUG_UDP_RECV_RING_MB", "0")
++		if got := rxRingSize(); got != 0 {
++			t.Errorf("size with knob 0 = %d, want 0", got)
++		}
++		for v, want := range map[string]int{"0": 0, "1": 1, "64": 64, "1024": 1024, "1025": 32, "-1": 32, "x": 32, " 8": 32} {
++			got, err := parseRxRingMB(v)
++			if got != want || (err != nil) != (want == 32 && v != "") {
++				t.Errorf("parseRxRingMB(%q) = %d, %v; want %d", v, got, err, want)
++			}
++		}
++	})
++	t.Run("ring", testRxRingFIFO)
++	t.Run("errors", testRxRingErrors)
++	t.Run("socket", testRxRingSocket)
++}
++
++func rxPkt(seq, size int) []byte {
++	b := make([]byte, size)
++	binary.BigEndian.PutUint32(b, uint32(seq))
++	for i := 4; i < size; i++ {
++		b[i] = byte(seq + i)
++	}
++	return b
++}
++
++func testRxRingFIFO(t *testing.T) {
++	r := newRxRing(4096)
++	src := netip.MustParseAddrPort("192.0.2.1:41641")
++	push := func(seq int) bool {
++		r.mu.Lock()
++		defer r.mu.Unlock()
++		return r.pushLocked(rxPkt(seq, 1500), src)
++	}
++	slab := make([]byte, 1600)
++	packets := make([]batching.ReceivedPacket, 4)
++	readOne := func(want int) {
++		t.Helper()
++		n, err := r.read(slab, packets)
++		if err != nil || n != 1 {
++			t.Fatalf("read = %d, %v; want 1 packet", n, err)
++		}
++		p := packets[0]
++		if p.Source != src || !bytes.Equal(slab[p.Offset:p.Offset+p.Size], rxPkt(want, 1500)) {
++			t.Fatalf("read packet %d: wrong bytes or source %v", want, p.Source)
++		}
++	}
++	if !push(1) || !push(2) {
++		t.Fatal("push of 2 packets of 1500 bytes into 4096 bytes failed")
++	}
++	if push(3) {
++		t.Fatal("push of a third packet did not overflow")
++	}
++	readOne(1)
++	if !push(3) { // wraps to the start of the buffer
++		t.Fatal("push after a read did not wrap")
++	}
++	if push(4) {
++		t.Fatal("push into a full wrapped ring did not overflow")
++	}
++	readOne(2)
++	readOne(3)
++	if r.qn != 0 || r.held != 0 || r.w != 0 {
++		t.Fatalf("empty ring: qn %d held %d w %d", r.qn, r.held, r.w)
++	}
++	// Many packets in one read, one after the other in slab.
++	for i := range 3 {
++		r.mu.Lock()
++		r.pushLocked(rxPkt(10+i, 1000), src)
++		r.mu.Unlock()
++	}
++	big := make([]byte, 4000)
++	n, err := r.read(big, packets)
++	if err != nil || n != 3 {
++		t.Fatalf("read = %d, %v; want 3", n, err)
++	}
++	for i := range 3 {
++		p := packets[i]
++		if p.Offset != i*1000 || !bytes.Equal(big[p.Offset:p.Offset+p.Size], rxPkt(10+i, 1000)) {
++			t.Fatalf("packet %d at %d: wrong bytes", i, p.Offset)
++		}
++	}
++}
++
++func testRxRingErrors(t *testing.T) {
++	r := newRxRing(1 << 20)
++	src := netip.MustParseAddrPort("192.0.2.1:41641")
++	errRead := errors.New("read error")
++	r.mu.Lock()
++	r.pushLocked(rxPkt(1, 100), src)
++	r.pushLocked(rxPkt(2, 3000), src) // larger than the slab of the read
++	r.mu.Unlock()
++	r.setErr(errRead, false)
++	slab := make([]byte, 2000)
++	packets := make([]batching.ReceivedPacket, 8)
++	if n, err := r.read(slab, packets); n != 1 || err != nil {
++		t.Fatalf("read 1 = %d, %v; want 1 packet", n, err)
++	}
++	if n, err := r.read(slab, packets); n != 0 || err != errRead {
++		t.Fatalf("read 2 = %d, %v; want the read error (the large packet is dropped)", n, err)
++	}
++	r.setErr(net.ErrClosed, true)
++	r.setErr(errRead, false)
++	for range 2 {
++		if _, err := r.read(slab, packets); !errors.Is(err, net.ErrClosed) {
++			t.Fatalf("read after close = %v, want net.ErrClosed", err)
++		}
++	}
++}
++
++func testRxRingSocket(t *testing.T) {
++	if runtime.GOOS != "linux" {
++		t.Skip("the receive ring needs batched reads (Linux recvmmsg)")
++	}
++	c, uc := newRxRingTestConn(t)
++	tx, err := net.DialUDP("udp4", nil, uc.LocalAddr().(*net.UDPAddr))
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer tx.Close()
++	r := newRxRing(8 << 20)
++	go c.drainRxRing(r, &c.pconn4, 0, c.rxRingGen.Load(), "ReceiveIPv4-test")
++
++	// The consumer stalls while 4 MB arrive, 10 times SO_RCVBUF. The sender
++	// waits for the drain goroutine after each 64 KB, as a kernel buffer of
++	// 208 KiB holds that.
++	const total, size, chunk = 4000, 1000, 64
++	before := metricRecvRingOverflow.Value()
++	for i := 1; i <= total; i++ {
++		if _, err := tx.Write(rxPkt(i, size)); err != nil {
++			t.Fatal(err)
++		}
++		if i%chunk == 0 || i == total {
++			waitRingCount(t, r, i)
++		}
++	}
++	slab := make([]byte, 2*batching.ReadSlabMultiple)
++	packets := make([]batching.ReceivedPacket, 128)
++	for got := 1; got <= total; {
++		n, err := r.read(slab, packets)
++		if err != nil {
++			t.Fatalf("read: %v", err)
++		}
++		for _, p := range packets[:n] {
++			if !bytes.Equal(slab[p.Offset:p.Offset+p.Size], rxPkt(got, size)) {
++				t.Fatalf("datagram %d: wrong bytes or order", got)
++			}
++			got++
++		}
++	}
++	if v := metricRecvRingOverflow.Value() - before; v != 0 {
++		t.Errorf("ring overflow metric grew by %d, want 0", v)
++	}
++
++	// connBind.Close changes the generation and closes the socket.
++	c.rxRingGen.Add(1)
++	uc.Close()
++	if _, err := r.read(slab, packets); !errors.Is(err, net.ErrClosed) {
++		t.Fatalf("read after close = %v, want net.ErrClosed", err)
++	}
++}
++
++// TestRelayPatchP7ReadFunc pins the start of the ring: the read function
++// of a receive func reads through a ring on a batching socket, and directly
++// with TS_DEBUG_UDP_RECV_RING_MB=0.
++func TestRelayPatchP7ReadFunc(t *testing.T) {
++	if runtime.GOOS != "linux" {
++		t.Skip("the receive ring needs batched reads (Linux recvmmsg)")
++	}
++	for _, knob := range []string{"0", "4"} {
++		t.Run("ring_mb_"+knob, func(t *testing.T) {
++			envknob.SetenvForTest(t, "TS_DEBUG_UDP_RECV_RING_MB", knob)
++			c, uc := newRxRingTestConn(t)
++			read := c.rxRingReadFunc(udpReceiveConfig{ruc: &c.pconn4, family: "ReceiveIPv4-test"}, "ReceiveIPv4-test")
++			tx, err := net.DialUDP("udp4", nil, uc.LocalAddr().(*net.UDPAddr))
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer tx.Close()
++			for i := range 3 {
++				if _, err := tx.Write(rxPkt(i, 500)); err != nil {
++					t.Fatal(err)
++				}
++			}
++			slab := make([]byte, 2*batching.ReadSlabMultiple)
++			packets := make([]batching.ReceivedPacket, 128)
++			got := 0
++			deadline := time.Now().Add(10 * time.Second)
++			for got < 3 && time.Now().Before(deadline) {
++				n, err := read(slab, packets)
++				if err != nil {
++					t.Fatal(err)
++				}
++				for _, p := range packets[:n] {
++					if !bytes.Equal(slab[p.Offset:p.Offset+p.Size], rxPkt(got, 500)) {
++						t.Fatalf("datagram %d: wrong bytes or order", got)
++					}
++					got++
++				}
++			}
++			if got != 3 {
++				t.Fatalf("got %d datagrams, want 3", got)
++			}
++			c.rxRingGen.Add(1)
++			uc.Close()
++			if _, err := read(slab, packets); !errors.Is(err, net.ErrClosed) {
++				t.Fatalf("read after close = %v, want net.ErrClosed", err)
++			}
++		})
++	}
++}
++
++// newRxRingTestConn returns a minimal Conn with a loopback UDP socket as
++// its IPv4 socket 0.
++func newRxRingTestConn(t *testing.T) (*Conn, *net.UDPConn) {
++	t.Helper()
++	uc, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { uc.Close() })
++	c := newConn(t.Logf)
++	c.connCtx, c.connCtxCancel = context.WithCancel(t.Context())
++	t.Cleanup(c.connCtxCancel)
++	c.pconn4.setConnLocked([]nettype.PacketConn{uc}, 1, "udp4", nil)
++	if _, ok := c.pconn4.connAt(0).(batching.Conn); !ok {
++		t.Skip("the socket does not support batched reads")
++	}
++	return c, uc
++}
++
++// waitRingCount waits until r holds want datagrams.
++func waitRingCount(t *testing.T, r *rxRing, want int) {
++	t.Helper()
++	deadline := time.Now().Add(10 * time.Second)
++	for {
++		r.mu.Lock()
++		n := r.qn
++		r.mu.Unlock()
++		if n >= want {
++			return
++		}
++		if time.Now().After(deadline) {
++			t.Fatalf("the ring holds %d datagrams after 10s, want %d", n, want)
++		}
++		time.Sleep(time.Millisecond)
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_rxring.go b/wgengine/magicsock/relaypatch_rxring.go
+new file mode 100644
+index 0000000..8414a5b
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_rxring.go
+@@ -0,0 +1,319 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"errors"
++	"fmt"
++	"net"
++	"net/netip"
++	"runtime"
++	"strconv"
++	"sync"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/batching"
++	"tailscale.com/net/neterror"
++	"tailscale.com/tstime/mono"
++	"tailscale.com/util/clientmetric"
++)
++
++// The receive ring (P7). On Linux, one drain goroutine for each UDP socket
++// reads datagrams with recvmmsg into a large ring in user space. The
++// [conn.ReceiveFunc] of the socket reads from the ring. Thus the reads of the
++// socket do not wait for wireguard-go, the GC or netstack, and a burst
++// that is larger than the receive buffer of the kernel (SO_RCVBUF, 416 KiB
++// when SO_RCVBUFFORCE is not permitted) is not dropped by the kernel.
++//
++// The knob TS_DEBUG_UDP_RECV_RING_MB (0 to 1024) sets the size of each ring
++// in MiB; 0 turns the ring off. The default is 32.
++
++const (
++	rxRingMBDefault = 32
++	rxRingMBMax     = 1024
++
++	// rxRingReadSlots is the number of recvmmsg slots of each read of the
++	// drain goroutine (64 coalesced UDP GRO messages, or 128 datagrams).
++	rxRingReadSlots = 64
++
++	// rxRingBytesForDesc is the ring bytes for each packet descriptor: a
++	// ring holds at most size/rxRingBytesForDesc packets.
++	rxRingBytesForDesc = 512
++
++	// rxRingLogInterval is the minimum time between two log lines of a ring.
++	rxRingLogInterval = 10 * time.Second
++
++	// rxRingLogPeak is the peak fill of a ring that causes a log line: more
++	// than the kernel receive buffer holds when it cannot be forced.
++	rxRingLogPeak = 512 << 10
++)
++
++// metricRecvRingOverflow counts the datagrams that the receive rings
++// dropped because they were full.
++var metricRecvRingOverflow = clientmetric.NewCounter("magicsock_udp_recv_ring_overflow")
++
++// rxRingSize returns the size in bytes of a receive ring: the knob
++// TS_DEBUG_UDP_RECV_RING_MB in MiB, else 32 MiB. 0 means no ring.
++func rxRingSize() int {
++	n, _ := parseRxRingMB(envknob.String("TS_DEBUG_UDP_RECV_RING_MB"))
++	return n << 20
++}
++
++// parseRxRingMB returns the ring size in MiB of the knob value v. A bad
++// value gives the default and an error.
++func parseRxRingMB(v string) (int, error) {
++	if v == "" {
++		return rxRingMBDefault, nil
++	}
++	n, err := strconv.Atoi(v)
++	if err != nil || n < 0 || n > rxRingMBMax {
++		return rxRingMBDefault, fmt.Errorf("TS_DEBUG_UDP_RECV_RING_MB=%q is not 0 to %d; using %d", v, rxRingMBMax, rxRingMBDefault)
++	}
++	return n, nil
++}
++
++// rxRingPkt describes one datagram in an [rxRing].
++type rxRingPkt struct {
++	off, size int32
++	src       netip.AddrPort
++}
++
++// rxRing is a FIFO of datagrams in one byte buffer. The drain goroutine is
++// the only producer; the [conn.ReceiveFunc] of the socket is the only
++// consumer.
++type rxRing struct {
++	mu   sync.Mutex
++	cond sync.Cond // signaled when a packet or an error is added
++
++	buf  []byte
++	w    int // the end of the newest packet in buf; 0 when empty
++	held int // the bytes of the packets in the ring
++	q    []rxRingPkt
++	qh   int // the index in q of the oldest packet
++	qn   int // the number of packets in q
++
++	err    error         // the error for the consumer, or nil
++	closed bool          // err is terminal
++	done   chan struct{} // closed when closed is set
++
++	peak     int   // the largest held since the last log
++	overflow int64 // the packets dropped since the last log
++}
++
++func newRxRing(size int) *rxRing {
++	r := &rxRing{
++		buf:  make([]byte, size),
++		q:    make([]rxRingPkt, max(size/rxRingBytesForDesc, 1024)),
++		done: make(chan struct{}),
++	}
++	r.cond.L = &r.mu
++	return r
++}
++
++// pushLocked copies p into the ring. It returns false, and copies nothing,
++// if the ring is full.
++func (r *rxRing) pushLocked(p []byte, src netip.AddrPort) bool {
++	n := len(p)
++	if n == 0 || n > len(r.buf) || r.qn == len(r.q) {
++		return false
++	}
++	off := 0
++	if r.qn > 0 {
++		rd := int(r.q[r.qh].off)
++		switch {
++		case r.w > rd && r.w+n <= len(r.buf): // after the newest packet
++			off = r.w
++		case r.w > rd && n <= rd: // wrap to the start of buf
++			off = 0
++		case r.w <= rd && r.w+n <= rd: // wrapped: before the oldest packet
++			off = r.w
++		default:
++			return false
++		}
++	}
++	copy(r.buf[off:], p)
++	i := (r.qh + r.qn) % len(r.q)
++	r.q[i] = rxRingPkt{off: int32(off), size: int32(n), src: src}
++	r.qn++
++	r.w = off + n
++	r.held += n
++	r.peak = max(r.peak, r.held)
++	return true
++}
++
++// popLocked removes the oldest packet.
++func (r *rxRing) popLocked() {
++	r.held -= int(r.q[r.qh].size)
++	r.qh = (r.qh + 1) % len(r.q)
++	r.qn--
++	if r.qn == 0 {
++		r.qh, r.w = 0, 0
++	}
++}
++
++// setErr gives err to the consumer. A terminal error stops the ring.
++func (r *rxRing) setErr(err error, terminal bool) {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	if r.closed {
++		return
++	}
++	if terminal || r.err == nil {
++		r.err = err
++	}
++	if terminal {
++		r.closed = true
++		close(r.done)
++	}
++	r.cond.Broadcast()
++}
++
++// isClosed reports whether a terminal error stopped the ring.
++func (r *rxRing) isClosed() bool {
++	select {
++	case <-r.done:
++		return true
++	default:
++		return false
++	}
++}
++
++// read waits for packets or an error. It copies the oldest packets into
++// slab, one after the other, and describes them in packets. A terminal
++// error is returned at once; another error is returned when the ring is
++// empty.
++func (r *rxRing) read(slab []byte, packets []batching.ReceivedPacket) (int, error) {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	for {
++		for r.qn == 0 && r.err == nil {
++			r.cond.Wait()
++		}
++		if r.closed {
++			return 0, r.err
++		}
++		if r.qn == 0 {
++			err := r.err
++			r.err = nil
++			return 0, err
++		}
++		n, off := 0, 0
++		for n < len(packets) && r.qn > 0 {
++			p := r.q[r.qh]
++			size := int(p.size)
++			if off+size > len(slab) {
++				if n > 0 {
++					break
++				}
++				// The packet is larger than slab: drop it.
++				r.popLocked()
++				r.overflow++
++				metricRecvRingOverflow.Add(1)
++				continue
++			}
++			copy(slab[off:], r.buf[p.off:int(p.off)+size])
++			packets[n] = batching.ReceivedPacket{Offset: off, Size: size, Source: p.src}
++			off += size
++			n++
++			r.popLocked()
++		}
++		if n > 0 {
++			return n, nil
++		}
++	}
++}
++
++// rxRingReadFunc returns the read function of the [conn.ReceiveFunc] of
++// cfg: [RebindingUDPConn.ReadBatch], or the read of a receive ring when the
++// ring is on. The ring starts at the first read of a socket that supports
++// batched reads (Linux recvmmsg).
++func (c *Conn) rxRingReadFunc(cfg udpReceiveConfig, name string) func([]byte, []batching.ReceivedPacket) (int, error) {
++	ruc := cfg.ruc
++	size := 0
++	if runtime.GOOS == "linux" {
++		size = rxRingSize()
++		if _, err := parseRxRingMB(envknob.String("TS_DEBUG_UDP_RECV_RING_MB")); err != nil && cfg.socket == 0 {
++			c.logf("magicsock: %v", err)
++		}
++	}
++	gen := c.rxRingGen.Load()
++	var ring *rxRing
++	return func(slab []byte, packets []batching.ReceivedPacket) (int, error) {
++		if ring == nil && size > 0 {
++			if _, ok := ruc.connAt(cfg.socket).(batching.Conn); ok {
++				ring = newRxRing(size)
++				c.logf("magicsock: %s: receive ring of %d MiB", name, size>>20)
++				go c.drainRxRing(ring, ruc, cfg.socket, gen, name)
++			}
++		}
++		if ring != nil {
++			return ring.read(slab, packets)
++		}
++		return ruc.ReadBatch(cfg.socket, slab, packets)
++	}
++}
++
++// drainRxRing reads socket sock of ruc into r until the socket is closed,
++// c is closed, or connBind.Close changes the ring generation from gen.
++func (c *Conn) drainRxRing(r *rxRing, ruc *RebindingUDPConn, sock int, gen uint64, name string) {
++	slab := make([]byte, rxRingReadSlots*batching.ReadSlabMultiple)
++	packets := make([]batching.ReceivedPacket, rxRingReadSlots*batching.MinimumReadBatchSize)
++	nextLog := mono.Now().Add(rxRingLogInterval)
++	for {
++		n, err := ruc.ReadBatch(sock, slab, packets)
++		if r.isClosed() {
++			return
++		}
++		if c.connCtx.Err() != nil || c.rxRingGen.Load() != gen {
++			// A batch read after a rebind of a closed bind is lost here.
++			r.setErr(net.ErrClosed, true)
++			return
++		}
++		if err != nil {
++			if neterror.PacketWasTruncated(err) {
++				continue
++			}
++			if errors.Is(err, net.ErrClosed) {
++				r.setErr(err, true)
++				return
++			}
++			// The consumer logs the error and rebinds; pace the reads.
++			r.setErr(err, false)
++			select {
++			case <-c.connCtx.Done():
++			case <-time.After(readErrRetryDelay):
++			}
++			continue
++		}
++		var dropped int64
++		r.mu.Lock()
++		for _, p := range packets[:n] {
++			if p.Size == 0 {
++				continue
++			}
++			if !r.pushLocked(slab[p.Offset:p.Offset+p.Size], p.Source) {
++				dropped++
++			}
++		}
++		r.overflow += dropped
++		r.cond.Signal()
++		var peak int
++		var overflow int64
++		now := mono.Now()
++		logNow := now.After(nextLog)
++		if logNow {
++			peak, overflow = r.peak, r.overflow
++			r.peak, r.overflow = r.held, 0
++			nextLog = now.Add(rxRingLogInterval)
++		}
++		r.mu.Unlock()
++		if dropped > 0 {
++			metricRecvRingOverflow.Add(dropped)
++		}
++		if logNow && (overflow > 0 || peak >= rxRingLogPeak) {
++			c.logf("magicsock: %s: receive ring: peak %d KiB of %d MiB, %d datagrams dropped (ring full)", name, peak>>10, len(r.buf)>>20, overflow)
++		}
++	}
++}
+-- 
+2.56.1
+
