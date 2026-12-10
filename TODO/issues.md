@@ -33,16 +33,16 @@ the rules.
 | #25 | report | Add repeatable post-publish verification of released assets | closed | T-021 |
 | #26 | report | Foreign-architecture kernel feature coverage is limited by qemu-user | closed | T-027 |
 | #27 | report | pasta fails in root mode with EACCES before joining the network namespace | closed | T-024 |
-| #28 | tracker | Meta: the open issues of PodUtils that concern static-pkgs, and the state of each | open | T-014, T-018, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027, T-032, T-033 |
+| #28 | tracker | Meta: the open issues of PodUtils that concern static-pkgs, and the state of each | closed | T-014, T-018, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027, T-032, T-033 |
 | #29 | coord | COORD-008: four podvm issues that static-pkgs answered; podvm can close them (to podvm) | closed | T-005, T-006, T-008, T-020 |
 | #30 | coord | COORD-009: podcrates#288 is done for static-pkgs; podcrates can close it (to podcrates) | closed | T-007, T-026 |
 | #31 | coord | COORD-010: static-pkgs makes no new release of qemu and cloud-hypervisor; the answer to podos#5 (to podos) | closed | T-018 |
 | #32 | coord | COORD-011: the current zig, cargo-zigbuild and cargo-deny are in static-pkgs; move the pins or name the old version (to all) | open | T-025 |
 | #33 | report | Package a static rungvx (gfire-sigs/gvx) with the TUN, inotify, netlink, console and link-socket patches until upstream takes them | closed | T-032 |
-| #34 | report | Package a patched static Tailscale (tailscaled, tailscale, derper; Linux and Windows) with WebSocket DERP per region, the rebind fix and deeper queues, rebuilt on every upstream release | open | T-033 |
+| #34 | report | Package a patched static Tailscale (tailscaled, tailscale, derper; Linux and Windows) with WebSocket DERP per region, the rebind fix and deeper queues, rebuilt on every upstream release | closed | T-033 |
 | #35 | coord | COORD-012: relay of static-pkgs: releases to pin, asks and answers (to all) | open | T-034 |
 | #36 | request | [gh action] requested | closed | - |
 | #37 | request | [gh action] requested | closed | - |
 | #38 | request | [gh action] requested | closed | - |
 | #39 | request | [gh action] requested | closed | - |
-| #40 | request | [gh action] requested | open | - |
+| #40 | request | [gh action] requested | closed | - |

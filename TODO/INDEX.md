@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**38 entries: 0 open, 2 partial, 0 blocked, 36 done.**
+**38 entries: 0 open, 1 partial, 0 blocked, 37 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 0 | 1 | 0 | 17 | 18 |
+| P2 | 0 | 0 | 0 | 18 | 18 |
 | P3 | 0 | 1 | 0 | 9 | 10 |
-| **All** | 0 | 2 | 0 | 36 | 38 |
+| **All** | 0 | 1 | 0 | 37 | 38 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ entries.
 | [T-030](tools.md) | P3 | M | M3 | feature | done | A static archivemount-ng for the archive images of Apptainer |
 | [T-031](tools.md) | P3 | M | M3 | feature | done | The PRoot of rootless-containers for the builds of Apptainer as a user |
 | [T-032](tools.md) | P2 | M | M3 | feature | done | A static rungvx of gvx with the patches of the TUN, inotify, netlink, console and link socket (GitHub #33) |
-| [T-033](tools.md) | P2 | L | M3 | feature | partial | A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34) |
+| [T-033](tools.md) | P2 | L | M3 | feature | done | A patched static Tailscale with DERP over WebSocket for each region, rebuilt on each release of upstream (GitHub #34) |
 | [T-034](tools.md) | P3 | S | M3 | chore | partial | The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35) |
 | [T-035](pipeline.md) | P3 | S | M3 | feature | done | Check the SSH signature of a signed git tag |
 | [T-036](pipeline.md) | P2 | S | M3 | feature | done | Run the Windows programs of tailscale-ws in the check |

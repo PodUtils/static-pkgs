@@ -118,7 +118,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | swtpm | published | [swtpm](pkgs/swtpm/README.md) | [`swtpm-0.10.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/swtpm-0.10.2.1) | source | podcrates, podssh (survey T-015) |
 | tailcat | published | [tailcat](pkgs/tailcat/README.md) | [`tailcat-0.8.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailcat-0.8.0.1) | mirror | owner |
 | tailscale | published | [tailscale](pkgs/tailscale/README.md) | [`tailscale-1.106.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-1.106.3.1) | mirror | owner |
-| tailscale-ws | published | [tailscale-ws](pkgs/tailscale-ws/README.md) | [`tailscale-ws-1.106.4`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-ws-1.106.4) | source | GitHub #34 |
+| tailscale-ws | published | [tailscale-ws](pkgs/tailscale-ws/README.md) | [`tailscale-ws-1.106.4.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-ws-1.106.4.1) | source | GitHub #34 |
 | tar | published | [tar](pkgs/tar/README.md) | [`tar-1.35.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tar-1.35.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8.2`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8.2) | source | issue #1 |
 | tree | published | [tree](pkgs/tree/README.md) | [`tree-2.2.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tree-2.2.1.1) | source | owner |

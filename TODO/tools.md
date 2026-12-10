@@ -1395,7 +1395,7 @@ socket) inside a guest; the arm64 sandbox runs only in CI.
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -1481,8 +1481,11 @@ each release of upstream.
   (check-static, `--version`, the start of `tailscaled` in userspace
   mode under qemu-user, the scratch container, `scripts/pkg.py linked`).
   armv6 runs with `QEMU_CPU=arm1176`.
-* Not measured: the Windows hosts of `release.yml` on GitHub, the installer on Windows, a scheduled run on
-  GitHub, and the throughput of the binaries of this package.
+* Measured 2026-12-10: the release `tailscale-ws-1.106.4.1` is published
+  (see `## Done`).
+* Not measured: the installer on a real Windows, the throughput of the
+  binaries against a live derper, and the first run of the scheduled
+  publish on GitHub.
 
 ## Approach
 
@@ -1563,6 +1566,32 @@ python3 -I scripts/bump_tailscale_ws_test.py
 python3 -I scripts/bump-tailscale-ws.py --dry-run   # exit 10 while v1.106.4 is the latest tag
 actionlint .github/workflows/tailscale-ws-upstream.yml
 ```
+
+## Done
+
+2026-12-10. Steps 1 to 4 of the Approach are done: the Linux build with P1
+to P6, windows-amd64 with the installer, and the scheduled publish in the
+recipe (`tailscale-ws-upstream.yml`, `scripts/bump-tailscale-ws.py`).
+
+The release `tailscale-ws-1.106.4.1` is published at commit
+`5884095fcb6d3c6d9b0f5802810e0558b6b45423`: run on `main` 48582525732, run
+on the tag 48584395134 (success). It has nine Linux hosts (amd64, arm64,
+i686, armv7, armv6, riscv64, ppc64le, s390x, loongarch64) and
+windows-amd64 (a zip and an NSIS setup.exe). It supersedes
+`tailscale-ws-1.106.4`.
+
+`sh scripts/verify-release.sh tailscale-ws-1.106.4.1 DIR` gives 0 faults
+for 73 assets: sums pass, digest pass, bundle pass, index pass. Each of
+the ten hosts: static pass (windows-amd64: `scripts/check-pe.py` on 2 PE
+files), bare pass, check untested (`--run-checks` not run; the step Check
+of the run on `main` ran `check.sh` on each host). `python3 -I
+scripts/catalog.py check --releases FILE` gives 123 tools, 0 faults, and
+the catalog has `tailscale-ws` at `tailscale-ws-1.106.4.1`.
+
+Not measured: the installer on a real Windows, the throughput against a
+live derper, and the first real run of the scheduled publish. The release
+has a Sigstore bundle and no Authenticode signature, so SmartScreen can
+warn on the installer. P7, P8 and P9 are not part of this entry.
 
 # T-034: The relay between static-pkgs and the sibling projects of PodUtils (GitHub #35)
 
