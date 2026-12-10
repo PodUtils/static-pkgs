@@ -7,6 +7,8 @@ This check replaces check-static.sh of podcrates for a Windows host (the
 owner, 2026-12-10). For each FILE it checks:
 
 * the file is a PE image (MZ, PE signature), an executable and not a DLL;
+  the raw data of each section and each offset of the headers and the
+  tables are inside the file (a damaged file is a fault, exit 1);
 * the machine is AMD64 with a PE32+ optional header (default), or i386
   with a PE32 optional header (--machine i386, the stub of NSIS);
 * each DLL of the import table and of the delay-import table is a system
@@ -96,6 +98,8 @@ class PE:
         for i in range(nsect):
             o = s + 40 * i
             vsize, va, rawsize, raw = u32(data, o + 8), u32(data, o + 12), u32(data, o + 16), u32(data, o + 20)
+            if raw + rawsize > len(data):
+                raise Bad(f"section {i}: its raw data ({raw:#x}, {rawsize} bytes) is outside the file")
             self.sections.append((va, max(vsize, rawsize), raw, rawsize))
 
     def dir(self, i: int) -> tuple[int, int]:
