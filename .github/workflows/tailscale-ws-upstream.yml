@@ -1,0 +1,174 @@
+name: tailscale-ws-upstream
+
+# The scheduled publish of tailscale-ws (T-033; the owner, 2026-12-10,
+# "tailscale-ws automatic publish"; docs/maintenance.md, "The scheduled
+# publish of tailscale-ws"). Each 6 hours: scripts/bump-tailscale-ws.py
+# reads the latest stable tag of tailscale/tailscale. On a new tag it
+# updates pkgs/tailscale-ws/pkg.toml (and the catalog), and checks each pin
+# and each patch. The job runs the checks with no network, pushes the bump
+# to main, and starts release.yml with dry_run false: release.yml builds,
+# runs check.sh and the tests of the patches, and pushes the tag only when
+# all pass. A patch that does not apply opens one issue and ships nothing.
+# Only tailscale-ws. Each action is pinned by its commit. github.token goes
+# to the shell through env only.
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tailscale-ws-upstream
+  cancel-in-progress: false
+
+env:
+  PACKAGE: tailscale-ws
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    # scripts/publish.sh retry waits for the API limit for up to 70 minutes.
+    timeout-minutes: 90
+    permissions:
+      # The push of the bump to main.
+      contents: write
+      # The issue of a patch that does not apply.
+      issues: write
+      # The runs of release.yml: the list, and the dispatch.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: true
+      - name: A run of release.yml for tailscale-ws in progress
+        id: busy
+        run: |
+          set -eu
+          n=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --limit 100 \
+            --json status,displayTitle \
+            --jq "[.[] | select(.status != \"completed\") | select(.displayTitle | startswith(\"release $PACKAGE \"))] | length")
+          case $n in ''|*[!0-9]*) echo "gh run list gave '$n', not a number"; exit 1 ;; esac
+          if [ "$n" -gt 0 ]; then
+            echo "::notice::$n runs of release.yml for $PACKAGE are queued or running: no change; the next run tries again"
+            echo "busy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "busy=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The latest stable tag of upstream
+        id: bump
+        if: steps.busy.outputs.busy == 'false'
+        run: |
+          set -eu
+          rc=0
+          python3 -I scripts/bump-tailscale-ws.py --report "$RUNNER_TEMP/report.md" > "$RUNNER_TEMP/out.txt" || rc=$?
+          out=$(cat "$RUNNER_TEMP/out.txt")
+          echo "exit $rc: $out"
+          case $rc in
+            0|10) printf '%s\n' "$out" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "not a version: $out"; exit 1; } ;;
+            20|21) printf '%s\n' "$out" | grep -Eqx '[A-Za-z0-9._-]+\.patch v[0-9]+\.[0-9]+\.[0-9]+' ||
+                     { echo "not a patch and a tag: $out"; exit 1; } ;;
+            *) echo "bump-tailscale-ws.py failed with exit $rc: no change"; exit 1 ;;
+          esac
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+      - name: No new tag, or a patch that does not apply
+        if: steps.bump.outputs.rc != '' && steps.bump.outputs.rc != '0'
+        env:
+          RC: ${{ steps.bump.outputs.rc }}
+          OUT: ${{ steps.bump.outputs.out }}
+        run: |
+          set -eu
+          # issue TITLE FILE: update the body of the open issue TITLE, or open it.
+          issue() {
+            num=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+              --jq '.[] | select(.pull_request == null) | [.number, .title] | @tsv' |
+              awk -F '\t' -v t="$1" '$2 == t { print $1; exit }')
+            if [ -n "$num" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -F "body=@$2" > /dev/null
+              echo "::warning::updated #$num: $1"
+            else
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f "title=$1" -F "body=@$2" > /dev/null
+              echo "::warning::opened: $1"
+            fi
+          }
+          case $RC in
+            20|21)
+              patch=${OUT% *} tag=${OUT#* }
+              if [ "$RC" = 20 ]; then title="$PACKAGE: patch $patch does not apply to $tag"
+              else title="$PACKAGE: upstream took $patch"; fi
+              printf '\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
+                >> "$RUNNER_TEMP/report.md"
+              issue "$title" "$RUNNER_TEMP/report.md"
+              echo "$title: no change, no release" ;;
+            10)
+              # A bump of this workflow with no release and no run: the
+              # release failed (or its dispatch). Tell it by one issue.
+              msg=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&path=pkgs/$PACKAGE/pkg.toml&per_page=1" \
+                --jq '.[0].commit.message')
+              case $msg in *"(scheduled publish)"*) ;; *) echo "no new tag of upstream: $PACKAGE $OUT stays"; exit 0 ;; esac
+              if gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName' |
+                grep -Eqx "$PACKAGE-$(printf '%s' "$OUT" | sed 's/\./\\./g')(\.[0-9]+)?"; then
+                echo "no new tag of upstream: the release of $PACKAGE $OUT exists"; exit 0
+              fi
+              printf '%s\n\n%s\n\nRun: %s/%s/actions/runs/%s\n' \
+                "The scheduled publish set pkgs/$PACKAGE/pkg.toml to $OUT, but no release $PACKAGE-$OUT exists and no run of release.yml for $PACKAGE is queued or running." \
+                "Read the last run of release.yml for $PACKAGE. Fix the cause, then dispatch release.yml again (docs/maintenance.md, \"The scheduled publish of tailscale-ws\")." \
+                "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/report.md"
+              issue "$PACKAGE: the release $OUT is not published" "$RUNNER_TEMP/report.md" ;;
+          esac
+      - name: The checks with no network
+        if: steps.bump.outputs.rc == '0'
+        env:
+          VERSION: ${{ steps.bump.outputs.out }}
+        run: |
+          set -eu
+          python3 -I scripts/pkg.py check
+          files=$(git ls-files '*.sh')
+          for f in $files; do sh -n "$f"; done
+          # shellcheck disable=SC2086 # one word for each file name.
+          shellcheck -s sh $files
+          python3 -I scripts/pkg_test.py
+          python3 -I scripts/bump_tailscale_ws_test.py
+          python3 -I scripts/catalog.py render
+          python3 -I scripts/catalog.py check
+          tag=$(python3 -I scripts/pkg.py release "pkgs/$PACKAGE" "$VERSION")
+          rc=0
+          git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || rc=$?
+          [ "$rc" = 2 ] || { echo "the tag $tag exists, or git ls-remote failed (exit $rc)"; exit 1; }
+          # Only these files change: the job tag of release.yml refuses a
+          # commit that changes .github/workflows/.
+          changed=$(git status --porcelain --untracked-files=all | sed 's/^...//' | sort | tr '\n' ' ')
+          for f in $changed; do
+            case $f in "pkgs/$PACKAGE/pkg.toml"|catalog/tools.toml|README.md) ;;
+              *) echo "the bump changes $f: only pkgs/$PACKAGE/pkg.toml, catalog/tools.toml and README.md may change"; exit 1 ;;
+            esac
+          done
+          git diff --stat
+      - name: The commit of the bump on main
+        if: steps.bump.outputs.rc == '0'
+        env:
+          VERSION: ${{ steps.bump.outputs.out }}
+        run: |
+          set -eu
+          git add "pkgs/$PACKAGE/pkg.toml" catalog/tools.toml README.md
+          git -c user.name=Azathothas -c user.email=ajamx101@gmail.com commit -q \
+            -m "$PACKAGE: Update to the upstream tag v$VERSION (scheduled publish)" \
+            -m "scripts/bump-tailscale-ws.py set the tag, the commit, the SHA-256 of the tarball and the Go dep. Each patch applies. The checks with no network pass. release.yml builds, checks and publishes $PACKAGE-$VERSION."
+          git push origin HEAD:refs/heads/main
+          echo "the bump to $VERSION is $(git rev-parse HEAD) on main"
+      - name: The release
+        if: steps.bump.outputs.rc == '0'
+        env:
+          VERSION: ${{ steps.bump.outputs.out }}
+        run: |
+          set -eu
+          # A push by github.token starts no workflow: start release.yml.
+          sh scripts/publish.sh retry gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f "package=$PACKAGE" -f "release=$VERSION" -f dry_run=false
+          echo "release.yml builds, checks and publishes $PACKAGE-$VERSION from main"

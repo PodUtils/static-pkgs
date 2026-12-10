@@ -4,7 +4,8 @@ name: lint
 # pkgs/NAME/pkg.toml (scripts/pkg.py check), shellcheck of each script, the
 # self-test of scripts/pkg.py (scripts/pkg_test.py) and of
 # scripts/verify_release.py (scripts/verify_release_test.py) and of
-# scripts/guest_check.py (scripts/guest_check_test.py), the catalog
+# scripts/guest_check.py (scripts/guest_check_test.py) and of
+# scripts/bump-tailscale-ws.py (scripts/bump_tailscale_ws_test.py), the catalog
 # (scripts/catalog.py check: catalog/tools.toml against pkgs/, README.md
 # and the releases), and
 # the rules of the workflows (scripts/check-workflows.py of podcrates at a
@@ -49,8 +50,10 @@ jobs:
           # shellcheck disable=SC2086 # one word for each file name.
           shellcheck -s sh $files
           python3 -I -m py_compile scripts/pkg.py scripts/pkg_test.py scripts/link-inputs.py scripts/catalog.py \
-            scripts/verify_release.py scripts/verify_release_test.py scripts/guest_check.py scripts/guest_check_test.py
+            scripts/verify_release.py scripts/verify_release_test.py scripts/guest_check.py scripts/guest_check_test.py \
+            scripts/bump-tailscale-ws.py scripts/bump_tailscale_ws_test.py
           python3 -I scripts/pkg_test.py
+          python3 -I scripts/bump_tailscale_ws_test.py
           python3 -I scripts/catalog.py --self-test
       - name: The self-test of the verify of a release
         run: |
