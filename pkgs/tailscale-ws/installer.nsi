@@ -18,6 +18,10 @@
 ; default region. The uninstaller stops the service, puts each NAME.prev
 ; back as NAME and starts the service; it does not change
 ; tailscaled-env.txt.
+;
+; Exit codes: 2 a bad knob value or no stock Tailscale; 3 the service does
+; not start; 4 a file cannot be renamed; 5 tailscaled-env.txt cannot be
+; written.
 
 Unicode true
 SetCompressor /SOLID zlib
@@ -128,9 +132,12 @@ Function CheckValue
 FunctionEnd
 
 ; Copy each line of tailscaled-env.txt that does not set the knob $0 to
-; the file of the handle $7 (tailscaled-env.txt.new).
+; the file of the handle $7 (tailscaled-env.txt.new). When the last
+; copied line has no line end, CR LF follows it: the line of the knob
+; must not join it.
 Function CopyOtherLines
   StrLen $3 "$0="
+  StrCpy $6 "$\n"
   ClearErrors
   FileOpen $8 "${ENVDIR}\tailscaled-env.txt" r
   ${IfNot} ${Errors}
@@ -143,9 +150,13 @@ Function CopyOtherLines
       StrCpy $5 $9 $3
       ${If} $5 != "$0="
         FileWrite $7 $9
+        StrCpy $6 $9 1 -1
       ${EndIf}
     ${Loop}
     FileClose $8
+    ${If} $6 != "$\n"
+      FileWrite $7 "$\r$\n"
+    ${EndIf}
   ${EndIf}
 FunctionEnd
 
@@ -158,7 +169,13 @@ Function SetKnob
   ${EndIf}
   Call CheckValue
   CreateDirectory "${ENVDIR}"
+  ClearErrors
   FileOpen $7 "${ENVDIR}\tailscaled-env.txt.new" w
+  ${If} ${Errors}
+    DetailPrint "Cannot write ${ENVDIR}\tailscaled-env.txt.new: no change of $0"
+    SetErrorLevel 5
+    Return
+  ${EndIf}
   Call CopyOtherLines
   ${If} $1 != ""
     FileWrite $7 "$0=$1$\r$\n"
@@ -168,7 +185,12 @@ Function SetKnob
   ${EndIf}
   FileClose $7
   Delete "${ENVDIR}\tailscaled-env.txt"
+  ClearErrors
   Rename "${ENVDIR}\tailscaled-env.txt.new" "${ENVDIR}\tailscaled-env.txt"
+  ${If} ${Errors}
+    DetailPrint "Cannot replace ${ENVDIR}\tailscaled-env.txt: the new file is tailscaled-env.txt.new"
+    SetErrorLevel 5
+  ${EndIf}
 FunctionEnd
 
 Section "tailscale-ws"
