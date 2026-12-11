@@ -2,7 +2,7 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P15), fully static (the Go of
+with the patch queue of `patches/` (P1 to P19), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
@@ -11,17 +11,19 @@ a rebind, and make the DERP write queue deeper (T-033, GitHub #34).
 P7 to P13 change the receive path of a UDP socket with a capped
 receive buffer and of netstack TCP (T-044, GitHub #43). P14 and P15
 keep inbound traffic on a private WebSocket DERP region when the direct
-UDP path is shaped (T-044, PodUtils/static-pkgs#45).
-`pkgs/tailscale` stays the stock binary of upstream.
+UDP path is shaped (T-044, PodUtils/static-pkgs#45). P16 to P19 put
+the datagrams of the spread of P11 back in WireGuard counter order
+before wireguard-go (T-044). `pkgs/tailscale` stays the stock binary of upstream.
 
 The binaries hold no deployment configuration: no DERP region, no host
 name and no tailnet name. With no knob set, they behave as upstream plus
 P3 (the rebind fix), P4 (a write queue of 256), P6 (no WebSocket read
 limit), P7 and P8 (a receive ring of 32 MiB on Linux), P9 and P13 (log
 lines), and P10 (a larger netstack TCP receive buffer). The spread of
-P11 and P12 is off. The fallback of P14 and P15 is off. On Windows and
-on each GOOS other than Linux, P7 to P12 change nothing; only the log
-line of P13 stays. P14 and P15 are the same on each GOOS.
+P11 and P12 is off, and with it the reorder stage of P16 to P19. The
+fallback of P14 and P15 is off. On Windows and on each GOOS other than
+Linux, P7 to P12 and P16 to P19 change nothing; only the log line of P13
+stays. P14 and P15 are the same on each GOOS.
 
 ## Assets
 
@@ -88,6 +90,8 @@ new DERP connection.
 | `TS_DEBUG_NETSTACK_TCP_RX_BUF_MB` | `8` | P10 | The first receive buffer of a netstack TCP connection in MiB (upstream: 1). `0` gives upstream. Linux only. |
 | `TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB` | `32` | P10 | The largest receive buffer of a netstack TCP connection in MiB (upstream: 8). `0` gives upstream. Linux only. |
 | `TS_DEBUG_UDP_SPREAD_SOCKETS` | `0` | P11, P12 | The number of sockets of each address family over which the kernel spreads the received datagrams, 0 to 64. `0` and `1` are off. `8` is the measured value. Linux only; needs the ring of P7 and P8. |
+| `TS_DEBUG_UDP_SPREAD_REORDER_US` | `1000` | P16 to P18 | With the spread only: the longest time in microseconds that the reorder stage holds a WireGuard message after a gap in its counters, 0 to 100000. `0` turns the stage off (the sort of P12 in one read stays). |
+| `TS_DEBUG_UDP_SPREAD_REORDER_PKTS` | `256` | P17, P18 | With the spread only: the most messages that the reorder stage holds (and 2 KiB for each), 1 to 4096. When it holds more, it releases the oldest ones in counter order. |
 | `TS_DEBUG_NETSTACK_TCP_STATS` | `true` | P13 | Logs one line for each forwarded inbound TCP connection of 1000 segments or more at its close: drops, zero windows, receive buffer, RTT. |
 | `TS_DERP_WS_FALLBACK` | unset (`off`) | P14, P15 | `on`: the node does not answer a disco ping that arrives over UDP while its home DERP region is private (ID 900 or more) and in `TS_DERP_WS_REGIONS`; each peer, also a stock one, then sends to it over DERP. `auto`: the same, only in a window after the direct path looks shaped or lossy (the four knobs below). `off`, `0`, `false` or unset: stock. Another value is logged and gives `off`. |
 | `TS_DERP_WS_FALLBACK_WINDOW` | `60` | P15 | The length in seconds of a window of `auto`, 5 to 3600. |
@@ -128,6 +132,10 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./ne
 | P13 `0013-p13-netstack-tcp-stats.patch` | `wgengine/netstack/netstack.go` (`acceptTCP`) | on | `TestRelayPatchP13TCPStats` | upstream logs the counters of a forwarded connection |
 | P14 `0014-p14-derp-ws-fallback.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`, `handlePingLocked`), new file in `derp/derphttp` | off (knob unset) | `TestRelayPatchP14Gate`, `TestRelayPatchP14StockSender` | upstream keeps inbound traffic on DERP for a node with a shaped UDP path |
 | P15 `0015-p15-derp-ws-fallback-auto.patch` | `wgengine/magicsock/endpoint.go` (`handlePongConnLocked`, `discoPingTimeout`), the file of P14 | off (with P14) | `TestRelayPatchP15AutoDetector`, `TestRelayPatchP15AutoStockSender` | with P14 |
+| P16 `0016-p16-spread-reorder.patch` | none (new file `relaypatch_reorder.go`) | off (with P11) | `TestRelayPatchP16Reorder` | with P11 and P12 |
+| P17 `0017-p17-spread-reorder-bound.patch` | none (the file of P16, new file) | off (with P11) | `TestRelayPatchP17ReorderBound` | with P16 |
+| P18 `0018-p18-spread-reorder-ring.patch` | none (the files of P7 and P12, new file) | off (with P11); 1000 us when the spread is on | `TestRelayPatchP18ReorderRing` | with P11 and P12 |
+| P19 `0019-p19-spread-reorder-proof.patch` | none (a test hook in the file of P8) | test only | `TestRelayPatchP19ReorderProof` | with P16 to P18 |
 
 PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
 at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)
@@ -159,8 +167,48 @@ datagrams across sockets, and 128 MiB went at 1.30 MB/s with the spread
 on, against 1.96 to 2.03 with P7 to P13 at their defaults and 2.00 to
 2.05 with upstream. Set the knob to 8 on a host whose receive socket is
 the limit (P9 logs its drops). P12 sorts the datagrams of one read, not
-across two reads. The message of each patch has the rest of
-the evidence.
+across two reads; P16 to P19 put them in order across reads (below).
+The message of each patch has the rest of the evidence.
+
+### P16 to P19: the reorder stage of the spread
+
+With the spread, the drain goroutines of the sockets put the datagrams
+of one flow into the shared ring out of order across reads, and the
+inner TCP counts each reordering as a loss (#45 on Colab: thousands of
+`reord_seen` at the sender, a third of the throughput). The reorder
+stage is in the read of the shared ring, before wireguard-go. For each
+WireGuard receiver index, it releases the transport messages in counter
+order. It holds a message that comes after a gap until the gap fills,
+for at most `TS_DEBUG_UDP_SPREAD_REORDER_US` (1 ms). When the gap does
+not fill, it releases the held messages in counter order and moves past
+the gap; a later message with a lower counter goes at once. It holds at
+most `TS_DEBUG_UDP_SPREAD_REORDER_PKTS` messages (256) and 2 KiB for
+each, and a state for at most 1024 receiver indexes. It drops no
+message. Other messages (handshakes, disco) pass at once. WireGuard
+accepts out-of-order counters; the stage is for the inner TCP. The
+metrics `magicsock_udp_spread_reorder_held`, `_late`, `_gap_timeout`
+and `_forced` count its work.
+
+Measured on this host (2026-12-11, 4 vCPU, loopback, no netem: no
+delay, no shaping; `TestRelayPatchP19ReorderProof/tcp` with
+`TS_TEST_REORDER_TCP=1`): two magicsock stacks in one process, the
+receiver with SO_RCVBUF 416 KiB, 128 MiB over one TCP connection of
+two gVisor stacks, 4 runs. Out of order: the TCP data segments that
+reach the receiver below the highest sequence number.
+
+| Build | MB/s | Out of order | Fast retransmits |
+| --- | --- | --- | --- |
+| spread off | 55.3 to 91.8 (one run 0.9, a stall) | 0.1 to 0.9 % | 2 |
+| spread 8, stage off | 27.6 to 42.3 | 36.2 to 38.5 % | 3585 to 3816 |
+| spread 8, stage 500 us | 139.0 to 171.5 | 0.15 to 0.36 % | 5 to 9 |
+| spread 8, stage 1000 us | 96.7 to 169.6 | 0.08 to 1.03 % | 2 to 5 |
+| spread 8, stage 2000 us | 101.4 to 150.3 | 0.12 to 0.23 % | 1 to 3 |
+| spread 8, stage 5000 us | 90.8 to 163.9 | 0.01 to 0.67 % | 1 to 3 |
+
+With an interleave across 4 sockets (`TestRelayPatchP19ReorderProof/stacks`),
+wireguard-go gets each counter of 3000 pings in order with the stage,
+and 49 to 93 out of order without it. Not measured: a path with delay,
+a Colab runtime, the lab of #45. The spread stays off by default.
 
 ### P14 and P15: the fallback to the private WebSocket DERP region
 
@@ -202,10 +250,11 @@ The tests of P3 and P6 fail on upstream v1.106.4 (measured 2026-12-10). To check
 carries a patch, run `git apply --reverse --check PATCH` in the tree of a
 new tag.
 
-Not in this release: more than one socket for one peer pair (the next
-step of the owner, 2026-12-10), several WebSocket connections for each
+Not in this release: more than one UDP flow (source port) for one peer
+pair at the sender; the spread with the reorder stage on by default
+(it waits for a measurement on a path with delay and on Colab); several WebSocket connections for each
 region (with a patch of `derper`), and a merge of queued frames. T-033
-calls the last two P8 and P9; P7 to P15 took those numbers, and each
+calls the last two P8 and P9; P7 to P19 took those numbers, and each
 gets a new number when it is made. P14 and P15 give the loss-aware
 second road of GitHub #34 (its P7): for all peers of the node, from the
 receiver. The scheduled build of each tag of upstream

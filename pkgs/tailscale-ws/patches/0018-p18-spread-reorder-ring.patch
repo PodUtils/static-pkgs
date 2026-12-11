@@ -1,0 +1,425 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Fri, 11 Dec 2026 14:00:00 +0000
+Subject: [PATCH 18/19] wgengine/magicsock: the shared ring of the spread reads
+ through the reorder stage, knobs TS_DEBUG_UDP_SPREAD_REORDER_US and _PKTS
+ (P18)
+
+Upstream file: none. relaypatch_rxring.go of P7 (rxRing.read,
+takeLocked), relaypatch_spreadring.go of P12 (rxSharedRing,
+spreadReadFunc). New file: relaypatch_reorderring.go (the knobs,
+rxRing.readReorderLocked).
+
+Reason: P16 and P17 are the stage; this patch puts it into the shared
+ring of the spread. The receive func of socket 0 reads the ring
+through the stage: each round takes the packets of the ring, releases
+the packets in order, and keeps the others. When the stage holds
+packets and the ring is empty, the read waits for a packet or for the
+time when the oldest held packet must go (a timer). The held packets
+go before an error of the socket. The pending packets of P16 go before
+new packets. The stage replaces the sort of P12 in the shared ring.
+The knob TS_DEBUG_UDP_SPREAD_REORDER_US (0 to 100000) sets the hold
+time in microseconds, 1000 by default; 0 turns the stage off (the sort
+of P12 stays). TS_DEBUG_UDP_SPREAD_REORDER_PKTS (1 to 4096) sets the
+bound, 256 by default. The stage is only in the shared ring: thus only
+with the spread (TS_DEBUG_UDP_SPREAD_SOCKETS of 2 or more), Linux only,
+off by default. The default path and other GOOS (Windows too) do not
+change.
+
+Evidence: see P19.
+
+Test: wgengine/magicsock/relaypatch_p18_test.go,
+TestRelayPatchP18ReorderRing: the knobs; a ring with the stage gives
+the counters 0 and 1 at once, the held counter 3 after the hold time
+(the timer); a gap filled by a later push; a held packet before the
+error; a packet of 2900 bytes in a slab of 3000 that fills a gap: the
+held packet goes in the next read, none dropped; the close.
+
+Drop: with P11 and P12.
+---
+ wgengine/magicsock/relaypatch_p18_test.go    | 126 +++++++++++++++++++
+ wgengine/magicsock/relaypatch_reorderring.go | 123 ++++++++++++++++++
+ wgengine/magicsock/relaypatch_rxring.go      |  56 +++++----
+ wgengine/magicsock/relaypatch_spreadring.go  |   4 +
+ 4 files changed, 288 insertions(+), 21 deletions(-)
+ create mode 100644 wgengine/magicsock/relaypatch_p18_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_reorderring.go
+
+diff --git a/wgengine/magicsock/relaypatch_p18_test.go b/wgengine/magicsock/relaypatch_p18_test.go
+new file mode 100644
+index 0000000..5516557
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p18_test.go
+@@ -0,0 +1,126 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"encoding/binary"
++	"errors"
++	"net"
++	"net/netip"
++	"testing"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/batching"
++)
++
++// TestRelayPatchP18ReorderRing pins P18: the knobs; the shared ring of the
++// spread reads through the reorder stage; a held packet goes when the hold
++// time ends (the timer), before an error, and in the next read when the
++// slab has no room for it.
++func TestRelayPatchP18ReorderRing(t *testing.T) {
++	t.Run("knob", testReorderKnobs)
++	t.Run("ring", testReorderRing)
++}
++
++func testReorderKnobs(t *testing.T) {
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_US", "")
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_PKTS", "")
++	if reorderHold() != time.Millisecond || reorderPkts() != 256 {
++		t.Errorf("defaults: hold %v, %d packets; want 1ms, 256", reorderHold(), reorderPkts())
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_US", "0")
++	if reorderHold() != 0 {
++		t.Errorf("hold with knob 0 = %v", reorderHold())
++	}
++	for v, want := range map[string]int{"5": 5, "100000": 100000, "100001": 1000, "-1": 1000, "x": 1000} {
++		envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_US", v)
++		got, err := parseReorderKnob("TS_DEBUG_UDP_SPREAD_REORDER_US", reorderUSDefault, reorderUSMax)
++		if got != want || (err != nil) != (want == 1000) {
++			t.Errorf("knob %q = %d, %v; want %d", v, got, err, want)
++		}
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_US", "")
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_PKTS", "8")
++	r := newRxRing(1 << 20)
++	r.newSpreadReorder()
++	if r.reorder == nil || r.reorder.hold != time.Millisecond || r.reorder.maxPkts != 8 {
++		t.Fatalf("the stage of the shared ring: %+v", r.reorder)
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_US", "0")
++	r = newRxRing(1 << 20)
++	if r.newSpreadReorder(); r.reorder != nil {
++		t.Fatal("a stage with the knob 0")
++	}
++}
++
++func ringCtrs(t *testing.T, r *rxRing, slab []byte) []uint64 {
++	t.Helper()
++	packets := make([]batching.ReceivedPacket, 128)
++	n, err := r.read(slab, packets)
++	if err != nil {
++		t.Fatalf("read: %v", err)
++	}
++	var got []uint64
++	for _, p := range packets[:n] {
++		got = append(got, binary.LittleEndian.Uint64(slab[p.Offset+8:]))
++	}
++	return got
++}
++
++func testReorderRing(t *testing.T) {
++	const hold = 20 * time.Millisecond
++	r := newRxRing(1 << 20)
++	r.sortWG = true
++	r.reorder = newReorderStage(hold)
++	src := netip.MustParseAddrPort("192.0.2.1:41641")
++	push := func(size int, cs ...uint64) {
++		r.mu.Lock()
++		defer r.mu.Unlock()
++		for _, c := range cs {
++			r.pushLocked(wgPkt(9, c, size), src)
++		}
++		r.cond.Signal()
++	}
++	slab := make([]byte, 2*batching.ReadSlabMultiple)
++	push(200, 0, 1, 3)
++	if got := ringCtrs(t, r, slab); len(got) != 2 || got[1] != 1 {
++		t.Fatalf("first read: %v, want 0 1", got)
++	}
++	start := time.Now()
++	got := ringCtrs(t, r, slab)
++	if d := time.Since(start); len(got) != 1 || got[0] != 3 || d < hold/2 || d > 5*time.Second {
++		t.Fatalf("held packet: %v after %v, want 3 after about %v", got, d, hold)
++	}
++	// A gap that fills: the read gives both, in order.
++	push(200, 5)
++	go func() {
++		time.Sleep(hold / 4)
++		push(200, 4)
++	}()
++	if got := ringCtrs(t, r, slab); len(got) != 2 || got[0] != 4 || got[1] != 5 {
++		t.Fatalf("gap filled: %v, want 4 5", got)
++	}
++	// The held packets go before an error.
++	push(200, 7)
++	r.setErr(errors.New("test error"), false)
++	got = ringCtrs(t, r, slab)
++	if _, err := r.read(slab, make([]batching.ReceivedPacket, 128)); len(got) != 1 || got[0] != 7 || err == nil {
++		t.Fatalf("held packet before the error: %v, then %v", got, err)
++	}
++	// A large packet fills the gap, and the slab has no room for the held
++	// packet too: it goes in the next read; nothing is dropped.
++	push(200, 9)
++	small := slab[:3000]
++	push(2900, 8)
++	got = ringCtrs(t, r, small)
++	got = append(got, ringCtrs(t, r, small)...)
++	if len(got) != 2 || got[0] != 8 || got[1] != 9 || r.overflow != 0 {
++		t.Fatalf("large packet: %v, %d dropped; want 8 9, none dropped", got, r.overflow)
++	}
++	r.setErr(net.ErrClosed, true)
++	if _, err := r.read(slab, make([]batching.ReceivedPacket, 128)); !errors.Is(err, net.ErrClosed) {
++		t.Fatalf("after the close: %v", err)
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_reorderring.go b/wgengine/magicsock/relaypatch_reorderring.go
+new file mode 100644
+index 0000000..22225e2
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_reorderring.go
+@@ -0,0 +1,123 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"fmt"
++	"strconv"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/batching"
++)
++
++// The reorder stage of the spread in the shared ring (P18; the stage is P16
++// and P17, relaypatch_reorder.go). The receive func of socket 0 reads the shared
++// ring of P12 through the stage: each round takes the packets of the ring
++// (at most what fits beside the held packets), releases the packets that
++// are in order, and keeps the others for the next round. When the stage
++// holds packets and the ring is empty, the read waits for a packet or for
++// the time when the oldest held packet must go.
++
++// The knob TS_DEBUG_UDP_SPREAD_REORDER_US (0 to 100000) sets the hold time
++// of the stage in microseconds, 1000 by default; 0 turns the stage off. The
++// knob TS_DEBUG_UDP_SPREAD_REORDER_PKTS (1 to 4096) sets the bound, 256
++// messages by default. The stage is only in the ring of the spread (P11,
++// P12: Linux only, off by default).
++
++const (
++	reorderUSDefault = 1000
++	reorderUSMax     = 100000
++)
++
++// reorderHold returns the hold time of the reorder stage, 0 if it is off.
++func reorderHold() time.Duration {
++	us, _ := parseReorderKnob("TS_DEBUG_UDP_SPREAD_REORDER_US", reorderUSDefault, reorderUSMax)
++	return time.Duration(us) * time.Microsecond
++}
++
++// reorderPkts returns the bound of the reorder stage in messages.
++func reorderPkts() int {
++	n, _ := parseReorderKnob("TS_DEBUG_UDP_SPREAD_REORDER_PKTS", reorderPktsDefault, reorderPktsMax)
++	return max(n, 1)
++}
++
++// parseReorderKnob returns the value of the knob name, 0 to max. Unset
++// gives def; a bad value gives def and an error.
++func parseReorderKnob(name string, def, max int) (int, error) {
++	v := envknob.String(name)
++	if v == "" {
++		return def, nil
++	}
++	n, err := strconv.Atoi(v)
++	if err != nil || n < 0 || n > max {
++		return def, fmt.Errorf("%s=%q is not 0 to %d; using %d", name, v, max, def)
++	}
++	return n, nil
++}
++
++// newSpreadReorder sets the reorder stage of the shared ring r, if the knob
++// TS_DEBUG_UDP_SPREAD_REORDER_US is not 0.
++func (r *rxRing) newSpreadReorder() {
++	if h := reorderHold(); h > 0 {
++		r.reorder = newReorderStage(h)
++		r.reorder.setMaxPkts(reorderPkts())
++	}
++}
++
++// wakeAfter wakes the consumer of r after d.
++func (r *rxRing) wakeAfter(d time.Duration) {
++	if r.reorderTimer == nil {
++		r.reorderTimer = time.AfterFunc(d, func() {
++			r.mu.Lock()
++			defer r.mu.Unlock()
++			r.cond.Broadcast()
++		})
++		return
++	}
++	r.reorderTimer.Reset(d)
++}
++
++// readReorderLocked is [rxRing.read] with the reorder stage.
++func (r *rxRing) readReorderLocked(slab []byte, packets []batching.ReceivedPacket) (int, error) {
++	s := r.reorder
++	if len(s.in) < len(slab) || len(s.inPkts) < len(packets) {
++		s.in = make([]byte, len(slab))
++		s.inPkts = make([]batching.ReceivedPacket, len(packets))
++	}
++	for {
++		now := s.now()
++		for r.qn == 0 && r.err == nil && (len(s.held) == 0 || s.pending == 0 && now.Before(s.deadline())) {
++			if len(s.held) > 0 {
++				r.wakeAfter(s.deadline().Sub(now))
++			}
++			r.cond.Wait()
++			now = s.now()
++		}
++		if r.closed {
++			return 0, r.err
++		}
++		flush := false
++		if r.qn == 0 && r.err != nil {
++			if len(s.held) == 0 {
++				err := r.err
++				r.err = nil
++				return 0, err
++			}
++			flush = true // the held packets first, then the error
++		}
++		s.begin()
++		// The pending packets go first: no new packets until they are out.
++		if s.pending == 0 && r.qn > 0 {
++			k := r.takeLocked(s.in[:len(slab)], s.inPkts[:len(packets)])
++			for _, p := range s.inPkts[:k] {
++				s.add(s.in[p.Offset:p.Offset+p.Size], p.Source, now)
++			}
++		}
++		s.decide(now, flush)
++		if n := s.emit(slab, packets); n > 0 {
++			return n, nil
++		}
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_rxring.go b/wgengine/magicsock/relaypatch_rxring.go
+index 430b411..e8a1212 100644
+--- a/wgengine/magicsock/relaypatch_rxring.go
++++ b/wgengine/magicsock/relaypatch_rxring.go
+@@ -8,6 +8,7 @@
+ 	"net/netip"
+ 	"strconv"
+ 	"sync"
++	"time"
+ 
+ 	"tailscale.com/envknob"
+ 	"tailscale.com/net/batching"
+@@ -87,6 +88,9 @@ type rxRing struct {
+ 
+ 	sortWG   bool        // sort each read by WireGuard counter (P12)
+ 	sortKeys []wgSortKey // the scratch of sortWGPackets
++
++	reorder      *reorderStage // the reorder stage of the spread (P16), or nil
++	reorderTimer *time.Timer   // wakes the consumer when a held packet must go
+ }
+ 
+ func newRxRing(size int) *rxRing {
+@@ -174,6 +178,10 @@ func (r *rxRing) isClosed() bool {
+ func (r *rxRing) read(slab []byte, packets []batching.ReceivedPacket) (int, error) {
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()
++	if r.reorder != nil {
++		// The reorder stage of the spread (P16, relaypatch_reorderring.go).
++		return r.readReorderLocked(slab, packets)
++	}
+ 	for {
+ 		for r.qn == 0 && r.err == nil {
+ 			r.cond.Wait()
+@@ -186,27 +194,7 @@ func (r *rxRing) read(slab []byte, packets []batching.ReceivedPacket) (int, erro
+ 			r.err = nil
+ 			return 0, err
+ 		}
+-		n, off := 0, 0
+-		for n < len(packets) && r.qn > 0 {
+-			p := r.q[r.qh]
+-			size := int(p.size)
+-			if off+size > len(slab) {
+-				if n > 0 {
+-					break
+-				}
+-				// The packet is larger than slab: drop it.
+-				r.popLocked()
+-				r.overflow++
+-				metricRecvRingOverflow.Add(1)
+-				continue
+-			}
+-			copy(slab[off:], r.buf[p.off:int(p.off)+size])
+-			packets[n] = batching.ReceivedPacket{Offset: off, Size: size, Source: p.src}
+-			off += size
+-			n++
+-			r.popLocked()
+-		}
+-		if n > 0 {
++		if n := r.takeLocked(slab, packets); n > 0 {
+ 			if r.sortWG {
+ 				sortWGPackets(slab, packets[:n], &r.sortKeys)
+ 			}
+@@ -214,3 +202,29 @@ func (r *rxRing) read(slab []byte, packets []batching.ReceivedPacket) (int, erro
+ 		}
+ 	}
+ }
++
++// takeLocked moves the oldest packets into slab and packets, and returns
++// their number. It drops a packet that is larger than slab.
++func (r *rxRing) takeLocked(slab []byte, packets []batching.ReceivedPacket) int {
++	n, off := 0, 0
++	for n < len(packets) && r.qn > 0 {
++		p := r.q[r.qh]
++		size := int(p.size)
++		if off+size > len(slab) {
++			if n > 0 {
++				break
++			}
++			// The packet is larger than slab: drop it.
++			r.popLocked()
++			r.overflow++
++			metricRecvRingOverflow.Add(1)
++			continue
++		}
++		copy(slab[off:], r.buf[p.off:int(p.off)+size])
++		packets[n] = batching.ReceivedPacket{Offset: off, Size: size, Source: p.src}
++		off += size
++		n++
++		r.popLocked()
++	}
++	return n
++}
+diff --git a/wgengine/magicsock/relaypatch_spreadring.go b/wgengine/magicsock/relaypatch_spreadring.go
+index 610076b..f7437f1 100644
+--- a/wgengine/magicsock/relaypatch_spreadring.go
++++ b/wgengine/magicsock/relaypatch_spreadring.go
+@@ -46,6 +46,7 @@ func (c *Conn) rxSharedRing(ruc *RebindingUDPConn, gen uint64, size int) (*rxRin
+ 	if r == nil {
+ 		r = newRxRing(size)
+ 		r.sortWG = true
++		r.newSpreadReorder() // the reorder stage (P16)
+ 		s.rings[ruc] = r
+ 	}
+ 	return r, s.stop
+@@ -77,6 +78,9 @@ func (c *Conn) spreadReadFunc(cfg udpReceiveConfig, size int, gen uint64) func([
+ 			started = true
+ 			if cfg.socket == 0 {
+ 				c.logf("magicsock: %s: one receive ring of %d MiB for %d sockets", cfg.family, size>>20, c.udpSockets)
++				if s := ring.reorder; s != nil {
++					c.logf("magicsock: %s: reorder stage: hold %v, at most %d packets", cfg.family, s.hold, s.maxPkts)
++				}
+ 				for i := range c.udpSockets {
+ 					go c.drainRxRing(ring, ruc, i, gen, cfg.family)
+ 				}
+-- 
+2.43.0
+

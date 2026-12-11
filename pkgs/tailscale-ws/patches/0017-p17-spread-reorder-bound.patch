@@ -1,0 +1,343 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Fri, 11 Dec 2026 13:00:00 +0000
+Subject: [PATCH 17/19] wgengine/magicsock: the bounds of the reorder stage, in
+ messages, bytes and receiver indexes (P17)
+
+Upstream file: none. relaypatch_reorder.go of P16 (reorderStage.decide,
+advance). New file: relaypatch_reorderbound.go (setMaxPkts, bound,
+pruneKeys).
+
+Reason: the stage of P16 must hold a bounded memory, whatever the
+peers send. The stage holds at most 256 messages (the knob
+TS_DEBUG_UDP_SPREAD_REORDER_PKTS of P18) and 2 KiB for each of them
+(512 KiB). When a round holds more, the stage releases the oldest held
+message, and each held message of its receiver index with a lower
+counter, in counter order (metric
+magicsock_udp_spread_reorder_forced). The stage keeps a state for at
+most 1024 receiver indexes: first it removes the ones idle for 10 s,
+then each one with no message in the round. The stage runs before
+WireGuard authenticates a message: a forged counter far ahead could
+move the next counter of a receiver index past the real ones. A
+counter 8192 or more below the next one thus starts the receiver index
+again; a forged counter costs at most one hold time and 8192 messages
+out of the stage.
+
+Evidence: see P19.
+
+Test: wgengine/magicsock/relaypatch_p17_test.go,
+TestRelayPatchP17ReorderBound: the default bound; a gap that never
+fills holds at most 8 of 199 messages, each one released in order; the
+bytes; 3072 receiver indexes keep at most 1025 states; a forged
+counter; 20000 counters over 3 receiver indexes, 2 % never sent,
+shuffled in windows of 8, rounds 0 to 150 us apart: each message is
+released once, at most 16 held, the longest hold 447 us (hold time 300
+us).
+
+Drop: with P16.
+---
+ wgengine/magicsock/relaypatch_p16_test.go     |   4 +
+ wgengine/magicsock/relaypatch_p17_test.go     | 107 ++++++++++++++++++
+ wgengine/magicsock/relaypatch_reorder.go      |  19 +++-
+ wgengine/magicsock/relaypatch_reorderbound.go |  92 +++++++++++++++
+ 4 files changed, 218 insertions(+), 4 deletions(-)
+ create mode 100644 wgengine/magicsock/relaypatch_p17_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_reorderbound.go
+
+diff --git a/wgengine/magicsock/relaypatch_p16_test.go b/wgengine/magicsock/relaypatch_p16_test.go
+index 3eaaa32..cc67808 100644
+--- a/wgengine/magicsock/relaypatch_p16_test.go
++++ b/wgengine/magicsock/relaypatch_p16_test.go
+@@ -26,6 +26,7 @@ type reorderHarness struct {
+ 	maxHeld  int
+ 	arrived  map[[2]uint64]mono.Time
+ 	maxDelay time.Duration // the longest time from add to release
++	check    func()        // after each round, if not nil
+ }
+ 
+ func newReorderHarness(t *testing.T, hold time.Duration) *reorderHarness {
+@@ -60,6 +61,9 @@ func (h *reorderHarness) round(d time.Duration, pkts ...[2]uint64) []([2]uint64)
+ 	}
+ 	h.out = append(h.out, got...)
+ 	h.maxHeld = max(h.maxHeld, len(s.held))
++	if h.check != nil {
++		h.check()
++	}
+ 	return got
+ }
+ 
+diff --git a/wgengine/magicsock/relaypatch_p17_test.go b/wgengine/magicsock/relaypatch_p17_test.go
+new file mode 100644
+index 0000000..6436964
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p17_test.go
+@@ -0,0 +1,107 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"math/rand/v2"
++	"testing"
++	"time"
++)
++
++// newBoundHarness is a reorderHarness with a bound of maxPkts messages
++// that checks the bound after each round.
++func newBoundHarness(t *testing.T, hold time.Duration, maxPkts int) *reorderHarness {
++	h := newReorderHarness(t, hold)
++	h.s.setMaxPkts(maxPkts)
++	h.check = func() {
++		s := h.s
++		if s.pending == 0 && s.heldBytes > s.maxBytes || len(s.held)-s.pending > s.maxPkts {
++			t.Fatalf("the stage holds %d packets, %d bytes; the bound is %d, %d", len(s.held), s.heldBytes, s.maxPkts, s.maxBytes)
++		}
++	}
++	return h
++}
++
++// TestRelayPatchP17ReorderBound pins P17: the reorder stage holds at most
++// its bound of messages, bytes and receiver indexes; a forged counter far
++// ahead does not stop the order; with gaps that never fill, each packet is
++// released once, no later than the hold time.
++func TestRelayPatchP17ReorderBound(t *testing.T) {
++	const ms = time.Millisecond
++	if s := newReorderStage(ms); s.maxPkts != 256 || s.maxBytes != 256*2048 {
++		t.Fatalf("default bound %d, %d bytes; want 256, %d", s.maxPkts, s.maxBytes, 256*2048)
++	}
++	t.Run("bound", func(t *testing.T) {
++		h := newBoundHarness(t, time.Hour, 8)
++		h.round(0, ctrs(1, 0, 1)...)
++		for c := uint64(3); c < 200; c++ {
++			h.round(0, ctrs(1, c)...)
++		}
++		if h.maxHeld != 8 || len(h.out) != 199 || !inOrder(h.out) {
++			t.Fatalf("held at most %d (want 8), released %d of 199, in order %v", h.maxHeld, len(h.out), inOrder(h.out))
++		}
++		// The bytes.
++		h = newBoundHarness(t, time.Hour, 1024)
++		h.s.maxBytes = 2000
++		h.round(0, ctrs(1, 0, 1)...)
++		h.round(0, ctrs(1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23)...)
++		if h.s.heldBytes > 2000 || len(h.s.held) != 10 {
++			t.Fatalf("held %d bytes in %d packets, want 2000 or less", h.s.heldBytes, len(h.s.held))
++		}
++		// The receiver indexes: at most reorderMaxKeys, plus one round.
++		h = newBoundHarness(t, ms, 64)
++		for i := range 3 * reorderMaxKeys {
++			h.round(0, ctrs(uint64(i), 0)...)
++		}
++		if n := len(h.s.keys); n > reorderMaxKeys+1 {
++			t.Fatalf("%d receiver indexes, want at most %d", n, reorderMaxKeys+1)
++		}
++		// A forged counter far ahead does not stop the order.
++		h = newBoundHarness(t, ms, 64)
++		h.round(0, ctrs(1, 0, 1, 1<<40)...)
++		h.round(ms, nil...)
++		h.round(0, ctrs(1, 2)...)
++		if got := h.round(0, ctrs(1, 4, 3)...); !eqPkts(got, ctrs(1, 3, 4)) {
++			t.Fatalf("after a forged counter: %v", got)
++		}
++	})
++	t.Run("random", func(t *testing.T) {
++		// Each packet is released once, no later than the hold time after
++		// its round, and the stage never holds more than its bound.
++		h := newBoundHarness(t, 300*time.Microsecond, 16)
++		r := rand.New(rand.NewPCG(3, 4))
++		var in [][2]uint64
++		for c := uint64(1); c <= 20000; c++ {
++			if r.IntN(50) != 0 { // 2% never arrive
++				in = append(in, [2]uint64{uint64(1 + r.IntN(3)), c})
++			}
++		}
++		for i := range in {
++			j := min(len(in)-1, i+r.IntN(8))
++			in[i], in[j] = in[j], in[i]
++		}
++		sent := len(in)
++		for len(in) > 0 {
++			k := min(len(in), r.IntN(12))
++			h.round(time.Duration(r.IntN(150))*time.Microsecond, in[:k]...)
++			in = in[k:]
++		}
++		// Rounds come at most 150us apart: no packet waits more than the
++		// hold time and one step.
++		for range 3 {
++			h.round(150*time.Microsecond, nil...)
++		}
++		seen := map[[2]uint64]bool{}
++		for _, p := range h.out {
++			if seen[p] {
++				t.Fatalf("%v released twice", p)
++			}
++			seen[p] = true
++		}
++		if len(h.out) != sent || h.maxHeld > 16 || h.maxDelay >= 450*time.Microsecond {
++			t.Fatalf("released %d of %d, held at most %d, longest hold %v", len(h.out), sent, h.maxHeld, h.maxDelay)
++		}
++		t.Logf("released %d of %d, held at most %d, longest hold %v", len(h.out), sent, h.maxHeld, h.maxDelay)
++	})
++}
+diff --git a/wgengine/magicsock/relaypatch_reorder.go b/wgengine/magicsock/relaypatch_reorder.go
+index a8d4988..4254725 100644
+--- a/wgengine/magicsock/relaypatch_reorder.go
++++ b/wgengine/magicsock/relaypatch_reorder.go
+@@ -63,8 +63,10 @@ type reorderKey struct {
+ // reorderStage is the reorder stage of one ring. The consumer of the ring
+ // is its only user.
+ type reorderStage struct {
+-	hold time.Duration
+-	now  func() mono.Time
++	hold     time.Duration
++	maxPkts  int // the bounds of P17
++	maxBytes int
++	now      func() mono.Time
+ 
+ 	keys      map[uint32]reorderKey
+ 	cands     []reorderCand
+@@ -79,7 +81,9 @@ type reorderStage struct {
+ }
+ 
+ func newReorderStage(hold time.Duration) *reorderStage {
+-	return &reorderStage{hold: hold, now: mono.Now, keys: make(map[uint32]reorderKey)}
++	s := &reorderStage{hold: hold, now: mono.Now, keys: make(map[uint32]reorderKey)}
++	s.setMaxPkts(reorderPktsDefault) // P17
++	return s
+ }
+ 
+ // deadline returns the time when the oldest held message must go.
+@@ -133,10 +137,13 @@ func cmpReorderCand(a, b reorderCand) int {
+ }
+ 
+ // decide marks the messages of the round to release. With flush, it
+-// releases each one.
++// releases each one. The others stay held, in the bounds of P17.
+ func (s *reorderStage) decide(now mono.Time, flush bool) {
+ 	c := s.cands
+ 	slices.SortStableFunc(c, cmpReorderCand)
++	if len(s.keys) > reorderMaxKeys {
++		s.pruneKeys(now) // P17
++	}
+ 	for i := 0; i < len(c); {
+ 		j := i + 1
+ 		for j < len(c) && c[j].wg == c[i].wg && c[j].recv == c[i].recv {
+@@ -159,6 +166,7 @@ func (s *reorderStage) decide(now mono.Time, flush bool) {
+ 		}
+ 		s.advance(g, through, has, metricReorderGap, now)
+ 	}
++	s.bound(now) // P17
+ 	for i := range c {
+ 		if !c[i].release && c[i].fresh {
+ 			metricReorderHeld.Add(1)
+@@ -183,6 +191,9 @@ func (s *reorderStage) advance(g []reorderCand, through uint64, has bool, m *cli
+ 			continue
+ 		}
+ 		switch {
++		case x.ctr+reorderWindow < k.next:
++			// Far below: a new stream, or the next counter was forged (P17).
++			x.release, k.next = true, x.ctr+1
+ 		case x.ctr < k.next:
+ 			x.release = true
+ 			metricReorderLate.Add(1)
+diff --git a/wgengine/magicsock/relaypatch_reorderbound.go b/wgengine/magicsock/relaypatch_reorderbound.go
+new file mode 100644
+index 0000000..7da056b
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_reorderbound.go
+@@ -0,0 +1,92 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"time"
++
++	"tailscale.com/tstime/mono"
++	"tailscale.com/util/clientmetric"
++)
++
++// The bounds of the reorder stage (P17, relaypatch_reorder.go of P16). The
++// stage holds at most maxPkts messages (TS_DEBUG_UDP_SPREAD_REORDER_PKTS of
++// P18, 256 by default) and 2 KiB for each of them. When a round holds more,
++// the stage releases the oldest held message, and each held message of its
++// receiver index with a lower counter, in counter order. The stage keeps a
++// state for at most 1024 receiver indexes. A counter far below the next
++// expected one starts its receiver index again: thus a forged counter far
++// ahead cannot turn the stage off for a receiver index.
++
++const (
++	reorderPktsDefault = 256
++	reorderPktsMax     = 4096
++
++	// reorderBytesPerPkt is the held bytes for each message of the bound.
++	reorderBytesPerPkt = 2048
++
++	// reorderMaxKeys is the number of receiver indexes with a state; more
++	// are pruned (first the idle ones).
++	reorderMaxKeys = 1024
++	reorderKeyIdle = 10 * time.Second
++)
++
++var metricReorderForced = clientmetric.NewCounter("magicsock_udp_spread_reorder_forced")
++
++// setMaxPkts sets the bound of s to n messages.
++func (s *reorderStage) setMaxPkts(n int) {
++	s.maxPkts = max(n, 1)
++	s.maxBytes = s.maxPkts * reorderBytesPerPkt
++}
++
++// bound releases the oldest held messages of the round (sorted) until the
++// stage holds at most s.maxPkts messages and s.maxBytes bytes.
++func (s *reorderStage) bound(now mono.Time) {
++	c := s.cands
++	for {
++		n, b, oldest := 0, 0, -1
++		for i := range c {
++			if !c[i].release {
++				n++
++				b += len(c[i].data)
++				if oldest < 0 || c[i].since.Before(c[oldest].since) {
++					oldest = i
++				}
++			}
++		}
++		if oldest < 0 || n <= s.maxPkts && b <= s.maxBytes {
++			return
++		}
++		lo, hi := oldest, oldest+1
++		for lo > 0 && c[lo-1].wg && c[lo-1].recv == c[oldest].recv {
++			lo--
++		}
++		for hi < len(c) && c[hi].wg && c[hi].recv == c[oldest].recv {
++			hi++
++		}
++		s.advance(c[lo:hi], c[oldest].ctr, true, metricReorderForced, now)
++	}
++}
++
++// pruneKeys removes the receiver indexes that are idle; if there are still
++// too many, it removes each one with no message in the round.
++func (s *reorderStage) pruneKeys(now mono.Time) {
++	for r, k := range s.keys {
++		if now.Sub(k.seen) > reorderKeyIdle {
++			delete(s.keys, r)
++		}
++	}
++	if len(s.keys) <= reorderMaxKeys {
++		return
++	}
++	keep := make(map[uint32]bool)
++	for _, c := range s.cands {
++		keep[c.recv] = true
++	}
++	for r := range s.keys {
++		if !keep[r] {
++			delete(s.keys, r)
++		}
++	}
++}
+-- 
+2.43.0
+

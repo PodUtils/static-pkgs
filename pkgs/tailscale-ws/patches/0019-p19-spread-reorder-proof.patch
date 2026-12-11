@@ -1,0 +1,497 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Fri, 11 Dec 2026 15:00:00 +0000
+Subject: [PATCH 19/19] wgengine/magicsock: the local proof of the reorder
+ stage, two magicsock stacks with the spread (P19)
+
+Upstream file: none. relaypatch_rxdrain.go of P8 (a test hook,
+testHookRxDrain, nil in production: one atomic load for each read of
+a drain goroutine).
+
+Reason: a proof that wireguard-go and the TUN get the packets in order
+with the spread, and a measurement of the inner TCP. The hook delays
+the drain goroutines of sockets 1 to 3 by 0 to 2 ms after each read,
+thus the datagrams of one flow reach the shared ring out of order
+across reads.
+
+Evidence (2026-12-11, this host: 4 vCPU, no netem, loopback; the subtest
+tcp with TS_TEST_REORDER_TCP=1): two magicsock stacks in one process,
+real sockets, the receiver with SO_RCVBUF 212992 (416 KiB, as with no
+CAP_NET_ADMIN), 128 MiB over one TCP connection between two gVisor
+stacks on the TUNs, 4 runs each. MB/s; the TCP data segments that reach
+the receiver TUN below the highest sequence number (a reordering or a
+retransmission); the fast retransmits of the sender:
+  spread off          55.3 to 91.8 (one run 0.9, a stall), 0.1 to 0.9 %,
+                      2 (and 150 to 1542 Udp RcvbufErrors)
+  spread 8, no stage  27.6 to 42.3, 36.2 to 38.5 %, 3585 to 3816
+  spread 8, 500 us    139.0 to 171.5, 0.15 to 0.36 %, 5 to 9
+  spread 8, 1000 us   96.7 to 169.6, 0.08 to 1.03 %, 2 to 5
+  spread 8, 2000 us   101.4 to 150.3, 0.12 to 0.23 %, 1 to 3
+  spread 8, 5000 us   90.8 to 163.9, 0.01 to 0.67 %, 1 to 3
+With the spread, 0 RcvbufErrors. Not measured: a path with delay (no
+netem here), a Colab runtime, the lab of #45.
+
+Test: wgengine/magicsock/relaypatch_p19_test.go (Linux),
+TestRelayPatchP19ReorderProof: the subtest stacks sends 3000 pings over
+a direct path to a receiver with 4 spread sockets and the interleave.
+With the stage (hold 50 ms): each WireGuard counter that the receive
+funcs give to wireguard-go is in order, and the TUN gets each ping in
+order. With no stage: out of order (49 to 93 inversions in each run).
+The subtest tcp is the measurement above (skipped unless
+TS_TEST_REORDER_TCP=1).
+
+Drop: with P16 to P18.
+---
+ wgengine/magicsock/relaypatch_p19_test.go | 406 ++++++++++++++++++++++
+ wgengine/magicsock/relaypatch_rxdrain.go  |   8 +
+ 2 files changed, 414 insertions(+)
+ create mode 100644 wgengine/magicsock/relaypatch_p19_test.go
+
+diff --git a/wgengine/magicsock/relaypatch_p19_test.go b/wgengine/magicsock/relaypatch_p19_test.go
+new file mode 100644
+index 0000000..84b54ea
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p19_test.go
+@@ -0,0 +1,406 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux
++
++package magicsock
++
++import (
++	"context"
++	"encoding/binary"
++	"io"
++	"math/rand/v2"
++	"net/netip"
++	"runtime"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/tailscale/wireguard-go/conn"
++	"github.com/tailscale/wireguard-go/tun/tuntest"
++	"golang.org/x/sys/unix"
++	"gvisor.dev/gvisor/pkg/buffer"
++	"gvisor.dev/gvisor/pkg/tcpip"
++	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
++	"gvisor.dev/gvisor/pkg/tcpip/header"
++	"gvisor.dev/gvisor/pkg/tcpip/link/channel"
++	"gvisor.dev/gvisor/pkg/tcpip/network/ipv4"
++	"gvisor.dev/gvisor/pkg/tcpip/stack"
++	"gvisor.dev/gvisor/pkg/tcpip/transport/tcp"
++	"tailscale.com/envknob"
++	"tailscale.com/health"
++	"tailscale.com/net/netmon"
++	"tailscale.com/net/sockopts"
++	"tailscale.com/net/tstun"
++	"tailscale.com/tailcfg"
++	"tailscale.com/types/key"
++	"tailscale.com/types/logger"
++	"tailscale.com/util/eventbus/eventbustest"
++	"tailscale.com/util/usermetric"
++	"tailscale.com/wgengine/filter"
++	"tailscale.com/wgengine/wgcfg"
++	"tailscale.com/wgengine/wglog"
++)
++
++// TestRelayPatchP19ReorderProof is the local proof of the reorder stage
++// (P16 to P18): two magicsock stacks in one process with real sockets, the
++// spread of 4 sockets on the receiver, and an interleave across the sockets
++// (testHookRxDrain). With the stage, wireguard-go gets each WireGuard
++// counter in order, and the TUN each ping in order; with no stage, out of
++// order. With TS_TEST_REORDER_TCP=1, also a TCP transfer through two gVisor
++// stacks with the spread of 8 sockets and a receive buffer of 416 KiB, with
++// and without the stage.
++func TestRelayPatchP19ReorderProof(t *testing.T) {
++	t.Run("stacks", testReorderStacks)
++	t.Run("tcp", testReorderTCP)
++}
++
++// recordBind records the WireGuard counters that each receive func gives
++// to wireguard-go.
++type recordBind struct {
++	*connBind
++	mu  sync.Mutex
++	out map[int][][2]uint64 // receive func -> receiver index, counter
++}
++
++func (b *recordBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
++	fns, p, err := b.connBind.Open(port)
++	for i, fn := range fns {
++		fns[i] = func(slab []byte, packets []conn.ReceivedPacket) (int, error) {
++			n, err := fn(slab, packets)
++			b.mu.Lock()
++			defer b.mu.Unlock()
++			for _, p := range packets[:n] {
++				m := slab[p.Offset : p.Offset+p.Size]
++				if p.Size >= 32 && binary.LittleEndian.Uint32(m) == 4 {
++					b.out[i] = append(b.out[i], [2]uint64{uint64(binary.LittleEndian.Uint32(m[4:])), binary.LittleEndian.Uint64(m[8:])})
++				}
++			}
++			return n, err
++		}
++	}
++	return fns, p, err
++}
++
++// newRecordStack is newMagicStack with real sockets (the spread) and a
++// recordBind.
++func newRecordStack(t *testing.T, logf logger.Logf, derpMap *tailcfg.DERPMap) (*magicStack, *recordBind) {
++	bus := eventbustest.NewBus(t)
++	netMon, err := netmon.New(bus, logf)
++	if err != nil {
++		t.Fatal(err)
++	}
++	var reg usermetric.Registry
++	epCh := make(chan []tailcfg.Endpoint, 100)
++	c, err := NewConn(Options{NetMon: netMon, EventBus: bus, Metrics: &reg, Logf: logf, HealthTracker: health.NewTracker(bus),
++		DisablePortMapper: true, EndpointsFunc: func(eps []tailcfg.Endpoint) { epCh <- eps }})
++	if err != nil {
++		t.Fatal(err)
++	}
++	c.SetDERPMap(derpMap)
++	pk := key.NewNode()
++	if err := c.SetPrivateKey(pk); err != nil {
++		t.Fatal(err)
++	}
++	tun := tuntest.NewChannelTUN()
++	tsTun := tstun.Wrap(logf, tun.TUN(), &reg, bus)
++	tsTun.SetFilter(filter.NewAllowAllForTest(logf))
++	tsTun.Start()
++	rb := &recordBind{connBind: c.Bind().(*connBind), out: make(map[int][][2]uint64)}
++	wgLogger := wglog.NewLogger(logf, nil)
++	dev := wgcfg.NewDevice(tsTun, rb, wgLogger.DeviceLogger)
++	dev.Up()
++	c.WaitReady(t)
++	for end := time.Now().Add(2 * time.Second); len(epCh) == 0 && time.Now().Before(end); {
++		time.Sleep(50 * time.Millisecond)
++	}
++	return &magicStack{privateKey: pk, epCh: epCh, conn: c, tun: tun, tsTun: tsTun, dev: dev, wgLogger: wgLogger, netMon: netMon, metrics: &reg}, rb
++}
++
++// reorderPair starts a DERP server and STUN, a sender and a receiver with
++// real sockets (the receiver with spread sockets for each family), and
++// waits for a direct path. The cleanup is t.Cleanup.
++func reorderPair(t *testing.T, spread int) (m1, m2 *magicStack, rb *recordBind) {
++	derpMap, cleanupDerp := runDERPAndStun(t, logger.Discard, localhostListener{}, netip.MustParseAddr("127.0.0.1"))
++	t.Cleanup(cleanupDerp)
++	m1, _ = newRecordStack(t, logger.WithPrefix(t.Logf, "sender: "), derpMap)
++	t.Cleanup(m1.Close)
++	m2, rb = newRecordStack(t, logger.WithPrefix(t.Logf, "receiver: "), derpMap)
++	t.Cleanup(m2.Close)
++	if n := m2.conn.udpSockets; n != spread {
++		t.Fatalf("the receiver has %d sockets for each family, want %d", n, spread)
++	}
++	t.Cleanup(meshStacks(t.Logf, nil, m1, m2))
++	cleanupPing := newPinger(t, t.Logf, m1, m2)
++	mustDirect(t, t.Logf, m1, m2)
++	cleanupPing()
++	return m1, m2, rb
++}
++
++// reorderMetrics returns the counters of the reorder stage: held, late,
++// gap timeout, forced.
++func reorderMetrics() [4]int64 {
++	return [4]int64{metricReorderHeld.Value(), metricReorderLate.Value(), metricReorderGap.Value(), metricReorderForced.Value()}
++}
++
++// inversions counts the counters that are lower than the one before, for
++// each receiver index.
++func inversions(out [][2]uint64) int {
++	n := 0
++	last := map[uint64]uint64{}
++	for _, p := range out {
++		if l, ok := last[p[0]]; ok && p[1] < l {
++			n++
++		}
++		last[p[0]] = p[1]
++	}
++	return n
++}
++
++// reorderBurst sends 3000 pings with a sequence number from m1 to m2, at
++// most 256 in flight. It gives the pings that arrived and the sequence
++// numbers that arrived lower than the one before.
++func reorderBurst(t *testing.T, m1, m2 *magicStack) (got, seqInv int) {
++	const total = 3000
++	sent, last := 0, -1
++	timeout := time.After(20 * time.Second)
++	for got < total {
++		for ; sent < total && sent-got < 256; sent++ {
++			p := tuntest.Ping(m2.IP(), m1.IP())
++			binary.BigEndian.PutUint32(p[len(p)-4:], uint32(sent))
++			m1.tun.Outbound <- p
++		}
++		select {
++		case p := <-m2.tun.Inbound:
++			seq := int(binary.BigEndian.Uint32(p[len(p)-4:]))
++			if seq < last {
++				seqInv++
++			}
++			last = seq
++			got++
++		case <-timeout:
++			t.Errorf("%d of %d pings arrived in 20 s", got, total)
++			return got, seqInv
++		}
++	}
++	return got, seqInv
++}
++
++func testReorderStacks(t *testing.T) {
++	if runtime.GOOS != "linux" || !sockopts.CanShareUDPPort {
++		t.Skip("the spread is Linux only")
++	}
++	if testing.Short() {
++		t.Skip("two magicsock stacks")
++	}
++	// The interleave: the drain goroutines of sockets 1 to 3 wait up to 2
++	// ms after each read; socket 0 does not wait.
++	var mu sync.Mutex
++	rnd := rand.New(rand.NewPCG(5, 6))
++	hook := func(sock int) {
++		if sock == 0 {
++			return
++		}
++		mu.Lock()
++		d := time.Duration(rnd.IntN(2000)) * time.Microsecond
++		mu.Unlock()
++		time.Sleep(d)
++	}
++	testHookRxDrain.Store(&hook)
++	t.Cleanup(func() { testHookRxDrain.Store(nil) })
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RECV_RING_MB", "8")
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_SOCKETS", "4")
++	for _, tt := range []struct {
++		name string
++		us   string
++	}{{"reorder-on", "50000"}, {"reorder-off", "0"}} {
++		t.Run(tt.name, func(t *testing.T) {
++			envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_US", tt.us)
++			m1, m2, rb := reorderPair(t, 4)
++			rb.mu.Lock()
++			clear(rb.out)
++			rb.mu.Unlock()
++			m0 := reorderMetrics()
++			got, seqInv := reorderBurst(t, m1, m2)
++			m := reorderMetrics()
++			for i := range m {
++				m[i] -= m0[i]
++			}
++			rb.mu.Lock()
++			defer rb.mu.Unlock()
++			// Receive func 0 reads the shared ring of IPv4 (P12).
++			ctrInv, n := inversions(rb.out[0]), len(rb.out[0])
++			for i, out := range rb.out {
++				if i != 0 && len(out) > 0 {
++					t.Logf("receive func %d gave %d transport messages", i, len(out))
++				}
++			}
++			t.Logf("%s: %d pings arrived; the ring of IPv4 gave %d transport messages with %d counter inversions; %d sequence inversions at the TUN; stage: held %d, late %d, gap timeout %d, forced %d",
++				tt.name, got, n, ctrInv, seqInv, m[0], m[1], m[2], m[3])
++			if n < got {
++				t.Errorf("the ring of IPv4 gave %d transport messages, want %d or more", n, got)
++			}
++			if tt.us != "0" && (ctrInv != 0 || seqInv != 0) {
++				t.Errorf("with the reorder stage: %d counter and %d sequence inversions, want 0", ctrInv, seqInv)
++			}
++			if tt.us == "0" && ctrInv == 0 {
++				t.Errorf("with no reorder stage: no counter inversion; the interleave does not work")
++			}
++		})
++	}
++}
++
++// tcpOOO counts the TCP data segments that a TUN gets, and the segments
++// out of order: a sequence number below the highest one seen (a reordering
++// or a retransmission).
++type tcpOOO struct {
++	mu     sync.Mutex
++	maxSeq uint32
++	have   bool
++	data   int64
++	ooo    int64
++}
++
++func (o *tcpOOO) see(p []byte) {
++	if len(p) < 40 || p[0]>>4 != 4 || p[9] != 6 {
++		return
++	}
++	ihl := int(p[0]&0xf) * 4
++	tl := int(binary.BigEndian.Uint16(p[2:]))
++	th := p[ihl:]
++	doff := int(th[12]>>4) * 4
++	plen := tl - ihl - doff
++	if plen <= 0 {
++		return
++	}
++	seq := binary.BigEndian.Uint32(th[4:])
++	o.mu.Lock()
++	defer o.mu.Unlock()
++	o.data++
++	end := seq + uint32(plen)
++	if o.have && int32(seq-o.maxSeq) < 0 {
++		o.ooo++
++	}
++	if !o.have || int32(end-o.maxSeq) > 0 {
++		o.maxSeq, o.have = end, true
++	}
++}
++
++// tcpStack connects a gVisor TCP/IP stack to the TUN of m; ooo, if not nil,
++// counts the TCP segments that the TUN gets.
++func tcpStack(t *testing.T, m *magicStack, ooo *tcpOOO) *stack.Stack {
++	s := stack.New(stack.Options{
++		NetworkProtocols:   []stack.NetworkProtocolFactory{ipv4.NewProtocol},
++		TransportProtocols: []stack.TransportProtocolFactory{tcp.NewProtocol},
++	})
++	sack := tcpip.TCPSACKEnabled(true)
++	s.SetTransportProtocolOption(tcp.ProtocolNumber, &sack)
++	rx := tcpip.TCPReceiveBufferSizeRangeOption{Min: 4096, Default: 8 << 20, Max: 32 << 20}
++	s.SetTransportProtocolOption(tcp.ProtocolNumber, &rx)
++	tx := tcpip.TCPSendBufferSizeRangeOption{Min: 4096, Default: 8 << 20, Max: 32 << 20}
++	s.SetTransportProtocolOption(tcp.ProtocolNumber, &tx)
++	mod := tcpip.TCPModerateReceiveBufferOption(true)
++	s.SetTransportProtocolOption(tcp.ProtocolNumber, &mod)
++	ep := channel.New(16384, 1280, "")
++	if err := s.CreateNIC(1, ep); err != nil {
++		t.Fatal(err)
++	}
++	ip := m.IP().As4()
++	s.AddProtocolAddress(1, tcpip.ProtocolAddress{Protocol: ipv4.ProtocolNumber, AddressWithPrefix: tcpip.AddrFrom4(ip).WithPrefix()}, stack.AddressProperties{})
++	s.SetRouteTable([]tcpip.Route{{Destination: header.IPv4EmptySubnet, NIC: 1}})
++	ctx, cancel := context.WithCancel(context.Background())
++	t.Cleanup(cancel)
++	go func() {
++		for {
++			pkt := ep.ReadContext(ctx)
++			if pkt == nil {
++				return
++			}
++			v := pkt.ToView()
++			b := append([]byte(nil), v.AsSlice()...)
++			v.Release()
++			pkt.DecRef()
++			select {
++			case m.tun.Outbound <- b:
++			case <-ctx.Done():
++				return
++			}
++		}
++	}()
++	go func() {
++		for {
++			select {
++			case b := <-m.tun.Inbound:
++				if ooo != nil {
++					ooo.see(b)
++				}
++				pkt := stack.NewPacketBuffer(stack.PacketBufferOptions{Payload: buffer.MakeWithData(b)})
++				ep.InjectInbound(ipv4.ProtocolNumber, pkt)
++				pkt.DecRef()
++			case <-ctx.Done():
++				return
++			}
++		}
++	}()
++	return s
++}
++
++func testReorderTCP(t *testing.T) {
++	if runtime.GOOS != "linux" || !sockopts.CanShareUDPPort || !envknob.Bool("TS_TEST_REORDER_TCP") {
++		t.Skip("a measurement: set TS_TEST_REORDER_TCP=1 (Linux)")
++	}
++	const total = 128 << 20
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_SOCKETS", "8")
++	for _, us := range []string{"0", "1000"} {
++		t.Run("reorder-us-"+us, func(t *testing.T) {
++			envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_REORDER_US", us)
++			m1, m2, _ := reorderPair(t, 8)
++			// The cap of an unprivileged node: SO_RCVBUF 212992 (416 KiB).
++			m2.conn.pconn4.controlEach(func(fd uintptr) error {
++				return unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_RCVBUF, 212992)
++			})
++			ooo := new(tcpOOO)
++			sa, sb := tcpStack(t, m1, nil), tcpStack(t, m2, ooo)
++			addr := tcpip.FullAddress{NIC: 1, Addr: tcpip.AddrFrom4(m2.IP().As4()), Port: 5001}
++			ln, err := gonet.ListenTCP(sb, addr, ipv4.ProtocolNumber)
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer ln.Close()
++			done := make(chan int64, 1)
++			go func() {
++				c, err := ln.Accept()
++				if err != nil {
++					done <- 0
++					return
++				}
++				n, _ := io.Copy(io.Discard, c)
++				c.Close()
++				done <- n
++			}()
++			m0 := reorderMetrics()
++			start := time.Now()
++			c, err := gonet.DialContextTCP(t.Context(), sa, addr, ipv4.ProtocolNumber)
++			if err != nil {
++				t.Fatal(err)
++			}
++			buf := make([]byte, 1<<20)
++			for sent := 0; sent < total; sent += len(buf) {
++				if _, err := c.Write(buf); err != nil {
++					t.Fatal(err)
++				}
++			}
++			c.Close()
++			var got int64
++			select {
++			case got = <-done:
++			case <-time.After(5 * time.Minute):
++				t.Fatal("the transfer did not end in 5 minutes")
++			}
++			d, m, st := time.Since(start), reorderMetrics(), sa.Stats().TCP
++			t.Logf("spread 8, TS_DEBUG_UDP_SPREAD_REORDER_US=%s: %d MiB in %v, %.1f MB/s; the receiver got %d TCP data segments, %d out of order; sender: %d fast retransmits, %d spurious recoveries; stage: late %d, gap timeout %d, forced %d",
++				us, got>>20, d.Round(time.Millisecond), float64(got)/d.Seconds()/1e6, ooo.data, ooo.ooo,
++				st.FastRetransmit.Value(), st.SpuriousRecovery.Value(), m[1]-m0[1], m[2]-m0[2], m[3]-m0[3])
++		})
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_rxdrain.go b/wgengine/magicsock/relaypatch_rxdrain.go
+index d7c0a36..a96bedd 100644
+--- a/wgengine/magicsock/relaypatch_rxdrain.go
++++ b/wgengine/magicsock/relaypatch_rxdrain.go
+@@ -7,6 +7,7 @@
+ 	"errors"
+ 	"net"
+ 	"runtime"
++	"sync/atomic"
+ 	"time"
+ 
+ 	"tailscale.com/envknob"
+@@ -33,6 +34,10 @@
+ 	rxRingLogPeak = 512 << 10
+ )
+ 
++// testHookRxDrain, if set, is called by a drain goroutine after each read
++// of its socket sock, before the push into the ring (P19).
++var testHookRxDrain atomic.Pointer[func(sock int)]
++
+ // rxRingReadFunc returns the read function of the [conn.ReceiveFunc] of
+ // cfg: [RebindingUDPConn.ReadBatch], or the read of a receive ring when the
+ // ring is on. The ring starts at the first read of a socket that supports
+@@ -99,6 +104,9 @@ func (c *Conn) drainRxRing(r *rxRing, ruc *RebindingUDPConn, sock int, gen uint6
+ 			}
+ 			continue
+ 		}
++		if h := testHookRxDrain.Load(); h != nil {
++			(*h)(sock) // a test delays the sockets (P19)
++		}
+ 		var dropped int64
+ 		r.mu.Lock()
+ 		for _, p := range packets[:n] {
+-- 
+2.43.0
+

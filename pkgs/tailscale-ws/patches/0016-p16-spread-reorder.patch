@@ -1,0 +1,499 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Fri, 11 Dec 2026 12:00:00 +0000
+Subject: [PATCH 16/19] wgengine/magicsock: a reorder stage for the spread, in
+ WireGuard counter order across reads (P16)
+
+Upstream file: none. relaypatch_spreadring.go of P12 (a comment). New
+file: wgengine/magicsock/relaypatch_reorder.go (reorderStage).
+
+Reason: with the spread of P11, the drain goroutines of P8 put the
+datagrams of one flow into the shared ring of P12 out of order. The sort
+of P12 puts one read in order, not two reads. The inner TCP counts a
+reordering as a loss: on Google Colab the sender saw thousands of
+reorderings (ss reord_seen), and the spread cost a third of the
+throughput (PodUtils/static-pkgs#45). The stage holds a WireGuard
+transport message that comes after a gap in the counters of its
+receiver index, and releases it in counter order when the gap fills.
+When the gap does not fill within the hold time, it releases the held
+messages in counter order and moves past the gap. A message below the
+next counter goes at once (late). A new receiver index starts at
+counter 0 (a new keypair) if its first counter is below 8192. Other
+messages (handshakes, disco) pass at once. The stage drops no message:
+a released message that does not fit into the slab of the read is
+pending for the next read. P17 bounds the stage, P18 uses it.
+
+Evidence: see P19.
+
+Test: wgengine/magicsock/relaypatch_p16_test.go, TestRelayPatchP16Reorder
+(a fake clock): in order; a gap that fills; a gap that does not fill;
+other messages; pending messages; 4 receiver indexes interleaved, 9600
+messages in random windows, each one released in order.
+
+Drop: with P11 and P12.
+---
+ wgengine/magicsock/relaypatch_p16_test.go   | 200 +++++++++++++++++
+ wgengine/magicsock/relaypatch_reorder.go    | 229 ++++++++++++++++++++
+ wgengine/magicsock/relaypatch_spreadring.go |   3 +-
+ 3 files changed, 431 insertions(+), 1 deletion(-)
+ create mode 100644 wgengine/magicsock/relaypatch_p16_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_reorder.go
+
+diff --git a/wgengine/magicsock/relaypatch_p16_test.go b/wgengine/magicsock/relaypatch_p16_test.go
+new file mode 100644
+index 0000000..3eaaa32
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p16_test.go
+@@ -0,0 +1,200 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"encoding/binary"
++	"math/rand/v2"
++	"net/netip"
++	"testing"
++	"time"
++
++	"tailscale.com/net/batching"
++	"tailscale.com/tstime/mono"
++)
++
++// reorderHarness drives a reorder stage with a fake clock, one round for
++// each call of round, as readReorderLocked does.
++type reorderHarness struct {
++	t        *testing.T
++	s        *reorderStage
++	clk      mono.Time
++	slab     []byte
++	packets  []batching.ReceivedPacket
++	out      [][2]uint64 // receiver index and counter, in the order released
++	maxHeld  int
++	arrived  map[[2]uint64]mono.Time
++	maxDelay time.Duration // the longest time from add to release
++}
++
++func newReorderHarness(t *testing.T, hold time.Duration) *reorderHarness {
++	h := &reorderHarness{t: t, clk: 1 << 40, slab: make([]byte, 2*batching.ReadSlabMultiple), packets: make([]batching.ReceivedPacket, 128)}
++	h.arrived = make(map[[2]uint64]mono.Time)
++	h.s = newReorderStage(hold)
++	h.s.now = func() mono.Time { return h.clk }
++	return h
++}
++
++// round adds the packets pkts (receiver index, counter) after d, and
++// releases what the stage gives.
++func (h *reorderHarness) round(d time.Duration, pkts ...[2]uint64) []([2]uint64) {
++	h.clk = h.clk.Add(d)
++	s := h.s
++	s.begin()
++	for _, p := range pkts {
++		h.arrived[p] = h.clk
++		s.add(wgPkt(uint32(p[0]), p[1], 200), netip.AddrPort{}, h.clk)
++	}
++	s.decide(h.clk, false)
++	n := s.emit(h.slab, h.packets)
++	var got [][2]uint64
++	for _, p := range h.packets[:n] {
++		b := h.slab[p.Offset:]
++		if p.Size != 200 {
++			h.t.Fatalf("a released packet has %d bytes, want 200", p.Size)
++		}
++		k := [2]uint64{uint64(binary.LittleEndian.Uint32(b[4:])), binary.LittleEndian.Uint64(b[8:])}
++		h.maxDelay = max(h.maxDelay, h.clk.Sub(h.arrived[k]))
++		got = append(got, k)
++	}
++	h.out = append(h.out, got...)
++	h.maxHeld = max(h.maxHeld, len(s.held))
++	return got
++}
++
++func ctrs(recv uint64, cs ...uint64) [][2]uint64 {
++	var r [][2]uint64
++	for _, c := range cs {
++		r = append(r, [2]uint64{recv, c})
++	}
++	return r
++}
++
++func eqPkts(a, b [][2]uint64) bool {
++	if len(a) != len(b) {
++		return false
++	}
++	for i := range a {
++		if a[i] != b[i] {
++			return false
++		}
++	}
++	return true
++}
++
++// inOrder reports whether out has increasing counters for each receiver.
++func inOrder(out [][2]uint64) bool {
++	last := map[uint64]uint64{}
++	for _, p := range out {
++		if l, ok := last[p[0]]; ok && p[1] <= l {
++			return false
++		}
++		last[p[0]] = p[1]
++	}
++	return true
++}
++
++// TestRelayPatchP16Reorder pins P16: the reorder stage releases in order,
++// holds a gap until it fills or the hold time ends, passes other messages
++// at once, and keeps the released packets that do not fit for the next
++// read.
++func TestRelayPatchP16Reorder(t *testing.T) {
++	const ms = time.Millisecond
++	t.Run("in-order", func(t *testing.T) {
++		h := newReorderHarness(t, ms)
++		if got := h.round(0, ctrs(1, 0, 1, 2, 3, 4)...); !eqPkts(got, ctrs(1, 0, 1, 2, 3, 4)) {
++			t.Fatalf("got %v", got)
++		}
++		if got := h.round(0, ctrs(1, 5, 6)...); !eqPkts(got, ctrs(1, 5, 6)) || len(h.s.held) != 0 {
++			t.Fatalf("got %v, %d held", got, len(h.s.held))
++		}
++	})
++	t.Run("gap-filled", func(t *testing.T) {
++		h := newReorderHarness(t, ms)
++		if got := h.round(0, ctrs(1, 0, 1, 2, 5, 4)...); !eqPkts(got, ctrs(1, 0, 1, 2)) {
++			t.Fatalf("first round: %v", got)
++		}
++		if got := h.round(ms/2, ctrs(1, 6)...); len(got) != 0 || len(h.s.held) != 3 {
++			t.Fatalf("second round: %v, %d held", got, len(h.s.held))
++		}
++		if got := h.round(ms/4, ctrs(1, 3, 7)...); !eqPkts(got, ctrs(1, 3, 4, 5, 6, 7)) {
++			t.Fatalf("third round: %v", got)
++		}
++	})
++	t.Run("gap-not-filled", func(t *testing.T) {
++		h := newReorderHarness(t, ms)
++		h.round(0, ctrs(1, 0, 1, 3)...)
++		if got := h.round(ms/2, ctrs(1, 4)...); len(got) != 0 {
++			t.Fatalf("released %v before the hold time", got)
++		}
++		if got := h.round(ms/2, nil...); !eqPkts(got, ctrs(1, 3, 4)) {
++			t.Fatalf("after the hold time: %v, want 3 and 4", got)
++		}
++		// The late packet goes at once; the next ones are in order.
++		if got := h.round(0, ctrs(1, 2, 5)...); !eqPkts(got, ctrs(1, 2, 5)) {
++			t.Fatalf("late packet: %v", got)
++		}
++		// The deadline is the oldest held packet.
++		h.round(0, ctrs(1, 8)...)
++		h.round(ms/2, ctrs(1, 7)...)
++		if d := h.s.deadline().Sub(h.clk); d != ms/2 {
++			t.Fatalf("deadline in %v, want %v", d, ms/2)
++		}
++		if got := h.round(ms/2, nil...); !eqPkts(got, ctrs(1, 7, 8)) {
++			t.Fatalf("the newer held packet stays held: %v", got)
++		}
++	})
++	t.Run("other-messages", func(t *testing.T) {
++		h := newReorderHarness(t, ms)
++		h.round(0, ctrs(1, 0, 1, 3)...)
++		h.s.begin()
++		h.s.add([]byte("a disco message, not a WireGuard transport message"), netip.AddrPort{}, h.clk)
++		h.s.decide(h.clk, false)
++		if n := h.s.emit(h.slab, h.packets); n != 1 || len(h.s.held) != 1 {
++			t.Fatalf("emit = %d, %d held; want the other message at once", n, len(h.s.held))
++		}
++	})
++	t.Run("pending", func(t *testing.T) {
++		// More released packets than a read holds: the rest go next, in
++		// order, before the new ones.
++		h := newReorderHarness(t, ms)
++		h.packets = h.packets[:2]
++		h.round(0, ctrs(1, 0, 5, 1, 4, 3, 2)...)
++		h.round(0, nil...)
++		if h.s.pending != 2 {
++			t.Fatalf("%d pending, want 2", h.s.pending)
++		}
++		h.round(0, ctrs(1, 6)...)
++		h.round(0, nil...)
++		if !eqPkts(h.out, ctrs(1, 0, 1, 2, 3, 4, 5, 6)) || len(h.s.held) != 0 {
++			t.Fatalf("released %v, %d held", h.out, len(h.s.held))
++		}
++	})
++	t.Run("peers", func(t *testing.T) {
++		h := newReorderHarness(t, 50*ms)
++		r := rand.New(rand.NewPCG(1, 2))
++		var all [][2]uint64
++		next := map[uint64]uint64{}
++		for range 400 {
++			// 4 receivers, each a window of 6 counters in a random order.
++			var w [][2]uint64
++			for recv := uint64(1); recv <= 4; recv++ {
++				for k := range uint64(6) {
++					w = append(w, [2]uint64{recv * 1000003, next[recv] + k})
++				}
++				next[recv] += 6
++			}
++			r.Shuffle(len(w), func(i, j int) { w[i], w[j] = w[j], w[i] })
++			all = append(all, w...)
++		}
++		for len(all) > 0 {
++			k := min(len(all), 1+r.IntN(20))
++			h.round(10*time.Microsecond, all[:k]...)
++			all = all[k:]
++		}
++		if len(h.out) != 400*24 || !inOrder(h.out) || len(h.s.held) != 0 {
++			t.Fatalf("released %d of %d, in order %v, %d held", len(h.out), 400*24, inOrder(h.out), len(h.s.held))
++		}
++	})
++}
+diff --git a/wgengine/magicsock/relaypatch_reorder.go b/wgengine/magicsock/relaypatch_reorder.go
+new file mode 100644
+index 0000000..a8d4988
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_reorder.go
+@@ -0,0 +1,229 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"encoding/binary"
++	"net/netip"
++	"slices"
++	"time"
++
++	"tailscale.com/net/batching"
++	"tailscale.com/tstime/mono"
++	"tailscale.com/util/clientmetric"
++)
++
++// The reorder stage of the spread (P16). With the spread of P11, the
++// datagrams of one flow arrive on N sockets, and the drain goroutines of P8
++// put them into the shared ring of P12 out of order. The sort of P12 puts
++// one read in order, but not two reads. The stage holds the WireGuard
++// transport messages that arrive after a gap in the counters of their
++// receiver index, for a short time (the hold time), and gives them to
++// wireguard-go in counter order when the gap fills. When the gap does not
++// fill within the hold time, the stage releases the held messages in
++// counter order. WireGuard accepts out-of-order counters (its replay
++// window); the stage is for the inner TCP, which counts a reordering as a
++// loss. The stage releases each message that it holds: it drops none.
++// Other messages (handshakes, disco) pass at once. P17 bounds the stage;
++// P18 puts it into the shared ring.
++
++const (
++	// reorderWindow: a new receiver index starts at counter 0 (a new
++	// keypair) if its first counter is below this, else at its first
++	// counter (a stream that the stage did not see start).
++	reorderWindow = 1 << 13
++)
++
++var (
++	metricReorderHeld = clientmetric.NewCounter("magicsock_udp_spread_reorder_held")
++	metricReorderLate = clientmetric.NewCounter("magicsock_udp_spread_reorder_late")
++	metricReorderGap  = clientmetric.NewCounter("magicsock_udp_spread_reorder_gap_timeout")
++)
++
++// reorderCand is a message of one round of the stage: a held one, or one
++// that the round read from the ring.
++type reorderCand struct {
++	wg      bool // a WireGuard transport message
++	recv    uint32
++	ctr     uint64
++	data    []byte
++	src     netip.AddrPort
++	since   mono.Time // when the stage got the message
++	fresh   bool      // read in this round
++	release bool
++}
++
++// reorderKey is the state of one receiver index.
++type reorderKey struct {
++	next uint64 // the next counter in order
++	seen mono.Time
++}
++
++// reorderStage is the reorder stage of one ring. The consumer of the ring
++// is its only user.
++type reorderStage struct {
++	hold time.Duration
++	now  func() mono.Time
++
++	keys      map[uint32]reorderKey
++	cands     []reorderCand
++	held      []reorderCand // data is in heldBuf
++	heldBuf   []byte
++	spare     []byte
++	heldBytes int
++	pending   int // the held messages that are released, for the next read
++
++	in     []byte // the read from the ring
++	inPkts []batching.ReceivedPacket
++}
++
++func newReorderStage(hold time.Duration) *reorderStage {
++	return &reorderStage{hold: hold, now: mono.Now, keys: make(map[uint32]reorderKey)}
++}
++
++// deadline returns the time when the oldest held message must go.
++func (s *reorderStage) deadline() mono.Time {
++	d := s.held[0].since
++	for _, h := range s.held[1:] {
++		if h.since.Before(d) {
++			d = h.since
++		}
++	}
++	return d.Add(s.hold)
++}
++
++// begin starts a round with the held messages.
++func (s *reorderStage) begin() {
++	s.cands = append(s.cands[:0], s.held...)
++	for i := range s.cands {
++		s.cands[i].fresh = false
++	}
++}
++
++// add adds a message that the round read.
++func (s *reorderStage) add(data []byte, src netip.AddrPort, now mono.Time) {
++	c := reorderCand{data: data, src: src, since: now, fresh: true}
++	if len(data) >= 32 && binary.LittleEndian.Uint32(data) == 4 { // MessageTransportType
++		c.wg, c.recv, c.ctr = true, binary.LittleEndian.Uint32(data[4:8]), binary.LittleEndian.Uint64(data[8:16])
++	}
++	s.cands = append(s.cands, c)
++}
++
++func cmpReorderCand(a, b reorderCand) int {
++	switch {
++	case a.wg != b.wg:
++		if !a.wg {
++			return -1
++		}
++		return 1
++	case !a.wg:
++		return 0
++	case a.recv != b.recv:
++		if a.recv < b.recv {
++			return -1
++		}
++		return 1
++	case a.ctr < b.ctr:
++		return -1
++	case a.ctr > b.ctr:
++		return 1
++	}
++	return 0
++}
++
++// decide marks the messages of the round to release. With flush, it
++// releases each one.
++func (s *reorderStage) decide(now mono.Time, flush bool) {
++	c := s.cands
++	slices.SortStableFunc(c, cmpReorderCand)
++	for i := 0; i < len(c); {
++		j := i + 1
++		for j < len(c) && c[j].wg == c[i].wg && c[j].recv == c[i].recv {
++			j++
++		}
++		g := c[i:j]
++		i = j
++		if !g[0].wg {
++			for k := range g {
++				g[k].release = true
++			}
++			continue
++		}
++		var through uint64
++		has := flush
++		for _, x := range g {
++			if flush || now.Sub(x.since) >= s.hold {
++				through, has = x.ctr, true
++			}
++		}
++		s.advance(g, through, has, metricReorderGap, now)
++	}
++	for i := range c {
++		if !c[i].release && c[i].fresh {
++			metricReorderHeld.Add(1)
++		}
++	}
++}
++
++// advance releases the messages of g (one receiver index, in counter
++// order) that are in order, and each one up to the counter through if has.
++// m counts the messages released past a gap.
++func (s *reorderStage) advance(g []reorderCand, through uint64, has bool, m *clientmetric.Metric, now mono.Time) {
++	k, ok := s.keys[g[0].recv]
++	if !ok {
++		// A new keypair starts at counter 0; else the stream starts here.
++		if g[0].ctr >= reorderWindow {
++			k.next = g[0].ctr
++		}
++	}
++	for i := range g {
++		x := &g[i]
++		if x.release {
++			continue
++		}
++		switch {
++		case x.ctr < k.next:
++			x.release = true
++			metricReorderLate.Add(1)
++		case x.ctr == k.next:
++			x.release, k.next = true, x.ctr+1
++		case has && x.ctr <= through:
++			x.release, k.next = true, x.ctr+1
++			m.Add(1)
++		}
++	}
++	k.seen = now
++	s.keys[g[0].recv] = k
++}
++
++// emit copies the released messages into slab in order and describes them
++// in packets, as many as fit; it keeps the others (the released ones that
++// do not fit are pending for the next read). It returns the number of
++// packets.
++func (s *reorderStage) emit(slab []byte, packets []batching.ReceivedPacket) int {
++	n, off := 0, 0
++	spare := s.spare[:0]
++	held := s.held[:0]
++	s.pending = 0
++	for _, x := range s.cands {
++		if x.release && n < len(packets) && off+len(x.data) <= len(slab) {
++			copy(slab[off:], x.data)
++			packets[n] = batching.ReceivedPacket{Offset: off, Size: len(x.data), Source: x.src}
++			off += len(x.data)
++			n++
++			continue
++		}
++		if x.release {
++			s.pending++
++		}
++		o := len(spare)
++		spare = append(spare, x.data...)
++		x.data = spare[o:]
++		held = append(held, x)
++	}
++	s.spare, s.heldBuf = s.heldBuf, spare
++	s.held, s.heldBytes = held, len(spare)
++	s.cands = s.cands[:0]
++	return n
++}
+diff --git a/wgengine/magicsock/relaypatch_spreadring.go b/wgengine/magicsock/relaypatch_spreadring.go
+index b44996e..610076b 100644
+--- a/wgengine/magicsock/relaypatch_spreadring.go
++++ b/wgengine/magicsock/relaypatch_spreadring.go
+@@ -19,7 +19,8 @@
+ // func gives a batch to wireguard-go, it sorts the WireGuard transport
+ // messages of the batch by their receiver index and counter: the datagrams
+ // that the spread put out of order in one batch are in order again. The
+-// sort does not change the order across two batches.
++// sort does not change the order across two batches: the reorder stage of
++// P16 to P18 (relaypatch_reorder.go) does.
+ 
+ // rxSharedRings holds the receive ring of each address family while the
+ // spread is on, for one generation of connBind.
+-- 
+2.43.0
+
