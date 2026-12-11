@@ -40,9 +40,10 @@ State (2026-12-10):
 * GitHub #42: `uml-utilities-20070815`, `ntfs-3g-2026.11.30` and
   `libnbd-1.24.4` and `criu-4.3.1` are published (2026-12-11, `T-040`
   to `T-043`). GitHub #43 (`T-044`): `tailscale-ws-1.106.4.3` (P7 to
-  P13, pull request #45) is published; P14 and P15 (the fallback to the
-  private WebSocket DERP region) are on `main` for 1.106.4.4, with a
-  reorder across sockets in work. Pull request #45 stays open for the
+  P13, pull request #45) and `tailscale-ws-1.106.4.4` (P14 and P15, the
+  fallback to the private WebSocket DERP region; P16 to P19, a reorder
+  stage for the spread; both off by default) are published. Not
+  measured: P14 to P19 on Colab or on a path with delay. Pull request #45 stays open for the
   owner: its code is on `main`. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
   `docs/decisions.md`). GitHub #35 is the relay with the sibling
   projects (`T-034`). Ask the owner in the chat of the session.

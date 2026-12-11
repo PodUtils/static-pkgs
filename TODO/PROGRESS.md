@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 44 entries: 0 open, 2 partial, 0 blocked, 42 done.
+`TODO/INDEX.md` holds 44 entries: 0 open, 1 partial, 0 blocked, 43 done.
 
 ## State
 
@@ -20,6 +20,8 @@
 - `tailscale-ws-1.106.4.1` (nine Linux hosts and windows-amd64 with the
   installer) and `gvx-0.37.10002026120700` are published (2026-12-10).
   `tailscale-ws-upstream.yml` publishes each new stable tag of upstream.
+- `tailscale-ws-1.106.4.4` (P1 to P19, GitHub #43) is published
+  (2026-12-11).
 - `uml-utilities-20070815`, `ntfs-3g-2026.11.30`, `libnbd-1.24.4` and
   `criu-4.3.1` (GitHub #42) are published (2026-12-11).
   `tailscale-ws-1.106.4.2` (the fix of the installer, `T-039`) is
@@ -28,16 +30,13 @@
 
 ## Work order
 
-1. `T-044` (partial): tailscale-ws P7 and later, the UDP receive path
-   with a capped SO_RCVBUF (GitHub #43; tailscale first, the owner,
-   2026-12-10). `tailscale-ws-1.106.4.3` (P7 to P13, pull request #45) is
-   published (2026-12-11). On `main` for `tailscale-ws-1.106.4.4`: P14
-   and P15 (the fallback to the private WebSocket DERP region,
-   `TS_DERP_WS_FALLBACK`, off by default) and P16 to P19 (a reorder
-   stage for the spread sockets, active only with
-   `TS_DEBUG_UDP_SPREAD_SOCKETS`). It waits for its dry run.
-2. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+1. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.
+
+Each other entry is done. Read the watchers and the issues of PodUtils
+for new asks. Open measurements (no entry): P14 to P19 of tailscale-ws
+on Colab or on a path with delay; then decide if the spread with the
+reorder is on by default.
 
 ## Questions for the owner
 
