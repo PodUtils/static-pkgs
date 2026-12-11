@@ -45,8 +45,15 @@ while [ "$n" -lt 30 ]; do
     sleep 1
     n=$((n + 1))
 done
+rc=0
+if [ "$state" = NeedsLogin ]; then
+    "$b/tailscale" --socket="$work/tailscaled.sock" status --json > "$work/status.json" &&
+        "$b/tailscale" --socket="$work/tailscaled.sock" debug metrics > "$work/metrics" &&
+        python3 -I "$here/check-rx-status.py" "$work/status.json" "$work/metrics" || rc=1
+fi
 kill "$pid" 2> /dev/null || true
 wait "$pid" 2> /dev/null || true
+[ "$rc" -eq 0 ] || die "UDP receive counter check failed"
 if [ "$state" != NeedsLogin ]; then
     tail -n 40 "$work/tailscaled.log" >&2
     die "tailscaled in userspace mode gives the state '$state', not NeedsLogin"

@@ -2,7 +2,7 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P19), fully static (the Go of
+with the patch queue of `patches/` (P1 to P20), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
@@ -13,7 +13,7 @@ receive buffer and of netstack TCP (T-044, GitHub #43). P14 and P15
 keep inbound traffic on a private WebSocket DERP region when the direct
 UDP path is shaped (T-044, PodUtils/static-pkgs#45). P16 to P19 put
 the datagrams of the spread of P11 back in WireGuard counter order
-before wireguard-go (T-044). `pkgs/tailscale` stays the stock binary of upstream.
+before wireguard-go (T-044). P20 adds a receive drop counter to status JSON. `pkgs/tailscale` stays the stock binary of upstream.
 
 The binaries hold no deployment configuration: no DERP region, no host
 name and no tailnet name. With no knob set, they behave as upstream plus
@@ -136,6 +136,7 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./ne
 | P17 `0017-p17-spread-reorder-bound.patch` | none (the file of P16, new file) | off (with P11) | `TestRelayPatchP17ReorderBound` | with P16 |
 | P18 `0018-p18-spread-reorder-ring.patch` | none (the files of P7 and P12, new file) | off (with P11); 1000 us when the spread is on | `TestRelayPatchP18ReorderRing` | with P11 and P12 |
 | P19 `0019-p19-spread-reorder-proof.patch` | none (a test hook in the file of P8) | test only | `TestRelayPatchP19ReorderProof` | with P16 to P18 |
+| P20 `0020-p20-status-rx-drops.patch` | `ipn/ipnstate/ipnstate.go`, `wgengine/magicsock/magicsock.go` (`UpdateStatus`) | status JSON only | `TestRelayPatchP20StatusJSON` | upstream reports the counter in status JSON |
 
 PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
 at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)
@@ -144,6 +145,19 @@ sockets and the BPF program) and P12 (the shared ring and the sort). Its
 P8, P9 and P11 are P9, P10 and P13 here. Two changes of the review: P9
 logs no socket line on a GOOS other than Linux, and P10 keeps the
 upstream buffers on a GOOS other than Linux (the evidence is of Linux).
+
+### Read the Linux UDP drop counter
+
+Use `tailscale status --json` and read the top-level field
+`UDPReceiveQueueDrops`. It is the same process counter as
+`magicsock_udp_rxq_overflows` in `tailscale debug metrics`. A zero value
+means the counter is available and no drops were reported. The field
+is absent if no socket has registered a counter, also on non-Linux hosts.
+It counts drops that the kernel reports from full UDP receive queues;
+it does not count other packet loss or measure throughput. Use samples
+from the same daemon process for a delta. A restart resets the counter.
+`TS_DEBUG_UDP_RX_STATS=false` turns off the log, not this counter.
+Both the daemon and the CLI must include P20 to print the field.
 
 ### P7 to P13: the receive path of a capped UDP socket (GitHub #43)
 

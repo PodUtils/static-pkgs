@@ -2321,3 +2321,8 @@ defaults of the `auto` mode and of the reorder hold come from the numbers
 of #45 and a loopback measurement. Whether the spread with the reorder
 stage must be on by default waits for a measurement on a path with
 delay.
+
+The next recipe adds P20. It reports the existing process counter in
+`tailscale status --json` (GitHub #43, item 1). The published
+`tailscale-ws-1.106.4.4` does not contain P20. The new field does not
+change the transport, its defaults or the measurements above.

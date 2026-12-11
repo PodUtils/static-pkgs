@@ -1,0 +1,39 @@
+name: tailscale-ws status
+on:
+  pull_request:
+    paths:
+      - 'pkgs/tailscale-ws/**'
+      - '.github/workflows/tailscale-ws-status.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tailscale-ws-status-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the package and check both status interfaces
+        env:
+          PODCRATES_TAG: v0.88.0
+          CHECK_STATIC_SHA256: a7209385c2f083973b820d88dc5777d34955794fc4a4a5a9d9dba0048d777df3
+        run: |
+          set -eu
+          version=$(python3 -I scripts/pkg.py get pkgs/tailscale-ws version)
+          sh scripts/build.sh tailscale-ws "$version" amd64 "$RUNNER_TEMP/out"
+          sh scripts/podcrates.sh check-static "$RUNNER_TEMP/check-static.sh"
+          CHECK_STATIC="$RUNNER_TEMP/check-static.sh" sh pkgs/tailscale-ws/check.sh \
+            "$RUNNER_TEMP/out/dist" "$version" amd64 > "$RUNNER_TEMP/check-status.log" 2>&1 || {
+              cat "$RUNNER_TEMP/check-status.log"
+              exit 1
+            }
+          cat "$RUNNER_TEMP/check-status.log"
+          # This native Linux job needs the available counter, also when it is zero.
+          grep -Eq '^check: UDP receive counter [0-9]+ in status and debug metrics$' "$RUNNER_TEMP/check-status.log"
