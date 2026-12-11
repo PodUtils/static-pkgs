@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Fri, 11 Dec 2026 15:56:16 +0545
+Subject: [PATCH] ipnstate: report UDP receive queue drops in status JSON (P20)
+
+Files: ipn/ipnstate/ipnstate.go and wgengine/magicsock/magicsock.go (Conn.UpdateStatus). The process counter in debug metrics is absent from status --json (static-pkgs #43). Read the P9 snapshot. Omit the field when no socket has registered the counter. Do not change the receive path or its log.
+
+Test: TestRelayPatchP20StatusJSON checks a known zero, a nonzero count, a missing counter, and a bound Linux socket with logging off. Drop the patch when upstream status reports the counter.
+
+diff --git a/ipn/ipnstate/ipnstate.go b/ipn/ipnstate/ipnstate.go
+index 62f0b65..39cf6dd 100644
+--- a/ipn/ipnstate/ipnstate.go
++++ b/ipn/ipnstate/ipnstate.go
+@@ -37,6 +37,11 @@ type Status struct {
+ 	// used. If false, it's running in userspace mode.
+ 	TUN bool
+ 
++	// UDPReceiveQueueDrops is the magicsock_udp_rxq_overflows counter for
++	// this daemon process. Linux reports drops from full UDP receive
++	// queues. Nil means the process has no such counter, not zero drops.
++	UDPReceiveQueueDrops *int64 `json:",omitempty"`
++
+ 	// BackendState is an ipn.State string value:
+ 	//  "NoState", "NeedsLogin", "NeedsMachineAuth", "Stopped",
+ 	//  "Starting", "Running".
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+index de7197b..81ae810 100644
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -4260,6 +4260,10 @@ func (c *Conn) UpdateNetmapDelta(muts []netmap.NodeMutation) {
+ // This method adds in the magicsock-specific information only. Most
+ // of the status is otherwise populated by LocalBackend.
+ func (c *Conn) UpdateStatus(sb *ipnstate.StatusBuilder) {
++	if total, ok := batching.RXQOverflows(rxqOverflowsMetricName); ok {
++		sb.MutateStatus(func(s *ipnstate.Status) { s.UDPReceiveQueueDrops = &total })
++	}
++
+ 	c.mu.Lock()
+ 	defer c.mu.Unlock()
+ 
+diff --git a/wgengine/magicsock/relaypatch_p20_test.go b/wgengine/magicsock/relaypatch_p20_test.go
+new file mode 100644
+index 0000000..dd9d309
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p20_test.go
+@@ -0,0 +1,76 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"encoding/json"
++	"fmt"
++	"testing"
++
++	"tailscale.com/envknob"
++	"tailscale.com/ipn/ipnstate"
++	"tailscale.com/net/batching"
++	"tailscale.com/util/clientmetric"
++)
++
++// TestRelayPatchP20StatusJSON checks the field that the CLI encodes. A
++// counter with no drops is different from a system with no counter.
++func TestRelayPatchP20StatusJSON(t *testing.T) {
++	field := func(s *ipnstate.Status) string {
++		t.Helper()
++		b, err := json.Marshal(s)
++		if err != nil {
++			t.Fatal(err)
++		}
++		var m map[string]json.RawMessage
++		if err := json.Unmarshal(b, &m); err != nil {
++			t.Fatal(err)
++		}
++		return string(m["UDPReceiveQueueDrops"])
++	}
++	for _, n := range []int64{0, 17, 1<<53 + 1} {
++		st := &ipnstate.Status{UDPReceiveQueueDrops: &n}
++		if got, want := field(st), fmt.Sprint(n); got != want {
++			t.Fatalf("JSON counter = %q, want %q", got, want)
++		}
++	}
++	if got := field(&ipnstate.Status{}); got != "" {
++		t.Fatalf("unavailable counter = %q, want field absent", got)
++	}
++
++	snapshot := func(c *Conn) string {
++		var sb ipnstate.StatusBuilder
++		c.UpdateStatus(&sb)
++		return field(sb.Status())
++	}
++	// This check also runs when the build has no Linux socket support.
++	// Do not assume that another test has or has not registered the counter.
++	c := newConn(t.Logf)
++	want := ""
++	if n, ok := batching.RXQOverflows(rxqOverflowsMetricName); ok {
++		want = fmt.Sprint(n)
++	}
++	if got := snapshot(c); got != want {
++		t.Fatalf("status counter = %q, want %q", got, want)
++	}
++
++	t.Run("bound socket", func(t *testing.T) {
++		c, _ := newRxRingTestConn(t)
++		envknob.SetenvForTest(t, "TS_DEBUG_UDP_RX_STATS", "false")
++		if _, ok := batching.RXQOverflows(rxqOverflowsMetricName); !ok {
++			t.Skip("SO_RXQ_OVFL is not available")
++		}
++		for _, m := range clientmetric.Metrics() {
++			if m.Name() == rxqOverflowsMetricName {
++				// Use the existing metric. No timing-sensitive packet loss is needed.
++				m.Add(7)
++				if got, want := snapshot(c), fmt.Sprint(m.Value()); got != want {
++					t.Fatalf("status counter with log off = %q, want %q", got, want)
++				}
++				return
++			}
++		}
++		t.Fatal("the socket counter is absent from client metrics")
++	})
++}
