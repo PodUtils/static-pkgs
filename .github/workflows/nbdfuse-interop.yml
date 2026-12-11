@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   interop:
+    name: Check as a user (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:

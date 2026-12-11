@@ -2,6 +2,7 @@
 # Check two release archives as the user that will use them. No block device.
 #   sh pkgs/libnbd/check.sh --interop LIBNBD_BIN NTFS_BIN
 set -eu
+export LC_ALL=C
 [ "$#" -eq 2 ] || { echo 'usage: interop.sh LIBNBD_BIN NTFS_BIN' >&2; exit 2; }
 [ "$(id -u)" != 0 ] || { echo 'interop: run as a user, not root' >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
@@ -28,7 +29,9 @@ trap 'exit 1' INT TERM HUP
 for tool in nbdkit fusermount3 mountpoint timeout; do
     command -v "$tool" >/dev/null || fail "no $tool"
 done
-[ -r /dev/fuse ] && [ -w /dev/fuse ] && [ -c /dev/fuse ] || fail 'the user cannot open /dev/fuse'
+if [ ! -r /dev/fuse ] || [ ! -w /dev/fuse ] || [ ! -c /dev/fuse ]; then
+    fail 'the user cannot open /dev/fuse'
+fi
 mkdir "$mnt"
 img=$work/disk
 truncate -s 64M "$img"
@@ -87,15 +90,28 @@ echo 'interop: nbdkit and nbdfuse: NTFS file write survived unmount; the whole d
 
 sum=$(sha256sum "$img")
 start_server --readonly
+timeout 15 "$nbd/nbdinfo" --is read-only "$uri" || fail 'the server did not advertise a read-only export'
 start_mount -r
 timeout 30 cmp "$img" "$mnt/nbd"
 # A read-only export must refuse an actual write, not just say it is read-only.
-if printf X | timeout -k 2 10 dd of="$mnt/nbd" bs=1 seek=512 conv=notrunc 2>"$work/refusal"; then
-    fail 'the read-only mount accepted a write'
-else
-    rc=$?
-    [ "$rc" -eq 1 ] || fail "the write returned $rc, not a refusal"
-fi
+timeout -k 2 10 python3 -I - "$mnt/nbd" <<'PYTHON'
+import errno
+import os
+import sys
+
+try:
+    fd = os.open(sys.argv[1], os.O_WRONLY)
+    try:
+        os.pwrite(fd, b"X", 512)
+    finally:
+        os.close(fd)
+except OSError as exc:
+    if exc.errno not in (errno.EROFS, errno.EACCES, errno.EPERM):
+        raise
+    print("interop: write refused:", errno.errorcode[exc.errno])
+else:
+    sys.exit("interop: the read-only mount accepted a write")
+PYTHON
 end_mount
 stop "$server"; server=''
 [ "$(sha256sum "$img")" = "$sum" ] || fail 'the read-only check changed the disk'
