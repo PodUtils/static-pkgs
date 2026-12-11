@@ -20,7 +20,7 @@ table of `README.md`. Read the catalog for the list of releases.
 
 State (2026-12-10):
 
-* 123 of the 126 tools of `catalog/tools.toml` are published. Each
+* 124 of the 127 tools of `catalog/tools.toml` are published. Each
   current release has `release-index.json`, `SHA256SUMS.sigstore.json`
   and its bare assets. qemu, qemu-pcache, qemu-pcid and
   cloud-hypervisor have `moved-to = "PodUtils/podos"` (`T-018`):
@@ -38,9 +38,12 @@ State (2026-12-10):
   each new stable tag of upstream (`docs/maintenance.md`). Not measured:
   the installer on a real Windows, and the first real bump.
 * GitHub #42: `uml-utilities-20070815`, `ntfs-3g-2026.11.30` and
-  `libnbd-1.24.4` are published (2026-12-11, `T-040` to `T-042`); criu
-  (`T-043`) is in work. GitHub #43 (`T-044`): the owner chose pull
-  request #45 (P7 to P11) as `tailscale-ws-1.106.4.3`. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
+  `libnbd-1.24.4` and `criu-4.3.1` are published (2026-12-11, `T-040`
+  to `T-043`). GitHub #43 (`T-044`): `tailscale-ws-1.106.4.3` (P7 to
+  P13, pull request #45) is published; P14 and P15 (the fallback to the
+  private WebSocket DERP region) are on `main` for 1.106.4.4, with a
+  reorder across sockets in work. Pull request #45 stays open for the
+  owner: its code is on `main`. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
   `docs/decisions.md`). GitHub #35 is the relay with the sibling
   projects (`T-034`). Ask the owner in the chat of the session.
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the

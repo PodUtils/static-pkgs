@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 44 entries: 0 open, 3 partial, 0 blocked, 41 done.
+`TODO/INDEX.md` holds 44 entries: 0 open, 2 partial, 0 blocked, 42 done.
 
 ## State
 
@@ -20,8 +20,8 @@
 - `tailscale-ws-1.106.4.1` (nine Linux hosts and windows-amd64 with the
   installer) and `gvx-0.37.10002026120700` are published (2026-12-10).
   `tailscale-ws-upstream.yml` publishes each new stable tag of upstream.
-- `uml-utilities-20070815`, `ntfs-3g-2026.11.30` and `libnbd-1.24.4`
-  (GitHub #42) are published (2026-12-11).
+- `uml-utilities-20070815`, `ntfs-3g-2026.11.30`, `libnbd-1.24.4` and
+  `criu-4.3.1` (GitHub #42) are published (2026-12-11).
   `tailscale-ws-1.106.4.2` (the fix of the installer, `T-039`) is
   published (2026-12-10).
 - The done entries stay in `TODO/INDEX.md` and in their area files.
@@ -37,11 +37,7 @@
    owner chose pull request #45 (P7 to P11) as `tailscale-ws-1.106.4.3`;
    then the fallback to the private WebSocket DERP region, then more than
    one socket for one peer pair (`docs/decisions.md`, 2026-12-10).
-2. `T-043` (partial): A static criu 4.3.1 (GitHub #42): amd64, arm64,
-   armv7, armv6 and riscv64 build and pass their checks (local); i686,
-   ppc64le, s390x and loongarch64 cannot build (T-043). It waits for a
-   dry run.
-3. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+2. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.
 
 ## Questions for the owner
