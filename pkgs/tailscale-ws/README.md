@@ -2,18 +2,23 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P11), fully static (the Go of
+with the patch queue of `patches/` (P1 to P13), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
 over WebSocket for each region, keep a WebSocket DERP connection across
 a rebind, and make the DERP write queue deeper (T-033, GitHub #34).
+P7 to P13 change the receive path of a UDP socket with a capped
+receive buffer and of netstack TCP (T-044, GitHub #43).
 `pkgs/tailscale` stays the stock binary of upstream.
 
 The binaries hold no deployment configuration: no DERP region, no host
 name and no tailnet name. With no knob set, they behave as upstream plus
-P3 (the rebind fix), P4 (a write queue of 256) and P6 (no WebSocket read
-limit).
+P3 (the rebind fix), P4 (a write queue of 256), P6 (no WebSocket read
+limit), P7 and P8 (a receive ring of 32 MiB on Linux), P9 and P13 (log
+lines), and P10 (a larger netstack TCP receive buffer). The spread of
+P11 and P12 is off. On Windows and on each GOOS other than Linux, P7 to
+P12 change nothing; only the log line of P13 stays.
 
 ## Assets
 
@@ -75,12 +80,12 @@ new DERP connection.
 | `TS_DERP_WRITE_QUEUE_DEPTH` | `256` | P4 | The depth of the write queue to one DERP region, 1 to 65536 (upstream: 32). A bad value is logged and gives 256. |
 | `TS_PREFER_DERP_REGION` | unset | P5 | The preferred home DERP region, as `tailscale debug force-prefer-derp` sets it, at each start. netcheck makes it home when the region is in the DERP map and can serve DERP, also with no latency sample (a WebSocket-only region has no STUN). |
 | `TS_DEBUG_DERP_WS_CLIENT` | unset | upstream | `true` sends each DERP region over WebSocket. |
-| `TS_DEBUG_UDP_RECV_RING_MB` | `32` | P7 | The size in MiB of the receive ring of each address family, 0 to 1024. `0` reads the socket in the goroutine of wireguard-go, as upstream. |
-| `TS_DEBUG_UDP_RX_STATS` | `true` | P8 | Logs the options of each UDP socket once (GRO, SO_RCVBUF), and the drops of the kernel at most every 10 s. |
-| `TS_DEBUG_NETSTACK_TCP_RX_BUF_MB` | `8` | P9 | The first receive buffer of a netstack TCP connection in MiB (upstream: 1). `0` gives upstream. |
-| `TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB` | `32` | P9 | The largest receive buffer of a netstack TCP connection in MiB (upstream: 8). `0` gives upstream. |
-| `TS_DEBUG_UDP_SPREAD_SOCKETS` | `0` | P10 | The number of sockets of each address family over which the kernel spreads the received datagrams, 0 to 64. `0` and `1` are off. `8` is the measured value. Linux only; needs P7. |
-| `TS_DEBUG_NETSTACK_TCP_STATS` | `true` | P11 | Logs one line for each forwarded inbound TCP connection of 1000 segments or more at its close: drops, zero windows, receive buffer, RTT. |
+| `TS_DEBUG_UDP_RECV_RING_MB` | `32` | P7, P8 | The size in MiB of the receive ring of each UDP socket (with the spread: of each address family), 0 to 1024. `0` reads the socket in the goroutine of wireguard-go, as upstream. Linux only. |
+| `TS_DEBUG_UDP_RX_STATS` | `true` | P9 | Logs the options of each UDP socket once (GRO, SO_RCVBUF), and the drops of the kernel at most every 10 s. Linux only. |
+| `TS_DEBUG_NETSTACK_TCP_RX_BUF_MB` | `8` | P10 | The first receive buffer of a netstack TCP connection in MiB (upstream: 1). `0` gives upstream. Linux only. |
+| `TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB` | `32` | P10 | The largest receive buffer of a netstack TCP connection in MiB (upstream: 8). `0` gives upstream. Linux only. |
+| `TS_DEBUG_UDP_SPREAD_SOCKETS` | `0` | P11, P12 | The number of sockets of each address family over which the kernel spreads the received datagrams, 0 to 64. `0` and `1` are off. `8` is the measured value. Linux only; needs the ring of P7 and P8. |
+| `TS_DEBUG_NETSTACK_TCP_STATS` | `true` | P13 | Logs one line for each forwarded inbound TCP connection of 1000 segments or more at its close: drops, zero windows, receive buffer, RTT. |
 
 The server half: `derper` is the stock `derper` of the same tag. Its
 queue for each client is the knob of upstream
@@ -106,13 +111,23 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./ne
 | P4 `0004-p4-derp-write-queue-depth.patch` | `wgengine/magicsock/derp.go` (`derpWriteQueueDepth`) | on (256) | `TestRelayPatchP4WriteQueueDepth` | upstream makes the queue deep enough or a knob |
 | P5 `0005-p5-prefer-derp-region.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`), `net/netcheck/netcheck.go` (`addReportHistoryAndSetPreferredDERP`) | off (knob unset) | `TestRelayPatchP5PreferDERPRegion` | upstream keeps a preferred region in a pref and selects it with no sample |
 | P6 `0006-p6-wsconn-no-read-limit.patch` | `net/wsconn/wsconn.go` (`NetConn`) | on | `TestRelayPatchP6NetConnLargeMessage` | tailscale/tailscale#22293 is in upstream |
-| P7 `0007-p7-udp-recv-ring.patch` | `wgengine/magicsock/magicsock.go` (the receive funcs of `connBind`) | on (32 MiB) | `TestRelayPatchP7RecvRing`, `TestRelayPatchP7ReadFunc` | upstream reads the UDP socket ahead of wireguard-go |
-| P8 `0008-p8-udp-rx-stats.patch` | `wgengine/magicsock/magicsock.go`, new files in `net/batching` | on | `TestRelayPatchP8RxStats` | upstream logs the drops of a socket |
-| P9 `0009-p9-netstack-tcp-rx-buf.patch` | `wgengine/netstack/netstack.go` (the TCP buffer options, the forwarder) | on (8 MiB to 32 MiB) | `TestRelayPatchP9TCPRXBuf` | upstream gives netstack TCP a larger receive buffer |
-| P10 `0010-p10-udp-spread.patch` | `wgengine/magicsock/magicsock.go` (`listenGroup`), `reuseport_test.go` | off (knob 0) | `TestRelayPatchP10Spread`, `TestRelayPatchP10SpreadCounts` | upstream spreads one flow when SO_RCVBUFFORCE is refused |
-| P11 `0011-p11-netstack-tcp-stats.patch` | `wgengine/netstack/netstack.go` (`forwardTCP`) | on | `TestRelayPatchP11TCPStats` | upstream logs the counters of a forwarded connection |
+| P7 `0007-p7-udp-recv-ring.patch` | `wgengine/magicsock/magicsock.go` (`connBind.Close`, the ring generation) | on (32 MiB) | `TestRelayPatchP7RecvRing` | with P8 |
+| P8 `0008-p8-udp-recv-ring-drain.patch` | `wgengine/magicsock/magicsock.go` (`mkReceiveFunc`) | on (Linux) | `TestRelayPatchP8Drain`, `TestRelayPatchP8ReadFunc` | upstream reads the UDP socket ahead of wireguard-go |
+| P9 `0009-p9-udp-rx-stats.patch` | `wgengine/magicsock/magicsock.go` (`bindSocket`, `mkReceiveFunc`), new files in `net/batching` | on | `TestRelayPatchP9RxStats` | upstream logs the drops of a socket |
+| P10 `0010-p10-netstack-tcp-rx-buf.patch` | `wgengine/netstack/netstack.go` (`setTCPBufSizes`, the forwarder) | on (8 MiB to 32 MiB, Linux) | `TestRelayPatchP10TCPRXBuf` | upstream gives netstack TCP a larger receive buffer |
+| P11 `0011-p11-udp-spread.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`, `listenGroup`), `reuseport_test.go` | off (knob 0) | `TestRelayPatchP11SpreadCounts` | upstream spreads one flow when SO_RCVBUFFORCE is refused |
+| P12 `0012-p12-udp-spread-ring.patch` | `wgengine/magicsock/magicsock.go` (`connBind.Close`), the files of P7 and P8 | off (with P11) | `TestRelayPatchP12Spread` | with P11 |
+| P13 `0013-p13-netstack-tcp-stats.patch` | `wgengine/netstack/netstack.go` (`acceptTCP`) | on | `TestRelayPatchP13TCPStats` | upstream logs the counters of a forwarded connection |
 
-### P7 to P11: the receive path of a capped UDP socket (GitHub #43)
+PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
+at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)
+and P8 (the drain goroutine) here, and its P10 (the spread) is P11 (the
+sockets and the BPF program) and P12 (the shared ring and the sort). Its
+P8, P9 and P11 are P9, P10 and P13 here. Two changes of the review: P9
+logs no socket line on a GOOS other than Linux, and P10 keeps the
+upstream buffers on a GOOS other than Linux (the evidence is of Linux).
+
+### P7 to P13: the receive path of a capped UDP socket (GitHub #43)
 
 A node that cannot force SO_RCVBUF (no CAP_NET_ADMIN: a container, a
 Google Colab runtime) keeps a UDP socket of 416 KiB. On a path of high
@@ -123,27 +138,28 @@ in userspace networking, RTT 140 ms, iperf3 10 s, MB/s of the app):
 | Build | 1 stream | 4 streams |
 | --- | --- | --- |
 | P1 to P6 | 4.0 to 4.6 | 2.7 to 3.3 |
-| P7 to P11, P10 off | 5.95 (P7 alone) | 3.72 (P7 alone) |
-| P7 to P11, `TS_DEBUG_UDP_SPREAD_SOCKETS=8` | 23.3 to 24.7 | 41.6 to 97.9 |
+| P7 and P8 alone | 5.95 | 3.72 |
+| P7 to P13, `TS_DEBUG_UDP_SPREAD_SOCKETS=8` | 23.3 to 24.7 | 41.6 to 97.9 |
 
-P10 is off by default. On a Google Colab runtime (RTT 62 ms from a
+The spread (P11, P12) is off by default. On a Google Colab runtime (RTT 62 ms from a
 fleet host, direct path) the limit is not the socket: inbound UDP to
 the VM is held at about 16 to 17 Mbit/s for all flows together, with
 no drop at the socket or in netstack. There the spread reorders the
-datagrams across sockets, and 128 MiB went at 1.30 MB/s with P10 on,
-against 1.96 to 2.03 with P7 to P11 at their defaults and 2.00 to 2.05
-with upstream. Set the knob to 8 on a host whose receive socket is the
-limit (P8 logs its drops). The message of each patch has the rest of
+datagrams across sockets, and 128 MiB went at 1.30 MB/s with the spread
+on, against 1.96 to 2.03 with P7 to P13 at their defaults and 2.00 to
+2.05 with upstream. Set the knob to 8 on a host whose receive socket is
+the limit (P9 logs its drops). P12 sorts the datagrams of one read, not
+across two reads. The message of each patch has the rest of
 the evidence.
 
 The tests of P3 and P6 fail on upstream v1.106.4 (measured 2026-12-10). To check that upstream
 carries a patch, run `git apply --reverse --check PATCH` in the tree of a
 new tag.
 
-Not in this release: P12 (a loss-aware second road), P13 (several
-WebSocket connections for each region, with a patch of `derper`) and P14
-(a merge of queued frames). These were P7 to P9 before P7 to P11 of
-GitHub #43 took those numbers. The scheduled build of each tag of upstream
+Not in this release: a loss-aware second road, several WebSocket
+connections for each region (with a patch of `derper`), and a merge of
+queued frames. T-033 calls them P7, P8 and P9; P7 to P13 of GitHub #43
+took those numbers, and each gets a new number when it is made. The scheduled build of each tag of upstream
 is the next step of T-033 (the rulings of the owner of 2026-12-10,
 `docs/decisions.md`).
 

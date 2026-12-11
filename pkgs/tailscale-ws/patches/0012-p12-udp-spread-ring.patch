@@ -1,0 +1,413 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 19:38:35 +0000
+Subject: [PATCH 12/13] wgengine/magicsock: one receive ring for the spread
+ sockets of a family, sorted by WireGuard counter (P12)
+
+Upstream file: wgengine/magicsock/magicsock.go (connBind.Close, a field
+of Conn), relaypatch_rxring.go of P7 and relaypatch_rxdrain.go of P8.
+New file: relaypatch_spreadring.go (rxSharedRings, Conn.spreadReadFunc,
+sortWGPackets).
+
+Reason: with the spread of P11, the datagrams of one flow arrive on N
+sockets, and each receive func gives its part to wireguard-go out of
+order with the others. With this patch, one drain goroutine for each
+socket (P8) reads into one ring for each address family (P7); the
+receive func of socket 0 reads that ring, and the receive funcs of the
+other sockets wait for the close. Before a read goes to wireguard-go, it
+is sorted by the receiver index and the counter of its WireGuard
+transport messages, so that the datagrams that the spread put out of
+order in one read are in order again. The sort does not change the
+order across two reads: on Google Colab the sender still saw thousands
+of reorderings (see P11). connBind.Close stops the shared rings and
+releases the waiting receive funcs. The spread is off by default (P11).
+
+Evidence: see P11 (the lab measured P11 and P12 together).
+
+Test: wgengine/magicsock/relaypatch_p12_test.go, TestRelayPatchP12Spread
+(the sort of the WireGuard counters; one flow over 4 loopback sockets
+into one ring; the waiting receive funcs return after the close). The
+socket test is Linux only.
+
+Drop: with P11, when upstream spreads one flow over its sockets, or the
+kernel receive buffer can be raised without CAP_NET_ADMIN.
+---
+ wgengine/magicsock/magicsock.go             |   4 +
+ wgengine/magicsock/relaypatch_p12_test.go   | 147 ++++++++++++++++++++
+ wgengine/magicsock/relaypatch_rxdrain.go    |   4 +
+ wgengine/magicsock/relaypatch_rxring.go     |   6 +
+ wgengine/magicsock/relaypatch_spreadring.go | 147 ++++++++++++++++++++
+ 5 files changed, 308 insertions(+)
+ create mode 100644 wgengine/magicsock/relaypatch_p12_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_spreadring.go
+
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+index 03289d6..a746491 100644
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -294,6 +294,9 @@ type Conn struct {
+ 	// rxRingGen is the generation of the receive rings (P7). connBind.Close
+ 	// increments it, and the drain goroutine of an older ring (P8) stops.
+ 	rxRingGen atomic.Uint64
++	// rxShared holds the receive ring of each address family while the
++	// receive spread is on (P12).
++	rxShared rxSharedRings
+ 
+ 	// derpCleanupTimer is the timer that fires to occasionally clean
+ 	// up idle DERP connections. It's only used when there is a non-home
+@@ -3741,6 +3744,7 @@ func (c *connBind) Close() error {
+ 	c.closed = true
+ 	// tailscale-ws: stop the drain goroutines of the receive rings (P7, P8).
+ 	c.rxRingGen.Add(1)
++	c.closeRxShared() // the receive spread (P12)
+ 	// Unblock all outstanding receives.
+ 	c.pconn4.Close()
+ 	c.pconn6.Close()
+diff --git a/wgengine/magicsock/relaypatch_p12_test.go b/wgengine/magicsock/relaypatch_p12_test.go
+new file mode 100644
+index 0000000..a4dc3d6
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p12_test.go
+@@ -0,0 +1,147 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"context"
++	"encoding/binary"
++	"net"
++	"runtime"
++	"testing"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/batching"
++	"tailscale.com/net/sockopts"
++	"tailscale.com/types/logger"
++	"tailscale.com/types/nettype"
++)
++
++// TestRelayPatchP12Spread pins P12: the order of the WireGuard counters in
++// a read, and one flow over the sockets of a SO_REUSEPORT group into one
++// ring; the waiting receive funcs return after the close.
++func TestRelayPatchP12Spread(t *testing.T) {
++	t.Run("sort", func(t *testing.T) {
++		slab := make([]byte, 0, 4096)
++		var packets []batching.ReceivedPacket
++		add := func(b []byte) {
++			packets = append(packets, batching.ReceivedPacket{Offset: len(slab), Size: len(b)})
++			slab = append(slab, b...)
++		}
++		for _, k := range [][2]uint64{{1, 5}, {1, 3}, {2, 1}, {1, 4}, {1, 6}} {
++			add(wgPkt(uint32(k[0]), k[1], 48))
++		}
++		var scratch []wgSortKey
++		sortWGPackets(slab, packets, &scratch)
++		var got [][2]uint64
++		for _, p := range packets {
++			b := slab[p.Offset:]
++			got = append(got, [2]uint64{uint64(binary.LittleEndian.Uint32(b[4:])), binary.LittleEndian.Uint64(b[8:])})
++		}
++		want := [][2]uint64{{1, 3}, {1, 4}, {1, 5}, {1, 6}, {2, 1}}
++		for i := range want {
++			if got[i] != want[i] {
++				t.Fatalf("order = %v, want %v", got, want)
++			}
++		}
++		// A packet that is not a transport message: no sort.
++		packets = packets[:0]
++		slab = slab[:0]
++		add(wgPkt(1, 9, 48))
++		add([]byte("disco message, not WireGuard, 32+ bytes long....."))
++		add(wgPkt(1, 2, 48))
++		sortWGPackets(slab, packets, &scratch)
++		if binary.LittleEndian.Uint64(slab[packets[0].Offset+8:]) != 9 {
++			t.Fatal("a batch with a non transport message was sorted")
++		}
++	})
++
++	t.Run("socket", testSpreadSockets)
++}
++
++func testSpreadSockets(t *testing.T) {
++	if runtime.GOOS != "linux" || !sockopts.CanShareUDPPort {
++		t.Skip("the spread is Linux only")
++	}
++	const n = 4
++	pconns, port, err := sockopts.BindUDPGroup(context.Background(), logger.Discard, n, nil, "udp4", 0)
++	if err != nil || len(pconns) != n {
++		t.Fatalf("BindUDPGroup: %d sockets, %v", len(pconns), err)
++	}
++	if err := attachSpreadFilter(pconns[0], n); err != nil {
++		t.Fatalf("attachSpreadFilter: %v", err)
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RECV_RING_MB", "8")
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_SOCKETS", "4")
++	c := newConn(t.Logf)
++	c.connCtx, c.connCtxCancel = context.WithCancel(t.Context())
++	t.Cleanup(c.connCtxCancel)
++	c.udpSockets = n
++	c.pconn4.setConnLocked(append([]nettype.PacketConn(nil), pconns...), n, "udp4", nil)
++	t.Cleanup(func() { c.pconn4.Close() })
++	var reads []func([]byte, []batching.ReceivedPacket) (int, error)
++	for i := range n {
++		cfg := udpReceiveConfig{ruc: &c.pconn4, family: "ReceiveIPv4-test", socket: i}
++		reads = append(reads, c.rxRingReadFunc(cfg, c.receiveName(cfg.family, i)))
++	}
++	// The receive funcs of sockets 1 to 3 wait for the close.
++	waitErr := make(chan error, n)
++	for i := 1; i < n; i++ {
++		go func() {
++			_, err := reads[i](make([]byte, batching.ReadSlabMultiple), make([]batching.ReceivedPacket, 128))
++			waitErr <- err
++		}()
++	}
++
++	tx, err := net.DialUDP("udp4", nil, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: int(port)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer tx.Close()
++	const total = 400
++	slab := make([]byte, 2*batching.ReadSlabMultiple)
++	packets := make([]batching.ReceivedPacket, 128)
++	got := 0
++	var last uint64
++	inOrder := true
++	for ctr := uint64(1); ctr <= total; ctr++ {
++		if _, err := tx.Write(wgPkt(7, ctr, 200)); err != nil {
++			t.Fatal(err)
++		}
++	}
++	deadline := time.Now().Add(10 * time.Second)
++	for got < total && time.Now().Before(deadline) {
++		k, err := reads[0](slab, packets)
++		if err != nil {
++			t.Fatal(err)
++		}
++		for _, p := range packets[:k] {
++			ctr := binary.LittleEndian.Uint64(slab[p.Offset+8:])
++			if ctr < last {
++				inOrder = false
++			}
++			last = ctr
++			got++
++		}
++	}
++	if got != total {
++		t.Fatalf("got %d datagrams, want %d", got, total)
++	}
++	t.Logf("all %d datagrams in order: %v", total, inOrder)
++	// The close: connBind.Close changes the generation, stops the shared
++	// rings, and closes the sockets.
++	c.rxRingGen.Add(1)
++	c.closeRxShared()
++	c.pconn4.Close()
++	for i := 1; i < n; i++ {
++		select {
++		case err := <-waitErr:
++			if err == nil {
++				t.Error("a waiting receive func returned no error")
++			}
++		case <-time.After(5 * time.Second):
++			t.Fatal("a waiting receive func did not return after the close")
++		}
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_rxdrain.go b/wgengine/magicsock/relaypatch_rxdrain.go
+index 4879dd2..d7c0a36 100644
+--- a/wgengine/magicsock/relaypatch_rxdrain.go
++++ b/wgengine/magicsock/relaypatch_rxdrain.go
+@@ -47,6 +47,10 @@ func (c *Conn) rxRingReadFunc(cfg udpReceiveConfig, name string) func([]byte, []
+ 		}
+ 	}
+ 	gen := c.rxRingGen.Load()
++	if size > 0 && c.udpSockets > 1 && spreadSockets() > 0 {
++		// The spread (P11, P12): one ring for the sockets of the family.
++		return c.spreadReadFunc(cfg, size, gen)
++	}
+ 	var ring *rxRing
+ 	return func(slab []byte, packets []batching.ReceivedPacket) (int, error) {
+ 		if ring == nil && size > 0 {
+diff --git a/wgengine/magicsock/relaypatch_rxring.go b/wgengine/magicsock/relaypatch_rxring.go
+index 386e7b6..430b411 100644
+--- a/wgengine/magicsock/relaypatch_rxring.go
++++ b/wgengine/magicsock/relaypatch_rxring.go
+@@ -84,6 +84,9 @@ type rxRing struct {
+ 
+ 	peak     int   // the largest held since the last log
+ 	overflow int64 // the packets dropped since the last log
++
++	sortWG   bool        // sort each read by WireGuard counter (P12)
++	sortKeys []wgSortKey // the scratch of sortWGPackets
+ }
+ 
+ func newRxRing(size int) *rxRing {
+@@ -204,6 +207,9 @@ func (r *rxRing) read(slab []byte, packets []batching.ReceivedPacket) (int, erro
+ 			r.popLocked()
+ 		}
+ 		if n > 0 {
++			if r.sortWG {
++				sortWGPackets(slab, packets[:n], &r.sortKeys)
++			}
+ 			return n, nil
+ 		}
+ 	}
+diff --git a/wgengine/magicsock/relaypatch_spreadring.go b/wgengine/magicsock/relaypatch_spreadring.go
+new file mode 100644
+index 0000000..b44996e
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_spreadring.go
+@@ -0,0 +1,147 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"encoding/binary"
++	"net"
++	"slices"
++	"sync"
++
++	"tailscale.com/net/batching"
++)
++
++// The receive ring of the spread (P12). While the spread of P11 is on, one
++// drain goroutine for each socket (P8) reads into one receive ring for each
++// address family (P7); the receive func of socket 0 reads the ring, and the
++// receive funcs of the other sockets wait for the close. Before the receive
++// func gives a batch to wireguard-go, it sorts the WireGuard transport
++// messages of the batch by their receiver index and counter: the datagrams
++// that the spread put out of order in one batch are in order again. The
++// sort does not change the order across two batches.
++
++// rxSharedRings holds the receive ring of each address family while the
++// spread is on, for one generation of connBind.
++type rxSharedRings struct {
++	mu    sync.Mutex
++	gen   uint64
++	stop  chan struct{} // closed by connBind.Close
++	rings map[*RebindingUDPConn]*rxRing
++}
++
++// rxSharedRing returns the ring of ruc for generation gen, and the stop
++// channel of the generation.
++func (c *Conn) rxSharedRing(ruc *RebindingUDPConn, gen uint64, size int) (*rxRing, chan struct{}) {
++	s := &c.rxShared
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	if s.rings == nil || s.gen != gen {
++		s.gen = gen
++		s.stop = make(chan struct{})
++		s.rings = make(map[*RebindingUDPConn]*rxRing)
++	}
++	r := s.rings[ruc]
++	if r == nil {
++		r = newRxRing(size)
++		r.sortWG = true
++		s.rings[ruc] = r
++	}
++	return r, s.stop
++}
++
++// closeRxShared stops the receive funcs of the spread that wait.
++func (c *Conn) closeRxShared() {
++	s := &c.rxShared
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	if s.stop != nil {
++		close(s.stop)
++	}
++	s.stop, s.rings = nil, nil
++}
++
++// spreadReadFunc returns the read function of the receive func of cfg when
++// the spread is on. Socket 0 starts a drain goroutine for each socket of the
++// family and reads the shared ring; the other sockets wait for the close.
++func (c *Conn) spreadReadFunc(cfg udpReceiveConfig, size int, gen uint64) func([]byte, []batching.ReceivedPacket) (int, error) {
++	ruc := cfg.ruc
++	ring, stop := c.rxSharedRing(ruc, gen, size)
++	started := false
++	return func(slab []byte, packets []batching.ReceivedPacket) (int, error) {
++		if !started {
++			if _, ok := ruc.connAt(cfg.socket).(batching.Conn); !ok {
++				return ruc.ReadBatch(cfg.socket, slab, packets)
++			}
++			started = true
++			if cfg.socket == 0 {
++				c.logf("magicsock: %s: one receive ring of %d MiB for %d sockets", cfg.family, size>>20, c.udpSockets)
++				for i := range c.udpSockets {
++					go c.drainRxRing(ring, ruc, i, gen, cfg.family)
++				}
++			}
++		}
++		if cfg.socket == 0 {
++			return ring.read(slab, packets)
++		}
++		select {
++		case <-ring.done:
++		case <-stop:
++		case <-c.connCtx.Done():
++		}
++		return 0, net.ErrClosed
++	}
++}
++
++// wgSortKey is the order of a WireGuard transport message.
++type wgSortKey struct {
++	receiver uint32
++	counter  uint64
++	p        batching.ReceivedPacket
++}
++
++// sortWGPackets sorts packets by the receiver index and the counter of
++// their WireGuard transport messages in slab, if each packet is one and
++// they are out of order. scratch is reused between calls.
++func sortWGPackets(slab []byte, packets []batching.ReceivedPacket, scratch *[]wgSortKey) {
++	if len(packets) < 2 {
++		return
++	}
++	keys := (*scratch)[:0]
++	sorted := true
++	for i, p := range packets {
++		b := slab[p.Offset : p.Offset+p.Size]
++		if len(b) < 32 || binary.LittleEndian.Uint32(b) != 4 { // MessageTransportType
++			*scratch = keys
++			return
++		}
++		k := wgSortKey{binary.LittleEndian.Uint32(b[4:8]), binary.LittleEndian.Uint64(b[8:16]), p}
++		if i > 0 && cmpWGSortKey(keys[i-1], k) > 0 {
++			sorted = false
++		}
++		keys = append(keys, k)
++	}
++	*scratch = keys
++	if sorted {
++		return
++	}
++	slices.SortStableFunc(keys, cmpWGSortKey)
++	for i, k := range keys {
++		packets[i] = k.p
++	}
++}
++
++func cmpWGSortKey(a, b wgSortKey) int {
++	switch {
++	case a.receiver != b.receiver:
++		if a.receiver < b.receiver {
++			return -1
++		}
++		return 1
++	case a.counter < b.counter:
++		return -1
++	case a.counter > b.counter:
++		return 1
++	}
++	return 0
++}
+-- 
+2.43.0
+

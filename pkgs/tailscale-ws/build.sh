@@ -171,7 +171,8 @@ grep -E '^(--- |ok |FAIL|PASS)' /work/test.log
 n=$(echo "$PKG_PATCHES" | tr , '\n' | grep -c .)
 i=1
 while [ "$i" -le "$n" ]; do
-    grep -q "^--- PASS: TestRelayPatchP$i" /work/test.log || die "no passing test of the patch P$i"
+    # P1 must not match TestRelayPatchP10: a letter follows the number.
+    grep -q "^--- PASS: TestRelayPatchP${i}[^0-9]" /work/test.log || die "no passing test of the patch P$i"
     i=$((i + 1))
 done
 say "the tests of the $n patches pass ($tarch)"

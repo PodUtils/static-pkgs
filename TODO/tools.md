@@ -2044,14 +2044,14 @@ python3 -I scripts/pkg.py check
 sh scripts/build.sh criu VERSION amd64 OUT/criu
 ```
 
-# T-044: tailscale-ws P7: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43)
+# T-044: tailscale-ws P7 to P13: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43)
 
 **Source:** GitHub #43
 **Category:** feature
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** open
+**Status:** partial
 
 ## Problem
 
@@ -2067,24 +2067,72 @@ the UDP receive of magicsock.
 
 * Read: GitHub #43 (author of the team), with its measurements of
   2026-12-10.
-* Not measured here: a Colab runtime. A local reproduction needs a
-  capped `net.core.rmem_max` and a delay of about 280 ms.
+* Read: PodUtils/static-pkgs#45 (author of the team, 2026-12-11): P7 to
+  P11 of the PR, with its measurements. Lab (headscale, two network
+  namespaces, netem RTT 140 ms, receiver unprivileged in userspace
+  networking with a socket of 416 KiB, iperf3 10 s, MB/s of the app):
+  P1 to P6 4.0 to 4.6 (1 stream) and 2.7 to 3.3 (4 streams), 88 to 876
+  RcvbufErrors; the ring alone 5.95 and 3.72; all patches with the
+  spread of 8 sockets 23.3 to 24.7 and 41.6 to 97.9, 0 to 60
+  RcvbufErrors.
+* Read: #45, Google Colab (standard runtime, us-west1, sender a fleet
+  host with an uplink of about 880 Mbit/s, direct path, RTT 62 ms,
+  128 MiB HTTP PUT): upstream 1.995 to 2.05 MB/s; the patches at their
+  defaults 1.96 and 2.03; with the spread of 8 sockets 1.30. Inbound UDP
+  to the VM is held at about 16 to 17 Mbit/s for all flows together
+  (two flows from two nodes: 0.80 + 0.90 MB/s), with zero RcvbufErrors
+  and zero netstack drops: on Colab the socket is not the limit. The
+  spread reorders the datagrams across sockets (the sender counted
+  thousands of `reord_seen`) and costs a third.
+* Measured (2026-12-11, this session): the queue P1 to P13 applies to
+  v1.106.4 and gives the same tree as the queue of #45 (with the review
+  changes below). `TestRelayPatch*` passes with `-race -count=3`.
+  `go vet` passes for linux, windows, darwin, freebsd, openbsd and
+  linux/386 (one copied-lock warning of upstream `endpoint_test.go`).
+* Not measured here: a Colab runtime; the lab of #45.
 
 ## Approach
 
-1. A counter of the drops (`SO_RXQ_OVFL`, or `RcvbufErrors` of
-   `/proc/net/snmp`) in `tailscale debug metrics` and in the log.
-2. When the buffer cannot be forced: a receive goroutine for each socket
-   with `runtime.LockOSThread`, larger `recvmmsg` batches, and the
-   decrypt handed off through a queue.
-3. Check that UDP GRO is on where the kernel has it, and log it once.
-4. Later steps (larger): more than one socket for one peer pair; a
-   fallback to the private WebSocket DERP region when the drops climb.
-5. Each change is a patch of the queue with a test (`TestRelayPatchP7`).
+1. A counter of the drops (`SO_RXQ_OVFL`) in the log, and the options
+   of each socket (P9).
+2. A receive ring in user space and a drain goroutine for each socket
+   (P7, P8).
+3. A larger netstack TCP receive buffer (P10) and the statistics of a
+   forwarded connection (P13).
+4. More than one socket for one flow: a classic BPF program of the
+   `SO_REUSEPORT` group, and one ring for the sockets of a family (P11,
+   P12), off by default.
+5. Next (the owner asked for it after #45): a fallback to the private
+   WebSocket DERP region when the drops climb (#43 item 5): TCP, never a
+   public relay.
+6. Each change is a patch of the queue with a test (`TestRelayPatchPn`).
+
+## Decision
+
+* 2026-12-10 (the owner, in the chat of the lead): adopt #45 as the
+  implementation, release `tailscale-ws-1.106.4.3`; the lead brings its
+  commit onto `main` (no merge on GitHub).
+* 2026-12-11: a source file has at most 500 lines, thus P7 of #45 (707
+  lines) is P7 (the ring) and P8 (the drain goroutine), and P10 of #45
+  (695 lines) is P11 (the sockets and the BPF program) and P12 (the
+  shared ring and the sort). P8, P9 and P11 of #45 are P9, P10 and P13.
+  `TS_DEBUG_UDP_SPREAD_SOCKETS` stays 0 (off). The test of P4 discards
+  the output of the log package (`tstest.PanicOnLog` of another test).
+  `build.sh` matches `TestRelayPatchP1` only when a letter follows the
+  number (P1 must not match P10 to P13).
+* 2026-12-11 (review): P9 logs no socket line on a GOOS other than
+  Linux; P10 keeps the upstream buffers on a GOOS other than Linux. On
+  Windows, P7 to P12 change nothing.
+* Open: the release `tailscale-ws-1.106.4.3` waits for a run of
+  `release.yml`. Then the fallback to WebSocket DERP (step 5), and a
+  reorder across the sockets of the spread, not only in one read (the
+  cost of P12 on Colab).
 
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
+python3 -I scripts/bump_tailscale_ws_test.py
 sh scripts/build.sh tailscale-ws 1.106.4.3 amd64 OUT/tailscale-ws
+CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/tailscale-ws/dist 1.106.4.3 amd64
 ```

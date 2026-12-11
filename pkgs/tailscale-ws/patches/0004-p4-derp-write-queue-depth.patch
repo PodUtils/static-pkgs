@@ -26,9 +26,9 @@ depth, and a value out of 1 to 65536 or not a number gives 256.
 Drop: when upstream makes the depth large enough or a knob.
 ---
  wgengine/magicsock/derp.go               |  6 ++--
- wgengine/magicsock/relaypatch_p4_test.go | 28 +++++++++++++++++
+ wgengine/magicsock/relaypatch_p4_test.go | 34 +++++++++++++++++++++
  wgengine/magicsock/relaypatch_queue.go   | 38 ++++++++++++++++++++++++
- 3 files changed, 70 insertions(+), 2 deletions(-)
+ 3 files changed, 76 insertions(+), 2 deletions(-)
  create mode 100644 wgengine/magicsock/relaypatch_p4_test.go
  create mode 100644 wgengine/magicsock/relaypatch_queue.go
 
@@ -58,16 +58,18 @@ index 9e2a3cc..a96013d 100644
  	ad.writeCh = ch
 diff --git a/wgengine/magicsock/relaypatch_p4_test.go b/wgengine/magicsock/relaypatch_p4_test.go
 new file mode 100644
-index 0000000..e5ae0c3
+index 0000000..c460604
 --- /dev/null
 +++ b/wgengine/magicsock/relaypatch_p4_test.go
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,34 @@
 +// Copyright (c) Tailscale Inc & contributors
 +// SPDX-License-Identifier: BSD-3-Clause
 +
 +package magicsock
 +
 +import (
++	"io"
++	"log"
 +	"testing"
 +
 +	"tailscale.com/envknob"
@@ -76,6 +78,10 @@ index 0000000..e5ae0c3
 +// TestRelayPatchP4WriteQueueDepth pins P4: the write queue to one DERP
 +// region is 256 deep by default, and TS_DERP_WRITE_QUEUE_DEPTH sets it.
 +func TestRelayPatchP4WriteQueueDepth(t *testing.T) {
++	// A bad value logs with the log package. Another test can set
++	// tstest.PanicOnLog: discard the log for this test.
++	defer log.SetOutput(log.Writer())
++	log.SetOutput(io.Discard)
 +	envknob.SetenvForTest(t, "TS_DERP_WRITE_QUEUE_DEPTH", "")
 +	if got := derpWriteQueueDepth(); got != 256 {
 +		t.Errorf("default depth = %d, want 256", got)

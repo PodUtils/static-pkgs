@@ -1,8 +1,8 @@
-From 828fedc6e15f3baadbacbf8d3e39cd92934e2241 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Azathothas <ajamx101@gmail.com>
 Date: Thu, 10 Dec 2026 19:38:35 +0000
-Subject: [PATCH 11/11] wgengine/netstack: log the receive statistics of a
- forwarded TCP connection, knob TS_DEBUG_NETSTACK_TCP_STATS (P11)
+Subject: [PATCH 13/13] wgengine/netstack: log the receive statistics of a
+ forwarded TCP connection, knob TS_DEBUG_NETSTACK_TCP_STATS (P13)
 
 Upstream file: wgengine/netstack/netstack.go (Impl.acceptTCP). New file:
 relaypatch_tcpstats.go (Impl.logTCPConnStats).
@@ -17,26 +17,26 @@ receive window was zero, the last receive buffer of the auto tuning, the
 RTT and the RTO. The knob TS_DEBUG_NETSTACK_TCP_STATS=false turns the
 log lines off.
 
-Evidence: lab of P7: "netstack: forwarded TCP to 127.0.0.1:5201: 20.872s,
-9735 segments in, 7435 out; dropped 0 (receive buffer full), 0 (closed
-receiver); zero window 0 times (wanted 0); receive buffer 32768 KiB; RTT
-141ms, RTO 352ms".
+Evidence: lab of P7 and P8: "netstack: forwarded TCP to
+127.0.0.1:5201: 20.872s, 9735 segments in, 7435 out; dropped 0 (receive
+buffer full), 0 (closed receiver); zero window 0 times (wanted 0);
+receive buffer 32768 KiB; RTT 141ms, RTO 352ms".
 
-Test: wgengine/netstack/relaypatch_p11_test.go, TestRelayPatchP11TCPStats:
+Test: wgengine/netstack/relaypatch_p13_test.go, TestRelayPatchP13TCPStats:
 no line below 1000 segments or for a nil endpoint, one line with the
 drops, and no line with the knob false.
 
 Drop: when upstream logs the statistics of a forwarded connection.
 ---
  wgengine/netstack/netstack.go            |  6 +++
- wgengine/netstack/relaypatch_p11_test.go | 58 ++++++++++++++++++++++++
+ wgengine/netstack/relaypatch_p13_test.go | 58 ++++++++++++++++++++++++
  wgengine/netstack/relaypatch_tcpstats.go | 54 ++++++++++++++++++++++
  3 files changed, 118 insertions(+)
- create mode 100644 wgengine/netstack/relaypatch_p11_test.go
+ create mode 100644 wgengine/netstack/relaypatch_p13_test.go
  create mode 100644 wgengine/netstack/relaypatch_tcpstats.go
 
 diff --git a/wgengine/netstack/netstack.go b/wgengine/netstack/netstack.go
-index 33c2894..5bd1b5f 100644
+index 319dc05..10e6313 100644
 --- a/wgengine/netstack/netstack.go
 +++ b/wgengine/netstack/netstack.go
 @@ -1691,6 +1691,10 @@ func (ns *Impl) acceptTCP(r *tcp.ForwarderRequest) {
@@ -44,7 +44,7 @@ index 33c2894..5bd1b5f 100644
  	// endpoint. This function sets up the TCP connection and should be
  	// called immediately before a connection is handled.
 +	// tailscale-ws: fwdEP and fwdStart are for the statistics of the
-+	// connection (P11, relaypatch_tcpstats.go).
++	// connection (P13, relaypatch_tcpstats.go).
 +	var fwdEP tcpip.Endpoint
 +	fwdStart := time.Now()
  	getConnOrReset := func(opts ...tcpip.SettableSocketOption) *gonet.TCPConn {
@@ -66,11 +66,11 @@ index 33c2894..5bd1b5f 100644
  }
  
  func (ns *Impl) forwardTCP(getClient func(...tcpip.SettableSocketOption) *gonet.TCPConn, clientRemoteIP netip.Addr, wq *waiter.Queue, dialAddr netip.AddrPort, isLocal bool) (handled bool) {
-diff --git a/wgengine/netstack/relaypatch_p11_test.go b/wgengine/netstack/relaypatch_p11_test.go
+diff --git a/wgengine/netstack/relaypatch_p13_test.go b/wgengine/netstack/relaypatch_p13_test.go
 new file mode 100644
-index 0000000..31615e7
+index 0000000..8db8a68
 --- /dev/null
-+++ b/wgengine/netstack/relaypatch_p11_test.go
++++ b/wgengine/netstack/relaypatch_p13_test.go
 @@ -0,0 +1,58 @@
 +// Copyright (c) Tailscale Inc & contributors
 +// SPDX-License-Identifier: BSD-3-Clause
@@ -91,10 +91,10 @@ index 0000000..31615e7
 +	"tailscale.com/envknob"
 +)
 +
-+// TestRelayPatchP11TCPStats pins P11: a forwarded connection with at least
++// TestRelayPatchP13TCPStats pins P13: a forwarded connection with at least
 +// 1000 received segments logs its receive statistics when it closes, and
 +// TS_DEBUG_NETSTACK_TCP_STATS=false turns the line off.
-+func TestRelayPatchP11TCPStats(t *testing.T) {
++func TestRelayPatchP13TCPStats(t *testing.T) {
 +	var lines []string
 +	ns := &Impl{logf: func(format string, args ...any) { lines = append(lines, fmt.Sprintf(format, args...)) }}
 +	s := stack.New(stack.Options{
@@ -132,7 +132,7 @@ index 0000000..31615e7
 +}
 diff --git a/wgengine/netstack/relaypatch_tcpstats.go b/wgengine/netstack/relaypatch_tcpstats.go
 new file mode 100644
-index 0000000..31993e8
+index 0000000..21d0032
 --- /dev/null
 +++ b/wgengine/netstack/relaypatch_tcpstats.go
 @@ -0,0 +1,54 @@
@@ -150,7 +150,7 @@ index 0000000..31993e8
 +	"tailscale.com/envknob"
 +)
 +
-+// The statistics of a forwarded TCP connection (P11). When a forwarded
++// The statistics of a forwarded TCP connection (P13). When a forwarded
 +// inbound TCP connection that received at least tcpStatsMinSegments
 +// segments closes, netstack logs its receive statistics: the segments
 +// that netstack dropped because the receive buffer was full
@@ -191,5 +191,5 @@ index 0000000..31993e8
 +		ep.SocketOptions().GetReceiveBufferSize()>>10, info.RTT.Round(time.Millisecond), info.RTO.Round(time.Millisecond))
 +}
 -- 
-2.56.1
+2.43.0
 

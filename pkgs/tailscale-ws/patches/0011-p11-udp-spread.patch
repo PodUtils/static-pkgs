@@ -1,0 +1,383 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Thu, 10 Dec 2026 19:38:35 +0000
+Subject: [PATCH 11/13] wgengine/magicsock: spread the received datagrams over
+ N sockets, knob TS_DEBUG_UDP_SPREAD_SOCKETS, off by default (P11)
+
+Upstream file: wgengine/magicsock/magicsock.go (NewConn,
+Conn.listenGroup), reuseport_test.go (TestUDPSockets and
+TestUDPSocketsOne check the upstream number of sockets: they set the
+spread off). New files: relaypatch_spread.go,
+relaypatch_spread_linux.go, relaypatch_spread_other.go.
+
+Reason: the kernel queues each datagram of one peer into the same socket
+of the SO_REUSEPORT group of magicsock (the hash of the 4-tuple). When
+SO_RCVBUFFORCE is not permitted, the receive buffer of that socket is
+416 KiB. A burst of a sender on a path of high bandwidth-delay product
+arrives faster than a reader can read it, and the kernel drops the rest
+of the burst (Udp RcvbufErrors). The inner TCP then loses most of a
+window. With this patch, magicsock binds at least N sockets for each
+address family, and attaches to the group a classic BPF program
+(SO_ATTACH_REUSEPORT_CBPF, no capability necessary) that queues each
+datagram into a random socket of the group. The kernel thus holds N
+times 416 KiB of a burst. P12 reads the sockets of a family into one
+ring. The knob TS_DEBUG_UDP_SPREAD_SOCKETS (0 to 64) sets N, 0 (off) by
+default; 8 is the value measured below, and 0 or 1 turns the spread off.
+The spread is Linux only and needs the ring of P7 and P8. On another
+GOOS (Windows too) the number of sockets is the upstream number.
+
+Off by default because it costs where the socket is not the limit. On a
+Google Colab runtime (2 vCPU, RTT 62 ms from a fleet host, direct path)
+inbound UDP to the VM is held at about 16-17 Mbit/s for every flow
+together (two flows from two nodes: 0.80 + 0.90 MB/s, one alone 2.0), with
+no drop at the socket or in netstack. There the reads arrive out of order
+across sockets often enough that the sender saw thousands of reorderings
+(ss reord_seen), and 128 MiB went at 1.30 MB/s with the spread on,
+against 1.98 to 2.00 with P7 to P13 and the spread off, and 2.00 to 2.02
+with upstream. A reorder of the reads across sockets, not within one
+read, would remove that cost; until then the spread is for a host whose
+receive socket is the limit.
+
+Evidence: lab of P7 (receiver unprivileged, SO_RCVBUF 425984, RTT 140
+ms), iperf3 10 s, app MB/s, sender retransmits, Udp RcvbufErrors:
+  upstream (P1 to P6)      1 stream 4.64, 967, 117; 4 streams 3.26, 2314, 876
+  P7 and P8                1 stream 5.95, 549, 52;  4 streams 3.72, 1041, 427
+  P7, P8, P11 and P12      1 stream 21.8 to 22.2, 1 to 4, 0 to 1;
+                           4 streams 86.9 to 87.6, 114 to 705, 5 to 33
+  P7 to P13 (all on)       1 stream 23.9 to 24.5, 0 to 8, 0 to 2;
+                           4 streams 41.6 to 97.9, 8 to 1723, 1 to 60
+  all on, GOMAXPROCS=2     1 stream 17.3, 242, 15; 4 streams 58.2, 1115, 47
+  upstream, GOMAXPROCS=2   1 stream 2.31, 852, 158; 4 streams 4.52, 968, 363
+The sender (Linux TCP) reported a reordering of 300 segments, with
+few retransmits (PodUtils/static-pkgs#45).
+
+Test: wgengine/magicsock/relaypatch_p11_test.go,
+TestRelayPatchP11SpreadCounts (the knob, off by default and with no ring;
+the program puts datagrams of one flow into each socket of a group). The
+socket test is Linux only.
+
+Drop: with P12, when upstream spreads one flow over its sockets, or the
+kernel receive buffer can be raised without CAP_NET_ADMIN.
+---
+ wgengine/magicsock/magicsock.go               |  5 +
+ wgengine/magicsock/relaypatch_p11_test.go     | 91 +++++++++++++++++++
+ wgengine/magicsock/relaypatch_spread.go       | 76 ++++++++++++++++
+ wgengine/magicsock/relaypatch_spread_linux.go | 46 ++++++++++
+ wgengine/magicsock/relaypatch_spread_other.go | 17 ++++
+ wgengine/magicsock/reuseport_test.go          |  5 +
+ 6 files changed, 240 insertions(+)
+ create mode 100644 wgengine/magicsock/relaypatch_p11_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_spread.go
+ create mode 100644 wgengine/magicsock/relaypatch_spread_linux.go
+ create mode 100644 wgengine/magicsock/relaypatch_spread_other.go
+
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+index 2c3265b..03289d6 100644
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -667,6 +667,9 @@ func NewConn(opts Options) (*Conn, error) {
+ 	c.port.Store(uint32(opts.Port))
+ 	if canShareUDPPort && hasUDPTransport && opts.TestOnlyPacketListener == nil && !debugAlwaysDERP() {
+ 		c.udpSockets = max(opts.UDPSockets, 1)
++		// tailscale-ws: the receive spread binds at least
++		// TS_DEBUG_UDP_SPREAD_SOCKETS sockets (P11).
++		c.udpSockets = max(c.udpSockets, spreadSockets())
+ 	}
+ 	c.controlKnobs = opts.ControlKnobs
+ 	if runtime.GOOS == "linux" && c.controlKnobs != nil {
+@@ -3958,6 +3961,8 @@ func (c *Conn) listenGroup(network string, port uint16) (_ []nettype.PacketConn,
+ 	for _, pconn := range pconns {
+ 		trySetUDPSocketOptions(pconn, c.logf)
+ 	}
++	// tailscale-ws: spread the received datagrams over the group (P11).
++	c.trySpreadUDPGroup(network, pconns)
+ 	return pconns, boundPort, nil
+ }
+ 
+diff --git a/wgengine/magicsock/relaypatch_p11_test.go b/wgengine/magicsock/relaypatch_p11_test.go
+new file mode 100644
+index 0000000..5df5b03
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p11_test.go
+@@ -0,0 +1,91 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"context"
++	"encoding/binary"
++	"net"
++	"runtime"
++	"testing"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/net/sockopts"
++	"tailscale.com/types/logger"
++)
++
++// wgPkt returns a WireGuard transport message of receiver index recv and
++// counter ctr, of size bytes.
++func wgPkt(recv uint32, ctr uint64, size int) []byte {
++	b := make([]byte, size)
++	binary.LittleEndian.PutUint32(b, 4)
++	binary.LittleEndian.PutUint32(b[4:], recv)
++	binary.LittleEndian.PutUint64(b[8:], ctr)
++	return b
++}
++
++// TestRelayPatchP11SpreadCounts pins P11: the knob, and the spread program
++// puts the datagrams of one flow into each socket of a group.
++func TestRelayPatchP11SpreadCounts(t *testing.T) {
++	for v, want := range map[string]int{"": 0, "0": 0, "1": 0, "2": 2, "8": 8, "64": 64, "65": 0, "-1": 0, "x": 0} {
++		got, err := parseSpreadSockets(v)
++		if got != want || (err != nil) != (v == "65" || v == "-1" || v == "x") {
++			t.Errorf("parseSpreadSockets(%q) = %d, %v; want %d", v, got, err, want)
++		}
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RECV_RING_MB", "")
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_SOCKETS", "")
++	if n := spreadSockets(); n != 0 {
++		t.Errorf("spreadSockets() = %d by default, want 0 (off)", n)
++	}
++	if runtime.GOOS != "linux" || !sockopts.CanShareUDPPort {
++		t.Skip("the spread is Linux only")
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_SOCKETS", "8")
++	if n := spreadSockets(); n != 8 {
++		t.Errorf("spreadSockets() = %d with the knob 8, want 8", n)
++	}
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_RECV_RING_MB", "0")
++	if n := spreadSockets(); n != 0 {
++		t.Errorf("spreadSockets() = %d with no ring, want 0", n)
++	}
++	const n = 4
++	pconns, port, err := sockopts.BindUDPGroup(context.Background(), logger.Discard, n, nil, "udp4", 0)
++	if err != nil || len(pconns) != n {
++		t.Fatalf("BindUDPGroup: %d sockets, %v", len(pconns), err)
++	}
++	defer func() {
++		for _, pc := range pconns {
++			pc.Close()
++		}
++	}()
++	if err := attachSpreadFilter(pconns[0], n); err != nil {
++		t.Fatalf("attachSpreadFilter: %v", err)
++	}
++	tx, err := net.DialUDP("udp4", nil, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: int(port)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer tx.Close()
++	for i := range 200 {
++		tx.Write(wgPkt(1, uint64(i), 100))
++	}
++	buf := make([]byte, 2048)
++	for i, pc := range pconns {
++		uc := pc.(*net.UDPConn)
++		uc.SetReadDeadline(time.Now().Add(200 * time.Millisecond))
++		k := 0
++		for {
++			if _, _, err := uc.ReadFromUDPAddrPort(buf); err != nil {
++				break
++			}
++			k++
++		}
++		if k == 0 {
++			t.Errorf("socket %d of %d got no datagram of the flow", i, n)
++		}
++		t.Logf("socket %d: %d datagrams", i, k)
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_spread.go b/wgengine/magicsock/relaypatch_spread.go
+new file mode 100644
+index 0000000..cefc5b8
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_spread.go
+@@ -0,0 +1,76 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"fmt"
++	"runtime"
++	"strconv"
++
++	"tailscale.com/envknob"
++	"tailscale.com/types/nettype"
++)
++
++// The receive spread sockets (P11). The kernel queues all the datagrams of
++// one peer into one socket of a SO_REUSEPORT group (the hash of the
++// 4-tuple), and the receive buffer of that socket is 416 KiB when
++// SO_RCVBUFFORCE is not permitted. A burst of the peer that is larger than
++// that buffer is dropped, however fast the socket is read. With this patch,
++// magicsock binds at least N sockets for each address family and attaches a
++// classic BPF program to the group (SO_ATTACH_REUSEPORT_CBPF; no capability
++// is necessary) that queues each datagram into a random socket. The kernel
++// can then hold N times 416 KiB of a burst. P12 (relaypatch_spreadring.go)
++// reads the sockets of a family into one ring.
++//
++// The knob TS_DEBUG_UDP_SPREAD_SOCKETS (0 to 64) sets N, 0 by default; 0
++// or 1 turns the spread off. The spread is Linux only, and needs the
++// receive ring (TS_DEBUG_UDP_RECV_RING_MB more than 0).
++
++const (
++	spreadSocketsDefault = 0
++	spreadSocketsMax     = 64
++)
++
++// spreadSockets returns the number of sockets of the spread for each address
++// family, or 0 if the spread is off.
++func spreadSockets() int {
++	if runtime.GOOS != "linux" || !canShareUDPPort || rxRingSize() == 0 {
++		return 0
++	}
++	n, _ := parseSpreadSockets(envknob.String("TS_DEBUG_UDP_SPREAD_SOCKETS"))
++	return n
++}
++
++// parseSpreadSockets returns the number of sockets of the knob value v, or
++// 0 for no spread. A bad value gives the default and an error.
++func parseSpreadSockets(v string) (int, error) {
++	if v == "" {
++		return spreadSocketsDefault, nil
++	}
++	n, err := strconv.Atoi(v)
++	if err != nil || n < 0 || n > spreadSocketsMax {
++		return spreadSocketsDefault, fmt.Errorf("TS_DEBUG_UDP_SPREAD_SOCKETS=%q is not 0 to %d; using %d", v, spreadSocketsMax, spreadSocketsDefault)
++	}
++	if n < 2 {
++		return 0, nil
++	}
++	return n, nil
++}
++
++// trySpreadUDPGroup attaches the spread program to the group pconns of
++// network, if the spread is on.
++func (c *Conn) trySpreadUDPGroup(network string, pconns []nettype.PacketConn) {
++	if _, err := parseSpreadSockets(envknob.String("TS_DEBUG_UDP_SPREAD_SOCKETS")); err != nil {
++		logIfChanged(c.logf, "spread knob", "magicsock: %v", err)
++	}
++	if spreadSockets() == 0 || len(pconns) < 2 {
++		return
++	}
++	err := attachSpreadFilter(pconns[0], len(pconns))
++	if err != nil {
++		logIfChanged(c.logf, network+" spread", "magicsock: %s: no spread over %d sockets: %v", network, len(pconns), err)
++		return
++	}
++	logIfChanged(c.logf, network+" spread", "magicsock: %s: spread of the received datagrams over %d sockets (SO_ATTACH_REUSEPORT_CBPF)", network, len(pconns))
++}
+diff --git a/wgengine/magicsock/relaypatch_spread_linux.go b/wgengine/magicsock/relaypatch_spread_linux.go
+new file mode 100644
+index 0000000..62a9297
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_spread_linux.go
+@@ -0,0 +1,46 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"fmt"
++	"net"
++
++	"golang.org/x/net/bpf"
++	"golang.org/x/sys/unix"
++	"tailscale.com/types/nettype"
++)
++
++// attachSpreadFilter attaches to the SO_REUSEPORT group of pconn a classic
++// BPF program that selects a random socket of the n sockets of the group.
++func attachSpreadFilter(pconn nettype.PacketConn, n int) error {
++	uc, ok := pconn.(*net.UDPConn)
++	if !ok {
++		return fmt.Errorf("socket is a %T", pconn)
++	}
++	insns, err := bpf.Assemble([]bpf.Instruction{
++		bpf.LoadExtension{Num: bpf.ExtRand},
++		bpf.ALUOpConstant{Op: bpf.ALUOpMod, Val: uint32(n)},
++		bpf.RetA{},
++	})
++	if err != nil {
++		return err
++	}
++	filter := make([]unix.SockFilter, len(insns))
++	for i, ins := range insns {
++		filter[i] = unix.SockFilter{Code: ins.Op, Jt: ins.Jt, Jf: ins.Jf, K: ins.K}
++	}
++	prog := unix.SockFprog{Len: uint16(len(filter)), Filter: &filter[0]}
++	rc, err := uc.SyscallConn()
++	if err != nil {
++		return err
++	}
++	var serr error
++	if err := rc.Control(func(fd uintptr) {
++		serr = unix.SetsockoptSockFprog(int(fd), unix.SOL_SOCKET, unix.SO_ATTACH_REUSEPORT_CBPF, &prog)
++	}); err != nil {
++		return err
++	}
++	return serr
++}
+diff --git a/wgengine/magicsock/relaypatch_spread_other.go b/wgengine/magicsock/relaypatch_spread_other.go
+new file mode 100644
+index 0000000..8e24bf0
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_spread_other.go
+@@ -0,0 +1,17 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build !linux
++
++package magicsock
++
++import (
++	"errors"
++
++	"tailscale.com/types/nettype"
++)
++
++// attachSpreadFilter fails: the spread is Linux only.
++func attachSpreadFilter(pconn nettype.PacketConn, n int) error {
++	return errors.New("the spread is Linux only")
++}
+diff --git a/wgengine/magicsock/reuseport_test.go b/wgengine/magicsock/reuseport_test.go
+index e0b9e90..1da7b8f 100644
+--- a/wgengine/magicsock/reuseport_test.go
++++ b/wgengine/magicsock/reuseport_test.go
+@@ -10,6 +10,7 @@
+ 	"slices"
+ 	"testing"
+ 
++	"tailscale.com/envknob"
+ 	"tailscale.com/tstest"
+ 	"tailscale.com/types/nettype"
+ )
+@@ -18,6 +19,8 @@ func TestUDPSockets(t *testing.T) {
+ 	if !hasUDPTransport {
+ 		t.Skip("no UDP transport")
+ 	}
++	// tailscale-ws: the test counts the upstream sockets: no spread (P11).
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_SOCKETS", "0")
+ 	const sockets = 4
+ 	wantSharedPort := func(t *testing.T, ruc *RebindingUDPConn) {
+ 		t.Helper()
+@@ -45,6 +48,8 @@ func TestUDPSocketsOne(t *testing.T) {
+ 	if !hasUDPTransport {
+ 		t.Skip("no UDP transport")
+ 	}
++	// tailscale-ws: the test counts the upstream sockets: no spread (P11).
++	envknob.SetenvForTest(t, "TS_DEBUG_UDP_SPREAD_SOCKETS", "0")
+ 	for _, tt := range []struct {
+ 		name     string
+ 		sockets  int
+-- 
+2.43.0
+
