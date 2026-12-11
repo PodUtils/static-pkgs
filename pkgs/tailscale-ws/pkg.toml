@@ -6,10 +6,10 @@
 # its digest, the git source by its commit, the tarball by its SHA-256,
 # the Go toolchain by its SHA-256 and its signature.
 name = "tailscale-ws"
-version = "1.106.4"
-summary = "tailscaled, tailscale and derper 1.106.4 with the patch queue P1 to P19 (WebSocket DERP, the receive path of a capped UDP socket, the fallback to a private WebSocket DERP region, a reorder stage for the spread sockets), fully static (Go 1.27.4, CGO_ENABLED=0); tailscaled.exe and tailscale.exe for Windows amd64 with an overlay installer"
+version = "1.106.5"
+summary = "tailscaled, tailscale and derper 1.106.5 with the patch queue P1 to P19 (WebSocket DERP, the receive path of a capped UDP socket, the fallback to a private WebSocket DERP region, a reorder stage for the spread sockets), fully static (Go 1.27.4, CGO_ENABLED=0); tailscaled.exe and tailscale.exe for Windows amd64 with an overlay installer"
 licence = "BSD-3-Clause"
-licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (Apache-2.0, BSD-3-Clause, MIT, BSD-2-Clause, ISC, and FTL OR GPL-2.0-or-later for golang/freetype; LICENSE of each module): the source asset tailscale-ws-1.106.4-vendor.tar.xz holds the source of each module of the links (go mod vendor), not the test-only kernel and firmware images of the gokrazy appliances. The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. Windows amd64 (windows-amd64): wintun.dll is the unmodified file of wintun-0.14.1.zip of WireGuard LLC under its Prebuilt Binaries License (LICENSE.txt of the zip, in the zip of the release as wintun-LICENSE.txt): it permits redistribution only with software that uses it through the API of wintun.h. The installer is the zlib stub of NSIS 3.11 (zlib/libpng licence; the source asset nsis-3.11-src.tar.bz2). The recipe is 0BSD."
+licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (Apache-2.0, BSD-3-Clause, MIT, BSD-2-Clause, ISC, and FTL OR GPL-2.0-or-later for golang/freetype; LICENSE of each module): the source asset tailscale-ws-1.106.5-vendor.tar.xz holds the source of each module of the links (go mod vendor), not the test-only kernel and firmware images of the gokrazy appliances. The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. Windows amd64 (windows-amd64): wintun.dll is the unmodified file of wintun-0.14.1.zip of WireGuard LLC under its Prebuilt Binaries License (LICENSE.txt of the zip, in the zip of the release as wintun-LICENSE.txt): it permits redistribution only with software that uses it through the API of wintun.h. The installer is the zlib stub of NSIS 3.11 (zlib/libpng licence; the source asset nsis-3.11-src.tar.bz2). The recipe is 0BSD."
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64", "windows-amd64"]
 patches = [
     "patches/0001-p1-websocket-each-goos.patch",
@@ -35,12 +35,12 @@ patches = [
 
 [source]
 repo = "https://github.com/tailscale/tailscale.git"
-ref = "v1.106.4"
-commit = "495fc46e0376ace00c2c941cafd9d43a7be01e73"
-tarball = "https://github.com/tailscale/tailscale/archive/refs/tags/v1.106.4.tar.gz"
-tarball-sha256 = "6bfa4ff98d97323bce5d6628b02263f6aa01ca9e956bcea1483ac8f68165a66b"
-extra-sources = ["tailscale-ws-1.106.4-vendor.tar.xz"]
-note = "v1.106.4 is the latest stable tag of upstream on 2026-12-10 (released 2026-12-04). The tag is the tag object 88274021ae9e516526b3ff9271d37a89bcb7c73a; its signature is by a key that GitHub does not know: the build checks the commit, not the signature. The tarball is git archive of the tag, compressed with gzip -n (the same bytes as the tarball of GitHub; checked on v1.106.3 against the pin of pkgs/tailscale). The build checks that each file of the commit has the same bytes in the tarball. The vendor asset is the output of go mod vendor (each module checked against go.sum) after the patches, with a copy of go.mod that has no tool directive (the tools golangci-lint and frizbee are not in the build), in a copy of the tree with no gokrazy appliance (VENDOR_SKIP of build.sh: their kernel and firmware images are not in the build)."
+ref = "v1.106.5"
+commit = "9427c4b5d01e9f0374794cfa58dd3afd987f617a"
+tarball = "https://github.com/tailscale/tailscale/archive/refs/tags/v1.106.5.tar.gz"
+tarball-sha256 = "bd66c6e2f1ab47b34c648d701ec3c3e0c47ac18dbaf2d49182328c7bee08f450"
+extra-sources = ["tailscale-ws-1.106.5-vendor.tar.xz"]
+note = "v1.106.5 is the latest stable release of upstream on 2026-12-11 (released 2026-12-11); scripts/bump-tailscale-ws.py set the pins. The tag is the tag object 051131ddb8d04fc5d29b248c27f5705ca55266d7: the build checks the commit, not a signature of the tag. The tarball is the archive of the tag of GitHub; the build checks that each file of the commit has the same bytes in the tarball. The vendor asset is the output of go mod vendor (each module checked against go.sum) after the patches."
 
 [build]
 image = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
@@ -50,7 +50,7 @@ check = "check.sh"
 # amd64 (build.sh); qemu-user runs the programs of the host.
 cross = ["armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64"]
 
-# The Go toolchain: go.mod of v1.106.4 asks for go 1.27.4; Alpine 3.24 has
+# The Go toolchain: go.mod of v1.106.5 asks for go 1.27.4; Alpine 3.24 has
 # Go 1.26.12. The build compiles Go 1.27.4 from this source with the Go of
 # Alpine as the bootstrap toolchain.
 [[dep]]
