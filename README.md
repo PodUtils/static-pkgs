@@ -38,6 +38,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | coredns | published | [coredns](pkgs/coredns/README.md) | [`coredns-1.15.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/coredns-1.15.0.1) | mirror | podcrates, podssh (survey T-015) |
 | coreutils | published | [coreutils](pkgs/coreutils/README.md) | [`coreutils-9.12.2`](https://github.com/PodUtils/static-pkgs/releases/tag/coreutils-9.12.2) | source | owner |
 | cosign | published | [cosign](pkgs/cosign/README.md) | [`cosign-3.1.6.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cosign-3.1.6.1) | mirror | podnet, podcrates, podssh, podrunner, podinit, pods (survey T-015) |
+| criu | published | [criu](pkgs/criu/README.md) | [`criu-4.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/criu-4.3.1) | source | GitHub #42 (T-043) |
 | cron | published | [cronie](pkgs/cronie/README.md) | [`cronie-1.7.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cronie-1.7.2.1) | source | owner |
 | cryptsetup | published | [cryptsetup](pkgs/cryptsetup/README.md) | [`cryptsetup-2.8.9.1`](https://github.com/PodUtils/static-pkgs/releases/tag/cryptsetup-2.8.9.1) | source | owner |
 | curl | published | [curl](pkgs/curl/README.md) | [`curl-8.23.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/curl-8.23.0.1) | source | podvm, podssh, podnet, podcrates, podrunner (survey T-015), owner |
@@ -120,7 +121,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | swtpm | published | [swtpm](pkgs/swtpm/README.md) | [`swtpm-0.10.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/swtpm-0.10.2.1) | source | podcrates, podssh (survey T-015) |
 | tailcat | published | [tailcat](pkgs/tailcat/README.md) | [`tailcat-0.8.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailcat-0.8.0.1) | mirror | owner |
 | tailscale | published | [tailscale](pkgs/tailscale/README.md) | [`tailscale-1.106.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-1.106.3.1) | mirror | owner |
-| tailscale-ws | published | [tailscale-ws](pkgs/tailscale-ws/README.md) | [`tailscale-ws-1.106.4.2`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-ws-1.106.4.2) | source | GitHub #34 |
+| tailscale-ws | published | [tailscale-ws](pkgs/tailscale-ws/README.md) | [`tailscale-ws-1.106.4.3`](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-ws-1.106.4.3) | source | GitHub #34 |
 | tar | published | [tar](pkgs/tar/README.md) | [`tar-1.35.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tar-1.35.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8.2`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8.2) | source | issue #1 |
 | tree | published | [tree](pkgs/tree/README.md) | [`tree-2.2.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tree-2.2.1.1) | source | owner |
@@ -144,7 +145,6 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zstd | published | [zstd](pkgs/zstd/README.md) | [`zstd-1.6.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zstd-1.6.0.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
-| criu | recipe | [criu](pkgs/criu/README.md) | - | source | GitHub #42 (T-043) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

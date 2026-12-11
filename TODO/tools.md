@@ -2017,7 +2017,7 @@ only under qemu-user.
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -2096,8 +2096,8 @@ seccomp mode with criu.
 ## Approach
 
 1. Done: the recipe, `check.sh`, the README, the catalog (`recipe`).
-2. Open: the first release by `release.yml`; then the catalog state
-   `published`.
+2. Done: the release `criu-4.3.1` by `release.yml`; the catalog state
+   is `published`.
 3. Open: a test of a UML machine in seccomp mode with the release
    (podos owns the UML kernels).
 
@@ -2121,6 +2121,24 @@ python3 -I scripts/pkg.py check
 sh scripts/build.sh criu 4.3.1 amd64 OUT/criu
 CHECK_STATIC=PATH sh pkgs/criu/check.sh OUT/criu/dist 4.3.1 amd64
 ```
+
+## Done
+
+2026-12-11. The release `criu-4.3.1` is published: dry run 48688222851,
+run on `main` 48692291887, run on the tag 48693214938 (success).
+Verify: `sh scripts/verify-release.sh --run-checks criu-4.3.1` gives 0 faults.
+Release: sums, digest, bundle (`SHA256SUMS.sigstore.json`) and index pass.
+Each of the five hosts (amd64, arm64, armv7, armv6, riscv64) has static
+pass and bare pass. The check passes on amd64 (`criu check`, a dump and a
+restore as root). The check is `skip-env` on arm64, armv7, armv6 and
+riscv64: qemu-user has no ptrace, so `criu check`, the dump and the
+restore are skipped (on arm64 the dump is refused, and the check records
+the end of `dump.log`).
+The catalog state of `criu` is `published`.
+
+Not measured: a checkpoint of a UML machine in seccomp mode; criu under
+the AppArmor profiles of the sandboxes. i686, ppc64le, s390x and
+loongarch64 do not build (see Premise).
 
 # T-044: tailscale-ws P7 to P13: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43)
 
@@ -2228,8 +2246,14 @@ the UDP receive of magicsock.
   `TS_DERP_WS_FALLBACK_WINDOW`, `_RTT_FACTOR`, `_RTT_MS`, `_BAD`). The
   drops of the socket (P9) are not a signal (zero on Colab). P14 and
   P15 are the same on each GOOS (Windows too).
-* Open: the release `tailscale-ws-1.106.4.3` waits for a run of
-  `release.yml`, then `tailscale-ws-1.106.4.4`. A measurement of P14
+* Done: the release `tailscale-ws-1.106.4.3` (P1 to P13), published
+  2026-12-11: dry run 48685869438, run on `main` 48687838942, run on the
+  tag 48688697394 (success). Verify:
+  `sh scripts/verify-release.sh --run-checks tailscale-ws-1.106.4.3` gives 0
+  faults. Sums, digest, bundle and index pass. Each of the nine Linux hosts
+  has static pass, bare pass and check pass. The host windows-amd64 has
+  static pass, bare pass and check untested.
+* Open: the release `tailscale-ws-1.106.4.4` (P14 and P15). A measurement of P14
   and P15 on Colab. More than one socket for one peer pair (the owner,
   2026-12-10), and a reorder across the sockets of the spread, not only
   in one read (the cost of P12 on Colab).

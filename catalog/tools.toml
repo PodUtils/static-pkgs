@@ -774,11 +774,11 @@ asked-by = "owner"
 name = "tailscale-ws"
 state = "published"
 package = "tailscale-ws"
-release = "tailscale-ws-1.106.4.2"
+release = "tailscale-ws-1.106.4.3"
 strategy = "source"
 upstream = "https://github.com/tailscale/tailscale"
 asked-by = "GitHub #34"
-notes = "tailscaled, tailscale and derper from the tag of upstream with the patch queue P1 to P6 (DERP over WebSocket for each region, the rebind fix, a deeper DERP write queue); T-033."
+notes = "tailscaled, tailscale and derper from the tag of upstream with the patch queue P1 to P13 (DERP over WebSocket for each region, the rebind fix, a deeper DERP write queue, the UDP receive ring, the rx stats, larger netstack TCP buffers on Linux, the spread over N sockets (off), the TCP stats); T-033, T-044."
 
 [[tool]]
 name = "tailcat"
@@ -1147,9 +1147,10 @@ notes = "ntfs-3g and lowntfs-3g with the internal FUSE, and the ntfsprogs (mkntf
 
 [[tool]]
 name = "criu"
-state = "recipe"
+state = "published"
 package = "criu"
+release = "criu-4.3.1"
 strategy = "source"
 upstream = "https://github.com/checkpoint-restore/criu"
 asked-by = "GitHub #42 (T-043)"
-notes = "A research step: a checkpoint and a restore of a User-Mode Linux machine in seccomp mode. The recipe waits for a release."
+notes = "A research step: a checkpoint and a restore of a User-Mode Linux machine in seccomp mode. The release has amd64, arm64, armv7, armv6 and riscv64."
