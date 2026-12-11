@@ -28,15 +28,14 @@
 
 ## Work order
 
-1. `T-044` (partial): tailscale-ws P7 to P13, the UDP receive path with
-   a capped SO_RCVBUF (GitHub #43). `tailscale-ws-1.106.4.3` (P7 to P13,
-   pull request #45) is published (2026-12-11). P14 and P15 (the fallback
-   to the private WebSocket DERP region, `TS_DERP_WS_FALLBACK`, off by
-   default) are on `main` for `tailscale-ws-1.106.4.4`; then more than one
-   socket for one peer pair. Tailscale first (the owner, 2026-12-10). The
-   owner chose pull request #45 (P7 to P11) as `tailscale-ws-1.106.4.3`;
-   then the fallback to the private WebSocket DERP region, then more than
-   one socket for one peer pair (`docs/decisions.md`, 2026-12-10).
+1. `T-044` (partial): tailscale-ws P7 and later, the UDP receive path
+   with a capped SO_RCVBUF (GitHub #43; tailscale first, the owner,
+   2026-12-10). `tailscale-ws-1.106.4.3` (P7 to P13, pull request #45) is
+   published (2026-12-11). On `main` for `tailscale-ws-1.106.4.4`: P14
+   and P15 (the fallback to the private WebSocket DERP region,
+   `TS_DERP_WS_FALLBACK`, off by default) and P16 to P19 (a reorder
+   stage for the spread sockets, active only with
+   `TS_DEBUG_UDP_SPREAD_SOCKETS`). It waits for its dry run.
 2. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.
 
