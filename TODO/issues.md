@@ -48,7 +48,7 @@ the rules. #45 are pull requests (the code of T-044, GitHub #43).
 | #40 | request | [gh action] requested | closed | - |
 | #41 | request | [gh action] requested | closed | - |
 | #42 | report | Package ntfs-3g (with ntfsprogs), uml-utilities (uml_mconsole, uml_moo), libnbd's nbdfuse and, if feasible, criu | closed | T-040, T-041, T-042, T-043 |
-| #43 | report | tailscale-ws: P7, a magicsock receive path that keeps up when SO_RCVBUF is capped and cannot be forced (no CAP_NET_ADMIN): 1.4-3 MB/s into Colab runtimes, with UDP receive-buffer drops | open | T-044 |
+| #43 | report | tailscale-ws: P7, a magicsock receive path that keeps up when SO_RCVBUF is capped and cannot be forced (no CAP_NET_ADMIN): 1.4-3 MB/s into Colab runtimes, with UDP receive-buffer drops | closed | T-044 |
 | #44 | request | [gh action] requested | closed | - |
 | #46 | request | [gh action] requested | closed | - |
 | #47 | request | [gh action] requested | closed | - |
@@ -56,4 +56,4 @@ the rules. #45 are pull requests (the code of T-044, GitHub #43).
 | #49 | request | [gh action] requested | open | - |
 | #50 | request | [gh action] requested | closed | - |
 | #51 | request | [gh action] requested | closed | - |
-| #52 | request | [gh action] requested | open | - |
+| #52 | request | [gh action] requested | closed | - |

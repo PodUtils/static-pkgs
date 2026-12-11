@@ -2140,14 +2140,14 @@ Not measured: a checkpoint of a UML machine in seccomp mode; criu under
 the AppArmor profiles of the sandboxes. i686, ppc64le, s390x and
 loongarch64 do not build (see Premise).
 
-# T-044: tailscale-ws P7 to P13: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43)
+# T-044: tailscale-ws P7 to P19: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43)
 
 **Source:** GitHub #43
 **Category:** feature
 **Milestone:** M3
 **Priority:** P2
 **Effort:** L
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -2284,11 +2284,11 @@ the UDP receive of magicsock.
   (Linux, off by default): the default path and Windows do not change.
   Four patches for the 500-line rule: the stage (P16), the bounds
   (P17), the ring and the knobs (P18), the proof (P19).
-* Open: the release `tailscale-ws-1.106.4.4` (P14 to P19). A
-  measurement of P14 and P15 on Colab. A measurement of the spread with
-  the reorder stage on a path with delay (the lab of #45) and on Colab,
-  then a ruling on its default. More than one UDP flow for one peer
-  pair at the sender.
+* Open after the release: a measurement of P14 and P15 on Colab. A
+  measurement of the spread with the reorder stage on a path with delay
+  (the lab of #45) and on Colab, then a ruling on its default. More than
+  one UDP flow for one peer pair at the sender. No owner ask names these
+  as work of this entry.
 
 ## Prove
 
@@ -2298,3 +2298,26 @@ python3 -I scripts/bump_tailscale_ws_test.py
 sh scripts/build.sh tailscale-ws 1.106.4.4 amd64 OUT/tailscale-ws
 CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/tailscale-ws/dist 1.106.4.4 amd64
 ```
+
+## Done
+
+2026-12-11. The work of GitHub #43 is done for the scope that the owner
+chose: #45 as `tailscale-ws-1.106.4.3` (P7 to P13), the WebSocket DERP
+fallback (P14, P15) and the reorder across sockets (P16 to P19).
+Release `tailscale-ws-1.106.4.3`: dry run 48685869438, run on `main`
+48687838942, run on the tag 48688697394 (success). Release
+`tailscale-ws-1.106.4.4`: dry run 48695498389, run on `main` 48697053791,
+run on the tag 48697895657 (success). Ten hosts.
+Verify: `sh scripts/verify-release.sh --run-checks tailscale-ws-1.106.4.3`
+and `... tailscale-ws-1.106.4.4` give 0 faults each. For 1.106.4.4:
+sums, digest, bundle (`SHA256SUMS.sigstore.json`) and index pass. Each
+of the nine Linux hosts (amd64, arm64, i686, armv7, armv6, riscv64,
+ppc64le, s390x, loongarch64) has static pass, bare pass and check pass.
+The host windows-amd64 has static pass, bare pass and check untested.
+The catalog state of `tailscale-ws` is `published`.
+
+Not measured: a Colab runtime or a path with delay for P14 to P19. The
+defaults of the `auto` mode and of the reorder hold come from the numbers
+of #45 and a loopback measurement. Whether the spread with the reorder
+stage must be on by default waits for a measurement on a path with
+delay.

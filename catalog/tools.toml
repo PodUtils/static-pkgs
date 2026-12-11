@@ -774,11 +774,11 @@ asked-by = "owner"
 name = "tailscale-ws"
 state = "published"
 package = "tailscale-ws"
-release = "tailscale-ws-1.106.4.3"
+release = "tailscale-ws-1.106.4.4"
 strategy = "source"
 upstream = "https://github.com/tailscale/tailscale"
 asked-by = "GitHub #34"
-notes = "tailscaled, tailscale and derper from the tag of upstream with the patch queue P1 to P13 (DERP over WebSocket for each region, the rebind fix, a deeper DERP write queue, the UDP receive ring, the rx stats, larger netstack TCP buffers on Linux, the spread over N sockets (off), the TCP stats); T-033, T-044."
+notes = "tailscaled, tailscale and derper from the tag of upstream with the patch queue P1 to P19 (DERP over WebSocket for each region, the rebind fix, a deeper DERP write queue, the UDP receive ring, the rx stats, larger netstack TCP buffers on Linux, the spread over N sockets (off), the TCP stats, the WebSocket DERP fallback (off), the reorder stage of the spread); T-033, T-044."
 
 [[tool]]
 name = "tailcat"

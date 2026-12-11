@@ -41,7 +41,7 @@
 40 issue closed
 41 issue closed
 42 issue closed
-43 issue open
+43 issue closed
 44 issue closed
 45 pull open
 46 issue closed
@@ -50,4 +50,4 @@
 49 issue open
 50 issue closed
 51 issue closed
-52 issue open
+52 issue closed
