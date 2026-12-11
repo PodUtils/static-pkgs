@@ -2167,7 +2167,19 @@ the UDP receive of magicsock.
   changes below). `TestRelayPatch*` passes with `-race -count=3`.
   `go vet` passes for linux, windows, darwin, freebsd, openbsd and
   linux/386 (one copied-lock warning of upstream `endpoint_test.go`).
-* Not measured here: a Colab runtime; the lab of #45.
+* Measured (2026-12-11, P14 and P15, in one process: two magicsock
+  stacks, a DERP server with WebSocket and STUN on 127.0.0.1, a stock
+  sender, `TestRelayPatchP14StockSender`): with
+  `TS_DERP_WS_FALLBACK=on` on the receiver and home region 900 in
+  `TS_DERP_WS_REGIONS`, for 8 s the sender had no direct path, the
+  receiver answered no disco ping over UDP (81 pings), and 500 of 500
+  data packets arrived over DERP, 0 over UDP. With the knob off, or with
+  home region 1: a direct path, 500 of 500 over UDP. With `auto` and a
+  window of 10 s (`TestRelayPatchP15AutoStockSender`), the stock sender
+  used DERP after 6.5 s and the direct path again after 10.1 s.
+  Without the gate, the sender gets a direct path (the test fails).
+* Not measured here: a Colab runtime; the lab of #45; the thresholds of
+  `auto` on a shaped path.
 
 ## Approach
 
@@ -2180,9 +2192,11 @@ the UDP receive of magicsock.
 4. More than one socket for one flow: a classic BPF program of the
    `SO_REUSEPORT` group, and one ring for the sockets of a family (P11,
    P12), off by default.
-5. Next (the owner asked for it after #45): a fallback to the private
-   WebSocket DERP region when the drops climb (#43 item 5): TCP, never a
-   public relay.
+5. A fallback to the private WebSocket DERP region (#43 item 5, the
+   owner after #45): the node does not answer a disco ping over UDP, so
+   each peer, also a stock one, sends over DERP (P14, manual); a window
+   after a shaped or lossy direct path (P15, `auto`). TCP, never a
+   public relay. Next: more than one socket for one peer pair.
 6. Each change is a patch of the queue with a test (`TestRelayPatchPn`).
 
 ## Decision
@@ -2201,16 +2215,30 @@ the UDP receive of magicsock.
 * 2026-12-11 (review): P9 logs no socket line on a GOOS other than
   Linux; P10 keeps the upstream buffers on a GOOS other than Linux. On
   Windows, P7 to P12 change nothing.
+* 2026-12-11: P14 and P15 (step 5), release `tailscale-ws-1.106.4.4`.
+  The knob is `TS_DERP_WS_FALLBACK` (`on`, `auto`; unset or `off` is
+  stock, the default). The mechanism: no pong to a disco ping that
+  arrives over UDP (direct or through a peer relay), while the home
+  DERP region is private (ID 900 or more) and in `TS_DERP_WS_REGIONS`.
+  A peer selects a UDP path only after a pong over it, thus a stock
+  sender uses DERP. The node keeps its own pings: its sends can stay
+  direct (the limit of #45 is inbound). `auto`: 3 of the last 4
+  heartbeat pings to the direct path lost, or slower than 2 times the
+  base and 30 ms above it, open the gate for 60 s (knobs
+  `TS_DERP_WS_FALLBACK_WINDOW`, `_RTT_FACTOR`, `_RTT_MS`, `_BAD`). The
+  drops of the socket (P9) are not a signal (zero on Colab). P14 and
+  P15 are the same on each GOOS (Windows too).
 * Open: the release `tailscale-ws-1.106.4.3` waits for a run of
-  `release.yml`. Then the fallback to WebSocket DERP (step 5), and a
-  reorder across the sockets of the spread, not only in one read (the
-  cost of P12 on Colab).
+  `release.yml`, then `tailscale-ws-1.106.4.4`. A measurement of P14
+  and P15 on Colab. More than one socket for one peer pair (the owner,
+  2026-12-10), and a reorder across the sockets of the spread, not only
+  in one read (the cost of P12 on Colab).
 
 ## Prove
 
 ```sh
 python3 -I scripts/pkg.py check
 python3 -I scripts/bump_tailscale_ws_test.py
-sh scripts/build.sh tailscale-ws 1.106.4.3 amd64 OUT/tailscale-ws
-CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/tailscale-ws/dist 1.106.4.3 amd64
+sh scripts/build.sh tailscale-ws 1.106.4.4 amd64 OUT/tailscale-ws
+CHECK_STATIC=PATH/check-static.sh sh pkgs/tailscale-ws/check.sh OUT/tailscale-ws/dist 1.106.4.4 amd64
 ```
