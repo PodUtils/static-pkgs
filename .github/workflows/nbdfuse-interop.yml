@@ -1,0 +1,61 @@
+name: nbdfuse interop
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/nbdfuse-interop.yml"
+      - "pkgs/libnbd/**"
+      - "pkgs/ntfs-3g/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  interop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+            libnbd: 6d1e92c8ae05dfc9220c2f5f9e5a6333d5e50751f5c80996a78108185386fd25
+            ntfs: 0a97956d09a4812cec80a4ad25873692f78eafb5299c55d9d70992583e8d0d58
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+            libnbd: 986cad6924d761ed82114530a99e74fd74b72bc06856e7edb44c09be4477f7cb
+            ntfs: d91fc87ebf46e7501462ce32dd165af420c3333c1e286c1eb4c110ec95de15f7
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the NBD server and the FUSE helper
+        run: |
+          set -eu
+          sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-
+          sudo apt-get install -y --no-install-recommends nbdkit fuse3
+      - name: Check the release archives as the runner user
+        env:
+          ARCH: ${{ matrix.arch }}
+          LIBNBD_SHA256: ${{ matrix.libnbd }}
+          NTFS_SHA256: ${{ matrix.ntfs }}
+        run: |
+          set -eu
+          d=$(mktemp -d)
+          # The SHA-256 pins come from the signed sums of these two tags.
+          asset() {
+            tag=$1 sum=$2
+            name="$tag-linux-$ARCH.tar.gz"
+            mkdir "$d/$tag"
+            curl -qfsSL --retry 3 --max-time 90 -o "$d/$name" \
+              "https://github.com/PodUtils/static-pkgs/releases/download/$tag/$name"
+            echo "$sum  $d/$name" | sha256sum -c -
+            tar -xzf "$d/$name" -C "$d/$tag"
+          }
+          asset libnbd-1.24.4 "$LIBNBD_SHA256"
+          asset ntfs-3g-2026.11.30 "$NTFS_SHA256"
+          timeout -k 5 240 sh pkgs/libnbd/check.sh --interop "$d/libnbd-1.24.4/bin" "$d/ntfs-3g-2026.11.30/bin"

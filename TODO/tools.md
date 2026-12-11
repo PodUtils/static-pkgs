@@ -2006,7 +2006,12 @@ The check passes on eight hosts. On s390x it is `skip-env`: qemu-user does
 not change the byte order of the FUSE messages, so the mount of `nbdfuse`
 is skipped.
 
-Not measured: `nbdfuse` as a user (it needs `/dev/fuse` and root or
+The native check of the published archives is
+`pkgs/libnbd/check.sh --interop LIBNBD_BIN NTFS_BIN`. It uses the file
+plugin of nbdkit and the FUSE helper as a user. It checks a write to an
+NTFS disk, the bytes after unmount and the refusal of a read-only write.
+
+Not measured by the release run: `nbdfuse` as a user (it needs `/dev/fuse` and root or
 `fusermount3`); the s390x FUSE mount; the hosts that this machine runs
 only under qemu-user.
 
