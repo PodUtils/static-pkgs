@@ -1,0 +1,496 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Fri, 11 Dec 2026 10:00:00 +0000
+Subject: [PATCH 14/15] wgengine/magicsock: no pong over UDP while the home
+ DERP region is a private WebSocket region, knob TS_DERP_WS_FALLBACK (P14)
+
+Upstream file: wgengine/magicsock/magicsock.go (Conn, NewConn,
+handlePingLocked). New files: wgengine/magicsock/relaypatch_wsfallback.go
+(directUDPOffLocked), derp/derphttp/relaypatch_wsfallback.go
+(WebsocketRegion).
+
+Reason: on Google Colab, inbound UDP to the VM is shaped to about 16
+to 17 Mbit/s, with no drop at the socket; DERP over WebSocket (TCP) to
+a private region gave 38 and 37 Mbit/s. A peer, also a stock one,
+selects a UDP path only after a disco pong over that path
+(endpoint.handlePongConnLocked). With TS_DERP_WS_FALLBACK=on, this
+node does not answer a disco ping that arrives over UDP (direct, or
+through a peer relay), thus each peer sends to it over DERP, through
+its home region. Its own disco pings stay, so its sends can stay on a
+direct path (the limit is inbound). The gate applies only while the
+home region is private (ID 900 or more) and in TS_DERP_WS_REGIONS
+(P2) with the WebSocket client (P1): never a public relay. Unset (the
+default): stock. A peer with a direct path keeps it until its trust
+ends (6.5 s after the last pong) and a heartbeat ping times out (5 s),
+and sends over UDP and DERP in that time. Each GOOS.
+
+Evidence: PodUtils/static-pkgs#45 (Colab), #34 (38/37 Mbit/s), #43
+item 5; the owner, 2026-12-10.
+Reproduce: without the gate in handlePingLocked, the subtest
+on-private-home of TestRelayPatchP14StockSender fails (the stock
+sender gets a direct path).
+
+Test: wgengine/magicsock/relaypatch_p14_test.go, TestRelayPatchP14Gate:
+the knob values; the gate is on only for the mode on and a home region
+of 900 or more in TS_DERP_WS_REGIONS. relaypatch_p14_proof_test.go,
+TestRelayPatchP14StockSender: two magicsock stacks in one process, a
+DERP server with WebSocket and STUN, a stock sender. on-private-home
+(900): for 8 s the sender has no direct path, and 500 of 500 pings
+arrive over DERP, 0 over UDP. off-private-home and on-public-home
+(region 1): a direct path, 500 of 500 over UDP.
+
+Drop: when upstream keeps inbound traffic on DERP for a node with a
+shaped UDP path.
+---
+ derp/derphttp/relaypatch_wsfallback.go        |  18 ++
+ wgengine/magicsock/magicsock.go               |  12 ++
+ .../magicsock/relaypatch_p14_proof_test.go    | 176 ++++++++++++++++++
+ wgengine/magicsock/relaypatch_p14_test.go     |  79 ++++++++
+ wgengine/magicsock/relaypatch_wsfallback.go   | 104 +++++++++++
+ 5 files changed, 389 insertions(+)
+ create mode 100644 derp/derphttp/relaypatch_wsfallback.go
+ create mode 100644 wgengine/magicsock/relaypatch_p14_proof_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_p14_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_wsfallback.go
+
+diff --git a/derp/derphttp/relaypatch_wsfallback.go b/derp/derphttp/relaypatch_wsfallback.go
+new file mode 100644
+index 0000000..0ea2a70
+--- /dev/null
++++ b/derp/derphttp/relaypatch_wsfallback.go
+@@ -0,0 +1,18 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package derphttp
++
++import (
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++)
++
++// WebsocketRegion reports whether this build dials the DERP region id over
++// WebSocket because the knob TS_DERP_WS_REGIONS lists it (P2 of
++// static-pkgs). It is false when the build has no WebSocket client. P14
++// (TS_DERP_WS_FALLBACK of magicsock) reads it.
++func WebsocketRegion(id tailcfg.DERPRegionID) bool {
++	return canWebsockets && dialWebsocketFunc != nil &&
++		wsRegionListed(envknob.String("TS_DERP_WS_REGIONS"), id)
++}
+diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
+index a746491..de7197b 100644
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -297,6 +297,9 @@ type Conn struct {
+ 	// rxShared holds the receive ring of each address family while the
+ 	// receive spread is on (P12).
+ 	rxShared rxSharedRings
++	// wsFallback is the fallback to the private WebSocket DERP region
++	// (P14, TS_DERP_WS_FALLBACK).
++	wsFallback wsFallback
+ 
+ 	// derpCleanupTimer is the timer that fires to occasionally clean
+ 	// up idle DERP connections. It's only used when there is a non-home
+@@ -748,6 +751,7 @@ func NewConn(opts Options) (*Conn, error) {
+ 		ForcePreferredDERP:  preferDERPRegion(c.logf),
+ 	}
+ 	c.netChecker.ForcePreferredDERPNoSample = c.netChecker.ForcePreferredDERP
++	c.initWSFallback() // tailscale-ws: TS_DERP_WS_FALLBACK (P14)
+ 
+ 	c.metrics = registerMetrics(opts.Metrics)
+ 	if opts.Metrics != nil {
+@@ -2687,6 +2691,14 @@ func (c *Conn) handlePingLocked(dm *disco.Ping, src epAddr, di *discoInfo, derpN
+ 	di.lastPingTime = time.Now()
+ 	isDerp := src.ap.Addr() == tailcfg.DerpMagicIPAddr
+ 
++	// tailscale-ws: while the fallback to the private WebSocket DERP
++	// region is on, a ping over UDP (direct or through a peer relay) gets
++	// no pong, so the peer sends over DERP (P14, TS_DERP_WS_FALLBACK).
++	if !isDerp && c.directUDPOffLocked() {
++		c.wsFallback.drops.Add(1)
++		return
++	}
++
+ 	if src.vni.IsSet() {
+ 		if isDerp {
+ 			c.logf("[unexpected] got Geneve-encapsulated disco ping from %v/%v over DERP", src, derpNodeSrc)
+diff --git a/wgengine/magicsock/relaypatch_p14_proof_test.go b/wgengine/magicsock/relaypatch_p14_proof_test.go
+new file mode 100644
+index 0000000..526110b
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p14_proof_test.go
+@@ -0,0 +1,176 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build ts_debug_websockets
++
++package magicsock
++
++import (
++	"expvar"
++	"fmt"
++	"io"
++	"log"
++	"net"
++	"net/http/httptest"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/tailscale/wireguard-go/tun/tuntest"
++	"tailscale.com/derp/derpserver"
++	"tailscale.com/envknob"
++	"tailscale.com/net/stun/stuntest"
++	"tailscale.com/tailcfg"
++	"tailscale.com/types/key"
++	"tailscale.com/types/logger"
++	"tailscale.com/types/netmap"
++)
++
++// p14Mesh starts a DERP server with WebSocket (as cmd/derper, plain HTTP)
++// and STUN for the region id, a stock sender m1, a receiver m2 with
++// TS_DERP_WS_FALLBACK=mode, both with the home region id over WebSocket,
++// and a stream of pings from m1 to m2.
++func p14Mesh(t *testing.T, id tailcfg.DERPRegionID, mode string) (m1, m2 *magicStack, stopPing, cleanup func()) {
++	logf := t.Logf
++	// The WebSocket client logs with the log package; another test can
++	// make that panic (tstest.PanicOnLog).
++	prev := log.Writer()
++	t.Cleanup(func() { log.SetOutput(prev) })
++	log.SetOutput(io.Discard)
++	envknob.SetenvForTest(t, "TS_DEBUG_USE_DERP_HTTP", "true")
++	envknob.SetenvForTest(t, "TS_DERP_WS_REGIONS", fmt.Sprint(id))
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK", "")
++	d := derpserver.New(key.NewNode(), logf)
++	srv := httptest.NewServer(derpserver.AddWebSocketSupport(d, derpserver.Handler(d)))
++	stunAddr, stunCleanup := stuntest.ServeWithPacketListener(t, localhostListener{})
++	derpMap := &tailcfg.DERPMap{Regions: map[tailcfg.DERPRegionID]*tailcfg.DERPRegion{
++		id: {RegionID: id, RegionCode: fmt.Sprintf("ws%d", id), Nodes: []*tailcfg.DERPNode{{
++			Name: "a", RegionID: id, HostName: "127.0.0.1", IPv4: "127.0.0.1", IPv6: "none",
++			STUNPort: stunAddr.Port, DERPPort: srv.Listener.Addr().(*net.TCPAddr).Port,
++			InsecureForTests: true, STUNTestIP: "127.0.0.1",
++		}}},
++	}}
++	m1 = newMagicStack(t, logger.WithPrefix(logf, "sender: "), localhostListener{}, derpMap)
++	envknob.Setenv("TS_DERP_WS_FALLBACK", mode)
++	m2 = newMagicStack(t, logger.WithPrefix(logf, "receiver: "), localhostListener{}, derpMap)
++	envknob.Setenv("TS_DERP_WS_FALLBACK", "")
++	if m1.conn.wsFallback.mode != wsFallbackOff {
++		t.Fatalf("the sender is not stock: mode %v", m1.conn.wsFallback.mode)
++	}
++	meshCleanup := meshStacks(logf, func(idx int, nm *netmap.NetworkMap) {
++		for i, p := range nm.Peers {
++			n := p.AsStruct()
++			n.HomeDERP = id
++			nm.Peers[i] = n.View()
++		}
++	}, m1, m2)
++	home := func(c *Conn) tailcfg.DERPRegionID {
++		c.mu.Lock()
++		defer c.mu.Unlock()
++		return c.myDerp
++	}
++	for _, m := range []*magicStack{m1, m2} {
++		for end := time.Now().Add(10 * time.Second); len(m.Status().Peer) != 1 || home(m.conn) != id; time.Sleep(10 * time.Millisecond) {
++			if time.Now().After(end) {
++				t.Fatalf("%v: no peer, or the home DERP region is %d, not %d", m, home(m.conn), id)
++			}
++		}
++	}
++	var once sync.Once
++	pingCleanup := newPinger(t, logf, m1, m2)
++	stopPing = func() { once.Do(pingCleanup) }
++	return m1, m2, stopPing, func() {
++		stopPing()
++		meshCleanup()
++		m2.Close()
++		m1.Close()
++		srv.CloseClientConnections()
++		srv.Close()
++		d.Close()
++		stunCleanup()
++	}
++}
++
++// p14Burst sends 500 pings from m1 to m2, at most 32 in flight (the DERP
++// write queue drops a frame when it is full). It gives the count that
++// arrived in 10 s, the time, and the data packets that m2 got over DERP
++// and over UDP. The stream of newPinger must be stopped.
++func p14Burst(m1, m2 *magicStack) (got int, d time.Duration, derp, udp int64) {
++	mt := m2.conn.metrics
++	derp0, udp0 := mt.inboundPacketsDERPTotal.Value(), mt.inboundPacketsIPv4Total.Value()
++	start, sent := time.Now(), 0
++	timeout := time.After(10 * time.Second)
++	for got < 500 {
++		for ; sent < 500 && sent-got < 32; sent++ {
++			m1.tun.Outbound <- tuntest.Ping(m2.IP(), m1.IP())
++		}
++		select {
++		case <-m2.tun.Inbound:
++			got++
++		case <-timeout:
++			sent = -1
++		}
++		if sent < 0 {
++			break
++		}
++	}
++	return got, time.Since(start), mt.inboundPacketsDERPTotal.Value() - derp0, mt.inboundPacketsIPv4Total.Value() - udp0
++}
++
++// TestRelayPatchP14StockSender is the local proof of P14: two magicsock
++// stacks in one process, one DERP region over WebSocket, a stock sender.
++// With TS_DERP_WS_FALLBACK=on on the receiver and a private home region,
++// the sender gets no direct path, and the data arrives over DERP. With the
++// knob off, or a home region that is not private, the sender gets a
++// direct path (stock).
++func TestRelayPatchP14StockSender(t *testing.T) {
++	if testing.Short() {
++		t.Skip("in-process DERP and STUN")
++	}
++	wsAccepts := func() int64 { return expvar.Get("derp_websocket_accepts").(*expvar.Int).Value() }
++	for _, tt := range []struct {
++		name string
++		id   tailcfg.DERPRegionID
++		mode string
++		derp bool
++	}{
++		{"on-private-home", 900, "on", true},
++		{"off-private-home", 900, "", false},
++		{"on-public-home", 1, "on", false},
++	} {
++		t.Run(tt.name, func(t *testing.T) {
++			ws0 := wsAccepts()
++			m1, m2, stopPing, cleanup := p14Mesh(t, tt.id, tt.mode)
++			defer cleanup()
++			if n := wsAccepts() - ws0; n < 2 {
++				t.Errorf("the DERP server accepted %d WebSocket connections, want 2 or more", n)
++			}
++			if !tt.derp {
++				mustDirect(t, t.Logf, m1, m2)
++			}
++			// The sender pings the endpoints of the receiver (of the netmap
++			// and of CallMeMaybe) over UDP: with the gate, none may give a
++			// direct path.
++			for end := time.Now().Add(8 * time.Second); tt.derp && time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
++				if a := m1.Status().Peer[m2.Public()].CurAddr; a != "" {
++					t.Fatalf("the stock sender has a direct path %s to the receiver", a)
++				}
++			}
++			drops := m2.conn.wsFallback.drops.Load()
++			if tt.derp != (drops > 0) {
++				t.Errorf("the receiver answered no disco ping over UDP %d times", drops)
++			}
++			stopPing()
++			got, d, derp, udp := p14Burst(m1, m2)
++			st := m1.Status().Peer[m2.Public()]
++			t.Logf("%d of 500 pings arrived in %v: %d data packets over DERP, %d over UDP; no answer to %d UDP pings; sender CurAddr %q Relay %q; receiver CurAddr %q",
++				got, d.Round(time.Millisecond), derp, udp, drops, st.CurAddr, st.Relay, m2.Status().Peer[m1.Public()].CurAddr)
++			if tt.derp && (got != 500 || derp < 500 || udp != 0) {
++				t.Error("want 500 pings, each over DERP")
++			}
++			if !tt.derp && (got != 500 || udp < 500) {
++				t.Error("want 500 pings, each over UDP")
++			}
++		})
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_p14_test.go b/wgengine/magicsock/relaypatch_p14_test.go
+new file mode 100644
+index 0000000..b0053ff
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p14_test.go
+@@ -0,0 +1,79 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build ts_debug_websockets
++
++package magicsock
++
++import (
++	"fmt"
++	"testing"
++
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++)
++
++// TestRelayPatchP14Gate pins the gate of P14: with TS_DERP_WS_FALLBACK=on,
++// directUDPOffLocked is true only while the home DERP region is private
++// (900 or more) and in TS_DERP_WS_REGIONS. With the knob off (the
++// default), it is always false (stock).
++func TestRelayPatchP14Gate(t *testing.T) {
++	for v, want := range map[string]wsFallbackMode{"": wsFallbackOff, "off": wsFallbackOff, "0": wsFallbackOff, "ON": wsFallbackOn, " 1 ": wsFallbackOn, "true": wsFallbackOn} {
++		if got, ok := parseWSFallbackMode(v); got != want || !ok {
++			t.Errorf("parseWSFallbackMode(%q) = %v, %v; want %v, true", v, got, ok, want)
++		}
++	}
++	if got, ok := parseWSFallbackMode("yes please"); got != wsFallbackOff || ok {
++		t.Errorf("parseWSFallbackMode(bad) = %v, %v; want off, false", got, ok)
++	}
++
++	envknob.SetenvForTest(t, "TS_DERP_WS_REGIONS", "1,900,999")
++	var logs []string
++	c := newConn(func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) })
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK", "bad")
++	c.initWSFallback()
++	if c.wsFallback.mode != wsFallbackOff {
++		t.Errorf("TS_DERP_WS_FALLBACK=bad gives %v, want off", c.wsFallback.mode)
++	}
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK", "on")
++	c.initWSFallback()
++	if c.wsFallback.mode != wsFallbackOn {
++		t.Fatalf("TS_DERP_WS_FALLBACK=on gives %v", c.wsFallback.mode)
++	}
++
++	for _, tt := range []struct {
++		mode wsFallbackMode
++		home tailcfg.DERPRegionID
++		want bool
++	}{
++		{wsFallbackOn, 900, true},  // private and listed
++		{wsFallbackOn, 999, true},  // private and listed
++		{wsFallbackOn, 950, false}, // private, not listed
++		{wsFallbackOn, 1, false},   // listed, but a public region ID
++		{wsFallbackOn, 0, false},   // no home region
++		{wsFallbackOff, 900, false},
++		{wsFallbackOff, 1, false},
++	} {
++		c.mu.Lock()
++		c.wsFallback.mode = tt.mode
++		c.myDerp = tt.home
++		got := c.directUDPOffLocked()
++		c.mu.Unlock()
++		if got != tt.want {
++			t.Errorf("mode %v, home %d: directUDPOffLocked = %v, want %v", tt.mode, tt.home, got, tt.want)
++		}
++	}
++	if n := len(logs); n < 3 {
++		t.Errorf("want a log line for the mode and for each change, got %q", logs)
++	}
++
++	// A region not dialed over WebSocket is never a fallback home.
++	envknob.SetenvForTest(t, "TS_DERP_WS_REGIONS", "")
++	c.mu.Lock()
++	c.wsFallback.mode = wsFallbackOn
++	c.myDerp = 900
++	if c.directUDPOffLocked() {
++		t.Error("home 900 not in TS_DERP_WS_REGIONS: directUDPOffLocked = true")
++	}
++	c.mu.Unlock()
++}
+diff --git a/wgengine/magicsock/relaypatch_wsfallback.go b/wgengine/magicsock/relaypatch_wsfallback.go
+new file mode 100644
+index 0000000..4d00d59
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_wsfallback.go
+@@ -0,0 +1,104 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"strings"
++	"sync/atomic"
++
++	"tailscale.com/derp/derphttp"
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++)
++
++// The fallback to the private WebSocket DERP region (P14 of static-pkgs,
++// knob TS_DERP_WS_FALLBACK). While it is on, this node does not answer a
++// disco ping that arrives over UDP (direct or through a peer relay). A
++// peer selects a UDP path only after a pong over that path
++// (endpoint.handlePongConnLocked), thus each peer, also a stock one, sends
++// to this node over DERP: through the home DERP region of this node. The
++// node itself keeps its own disco pings, so its sends to a peer can stay
++// on a direct path. The fallback applies only while the home DERP region
++// is private (ID 900 or more) and listed in TS_DERP_WS_REGIONS (P2), so
++// it never moves traffic onto a public relay.
++
++// wsFallbackPrivateMin is the first DERP region ID of the range that
++// Tailscale keeps for custom (private) regions (900 to 999).
++const wsFallbackPrivateMin = 900
++
++type wsFallbackMode uint8
++
++const (
++	wsFallbackOff wsFallbackMode = iota // stock (the default)
++	wsFallbackOn                        // on while the home region is a private WebSocket region
++)
++
++func (m wsFallbackMode) String() string {
++	switch m {
++	case wsFallbackOn:
++		return "on"
++	}
++	return "off"
++}
++
++// wsFallback is the state of P14 for one Conn.
++type wsFallback struct {
++	mode  wsFallbackMode // set by NewConn (initWSFallback), then fixed
++	off   bool           // the last result of directUDPOffLocked; Conn.mu
++	drops atomic.Int64   // disco pings over UDP with no answer
++}
++
++// parseWSFallbackMode parses the value of TS_DERP_WS_FALLBACK. ok is false
++// for a value that it does not know (the mode is then off).
++func parseWSFallbackMode(v string) (m wsFallbackMode, ok bool) {
++	switch strings.ToLower(strings.TrimSpace(v)) {
++	case "", "off", "0", "false":
++		return wsFallbackOff, true
++	case "on", "1", "true":
++		return wsFallbackOn, true
++	}
++	return wsFallbackOff, false
++}
++
++// initWSFallback reads TS_DERP_WS_FALLBACK. NewConn calls it.
++func (c *Conn) initWSFallback() {
++	v := envknob.String("TS_DERP_WS_FALLBACK")
++	m, ok := parseWSFallbackMode(v)
++	if !ok {
++		c.logf("magicsock: TS_DERP_WS_FALLBACK=%q is not a known value; off", v)
++	}
++	c.wsFallback.mode = m
++	if m != wsFallbackOff {
++		c.logf("magicsock: TS_DERP_WS_FALLBACK=%v: no answer to a disco ping over UDP while the home DERP region is private (ID %d or more) and in TS_DERP_WS_REGIONS", m, wsFallbackPrivateMin)
++	}
++}
++
++// wsFallbackHome reports whether the DERP region id is private and this
++// node dials it over WebSocket (TS_DERP_WS_REGIONS).
++func wsFallbackHome(id tailcfg.DERPRegionID) bool {
++	return id >= wsFallbackPrivateMin && derphttp.WebsocketRegion(id)
++}
++
++// wsFallbackActiveLocked reports whether the mode asks for the fallback
++// now. Conn.mu must be held.
++func (c *Conn) wsFallbackActiveLocked() bool {
++	return c.wsFallback.mode == wsFallbackOn
++}
++
++// directUDPOffLocked reports whether this node must not answer a disco
++// ping that arrives over UDP (P14). It logs each change. Conn.mu must be
++// held.
++func (c *Conn) directUDPOffLocked() bool {
++	f := &c.wsFallback
++	off := f.mode != wsFallbackOff && wsFallbackHome(c.myDerp) && c.wsFallbackActiveLocked()
++	if off != f.off {
++		f.off = off
++		if off {
++			c.logf("magicsock: TS_DERP_WS_FALLBACK: home DERP region %d: no answer to disco pings over UDP; peers send over DERP", c.myDerp)
++		} else {
++			c.logf("magicsock: TS_DERP_WS_FALLBACK: home DERP region %d: disco pings over UDP get an answer again", c.myDerp)
++		}
++	}
++	return off
++}
+-- 
+2.43.0
+

@@ -2,14 +2,16 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P13), fully static (the Go of
+with the patch queue of `patches/` (P1 to P15), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
 over WebSocket for each region, keep a WebSocket DERP connection across
 a rebind, and make the DERP write queue deeper (T-033, GitHub #34).
 P7 to P13 change the receive path of a UDP socket with a capped
-receive buffer and of netstack TCP (T-044, GitHub #43).
+receive buffer and of netstack TCP (T-044, GitHub #43). P14 and P15
+keep inbound traffic on a private WebSocket DERP region when the direct
+UDP path is shaped (T-044, PodUtils/static-pkgs#45).
 `pkgs/tailscale` stays the stock binary of upstream.
 
 The binaries hold no deployment configuration: no DERP region, no host
@@ -17,8 +19,9 @@ name and no tailnet name. With no knob set, they behave as upstream plus
 P3 (the rebind fix), P4 (a write queue of 256), P6 (no WebSocket read
 limit), P7 and P8 (a receive ring of 32 MiB on Linux), P9 and P13 (log
 lines), and P10 (a larger netstack TCP receive buffer). The spread of
-P11 and P12 is off. On Windows and on each GOOS other than Linux, P7 to
-P12 change nothing; only the log line of P13 stays.
+P11 and P12 is off. The fallback of P14 and P15 is off. On Windows and
+on each GOOS other than Linux, P7 to P12 change nothing; only the log
+line of P13 stays. P14 and P15 are the same on each GOOS.
 
 ## Assets
 
@@ -86,6 +89,11 @@ new DERP connection.
 | `TS_DEBUG_NETSTACK_TCP_RX_BUF_MAX_MB` | `32` | P10 | The largest receive buffer of a netstack TCP connection in MiB (upstream: 8). `0` gives upstream. Linux only. |
 | `TS_DEBUG_UDP_SPREAD_SOCKETS` | `0` | P11, P12 | The number of sockets of each address family over which the kernel spreads the received datagrams, 0 to 64. `0` and `1` are off. `8` is the measured value. Linux only; needs the ring of P7 and P8. |
 | `TS_DEBUG_NETSTACK_TCP_STATS` | `true` | P13 | Logs one line for each forwarded inbound TCP connection of 1000 segments or more at its close: drops, zero windows, receive buffer, RTT. |
+| `TS_DERP_WS_FALLBACK` | unset (`off`) | P14, P15 | `on`: the node does not answer a disco ping that arrives over UDP while its home DERP region is private (ID 900 or more) and in `TS_DERP_WS_REGIONS`; each peer, also a stock one, then sends to it over DERP. `auto`: the same, only in a window after the direct path looks shaped or lossy (the four knobs below). `off`, `0`, `false` or unset: stock. Another value is logged and gives `off`. |
+| `TS_DERP_WS_FALLBACK_WINDOW` | `60` | P15 | The length in seconds of a window of `auto`, 5 to 3600. |
+| `TS_DERP_WS_FALLBACK_RTT_FACTOR` | `2` | P15 | 1.1 to 100. A disco ping to the direct path in use is slow when its RTT is more than this factor times the base and more than `TS_DERP_WS_FALLBACK_RTT_MS` above the base. The base is the smallest RTT of the last 64 pongs of the path. |
+| `TS_DERP_WS_FALLBACK_RTT_MS` | `30` | P15 | 0 to 10000. The smallest increase in milliseconds above the base for a slow ping. |
+| `TS_DERP_WS_FALLBACK_BAD` | `3` | P15 | A window starts when this many of the last 4 pings of the path are lost or slow, 1 to 4. |
 
 The server half: `derper` is the stock `derper` of the same tag. Its
 queue for each client is the knob of upstream
@@ -118,6 +126,8 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./ne
 | P11 `0011-p11-udp-spread.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`, `listenGroup`), `reuseport_test.go` | off (knob 0) | `TestRelayPatchP11SpreadCounts` | upstream spreads one flow when SO_RCVBUFFORCE is refused |
 | P12 `0012-p12-udp-spread-ring.patch` | `wgengine/magicsock/magicsock.go` (`connBind.Close`), the files of P7 and P8 | off (with P11) | `TestRelayPatchP12Spread` | with P11 |
 | P13 `0013-p13-netstack-tcp-stats.patch` | `wgengine/netstack/netstack.go` (`acceptTCP`) | on | `TestRelayPatchP13TCPStats` | upstream logs the counters of a forwarded connection |
+| P14 `0014-p14-derp-ws-fallback.patch` | `wgengine/magicsock/magicsock.go` (`NewConn`, `handlePingLocked`), new file in `derp/derphttp` | off (knob unset) | `TestRelayPatchP14Gate`, `TestRelayPatchP14StockSender` | upstream keeps inbound traffic on DERP for a node with a shaped UDP path |
+| P15 `0015-p15-derp-ws-fallback-auto.patch` | `wgengine/magicsock/endpoint.go` (`handlePongConnLocked`, `discoPingTimeout`), the file of P14 | off (with P14) | `TestRelayPatchP15AutoDetector`, `TestRelayPatchP15AutoStockSender` | with P14 |
 
 PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
 at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)
@@ -152,14 +162,53 @@ the limit (P9 logs its drops). P12 sorts the datagrams of one read, not
 across two reads. The message of each patch has the rest of
 the evidence.
 
+### P14 and P15: the fallback to the private WebSocket DERP region
+
+On a Google Colab runtime, inbound UDP to the VM is held at about 16 to
+17 Mbit/s, and the socket counts no drop (#45). DERP over WebSocket
+(TCP) to a private region gave 38 and 37 Mbit/s (#34). A peer selects a
+UDP path only after a disco pong over that path. With
+`TS_DERP_WS_FALLBACK=on`, the node does not answer a disco ping that
+arrives over UDP (direct or through a peer relay). Thus each peer, also
+a stock Tailscale, sends to the node over DERP, through the home region
+of the node. The node keeps its own disco pings, so its sends to a peer
+can stay on a direct path. The gate applies only while the home region
+is private (ID 900 or more) and in `TS_DERP_WS_REGIONS` (P2): never a
+public relay. Set `TS_PREFER_DERP_REGION` (P5) to make the private
+region home. A peer that has a direct path when the gate opens keeps it
+for at most about 11.5 s (its trust of 6.5 s and a ping timeout of
+5 s); in that time it sends each packet over UDP and over DERP.
+
+`TS_DERP_WS_FALLBACK=auto` opens the gate for a window. The signal is
+the heartbeat disco pings of the node to the direct path in use (each
+3 s while the node sends): each pong comes back over the inbound UDP
+path. A ping is bad when its pong is lost, or when its RTT is more than
+2 times the base and more than 30 ms above it (#45: 61 ms rose to 150
+ms under the shaping). Three bad pings of the last four open the gate
+for 60 s. After the window the peers go back to the direct path, and
+the pings decide again. The drops of the socket (P9) are not a signal:
+on Colab they stay zero. The thresholds are not measured on Colab.
+
+The local proof (`TestRelayPatchP14StockSender`, in one process: a DERP
+server with WebSocket and STUN on 127.0.0.1, region 900, a stock sender,
+a receiver with `on`): for 8 s the sender has no direct path, the
+receiver answers no ping over UDP (81 pings), and 500 of 500 data
+packets arrive over DERP, 0 over UDP. With the knob off, or with home
+region 1: a direct path, 500 of 500 over UDP.
+`TestRelayPatchP15AutoStockSender` (`auto`, a window of 10 s): the stock
+sender used DERP after 6.5 s and the direct path again after 10.1 s.
+
 The tests of P3 and P6 fail on upstream v1.106.4 (measured 2026-12-10). To check that upstream
 carries a patch, run `git apply --reverse --check PATCH` in the tree of a
 new tag.
 
-Not in this release: a loss-aware second road, several WebSocket
-connections for each region (with a patch of `derper`), and a merge of
-queued frames. T-033 calls them P7, P8 and P9; P7 to P13 of GitHub #43
-took those numbers, and each gets a new number when it is made. The scheduled build of each tag of upstream
+Not in this release: more than one socket for one peer pair (the next
+step of the owner, 2026-12-10), several WebSocket connections for each
+region (with a patch of `derper`), and a merge of queued frames. T-033
+calls the last two P8 and P9; P7 to P15 took those numbers, and each
+gets a new number when it is made. P14 and P15 give the loss-aware
+second road of GitHub #34 (its P7): for all peers of the node, from the
+receiver. The scheduled build of each tag of upstream
 is the next step of T-033 (the rulings of the owner of 2026-12-10,
 `docs/decisions.md`).
 

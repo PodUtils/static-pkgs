@@ -1,0 +1,498 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Fri, 11 Dec 2026 11:00:00 +0000
+Subject: [PATCH 15/15] wgengine/magicsock: the automatic mode
+ TS_DERP_WS_FALLBACK=auto, a window after a shaped or lossy direct path (P15)
+
+Upstream file: wgengine/magicsock/endpoint.go (endpoint,
+handlePongConnLocked, discoPingTimeout). The file of P14:
+relaypatch_wsfallback.go (the mode auto). New file:
+wgengine/magicsock/relaypatch_wsfallback_auto.go.
+
+Reason: the mode auto turns the gate of P14 on only for a window after
+the direct path looks shaped or lossy, then probes it again. The
+default stays off (stock). The signal exists on Colab: the disco pings
+of this node to the direct path in use (the heartbeat, each 3 s while
+it sends); each pong comes back over the inbound UDP path. A sample is
+bad when its pong is lost, or when its RTT is more than
+TS_DERP_WS_FALLBACK_RTT_FACTOR (2) times the base and more than
+TS_DERP_WS_FALLBACK_RTT_MS (30) ms above it. The base is the smallest
+RTT of the last 64 samples; the first 4 judge only loss. When
+TS_DERP_WS_FALLBACK_BAD (3) of the last 4 samples are bad, the gate is
+on for TS_DERP_WS_FALLBACK_WINDOW (60) s. A window does not get
+longer; after it, the peers go back to the direct path and the samples
+decide again. A ping to another path, to DERP, or of an MTU probe is
+not a sample. The socket drops (P9) are not a signal: zero on Colab.
+The gate of P14 (a private home region) applies. Each GOOS.
+
+Evidence: #45: under the shaping the RTT rose from 61 to 150 ms. The
+thresholds are not measured on Colab. Reproduce: without the sample in
+handlePongConnLocked, TestRelayPatchP15AutoStockSender fails.
+
+Test: wgengine/magicsock/relaypatch_p15_test.go,
+TestRelayPatchP15AutoDetector: the knobs; base 61 ms: 150 ms is bad,
+110 ms is not, a loss is bad; the window; only the path in use at the
+default size counts; the gate in and after a window.
+TestRelayPatchP15AutoStockSender: a stock sender, a receiver in the
+mode auto: real pongs give samples; a window of 10 s moves the sender
+to DERP (after about 6.5 s) and back after the window.
+
+Drop: with P14.
+---
+ wgengine/magicsock/endpoint.go                |   4 +
+ wgengine/magicsock/relaypatch_p15_test.go     | 186 ++++++++++++++++++
+ wgengine/magicsock/relaypatch_wsfallback.go   |  22 ++-
+ .../magicsock/relaypatch_wsfallback_auto.go   | 145 ++++++++++++++
+ 4 files changed, 354 insertions(+), 3 deletions(-)
+ create mode 100644 wgengine/magicsock/relaypatch_p15_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_wsfallback_auto.go
+
+diff --git a/wgengine/magicsock/endpoint.go b/wgengine/magicsock/endpoint.go
+index 23fdc97..2b1c817 100644
+--- a/wgengine/magicsock/endpoint.go
++++ b/wgengine/magicsock/endpoint.go
+@@ -105,6 +105,8 @@ type endpoint struct {
+ 	expired         bool // whether the node has expired
+ 	isWireguardOnly bool // whether the endpoint is WireGuard only. Must not be changed after initializing the endpont.
+ 	relayCapable    bool // whether the node is capable of speaking via a [tailscale.com/net/udprelay.Server]
++
++	wsFallbackPath wsFallbackPath // tailscale-ws: the samples of TS_DERP_WS_FALLBACK=auto (P15)
+ }
+ 
+ // udpRelayEndpointReady determines whether the given relay [addrQuality] should
+@@ -1253,6 +1255,7 @@ func (de *endpoint) discoPingTimeout(txid stun.TxID) {
+ 	if !ok {
+ 		return
+ 	}
++	de.wsFallbackNoteLocked(sp.to, sp.size, 0, true, mono.Now()) // tailscale-ws (P15)
+ 	bestUntrusted := mono.Now().After(de.trustBestAddrUntil)
+ 	if sp.to == de.bestAddr.epAddr && bestUntrusted {
+ 		de.clearBestAddrLocked()
+@@ -1979,6 +1982,7 @@ func (de *endpoint) handlePongConnLocked(m *disco.Pong, di *discoInfo, src epAdd
+ 	now := mono.Now()
+ 	de.c.reportExitNodePong(de.publicKey, now)
+ 	latency := now.Sub(sp.at)
++	de.wsFallbackNoteLocked(sp.to, sp.size, latency, false, now) // tailscale-ws (P15)
+ 
+ 	if hasUDPTransport && !isDerp && !src.vni.IsSet() {
+ 		// Note: we check vni.isSet() as relay [epAddr]'s are not stored in
+diff --git a/wgengine/magicsock/relaypatch_p15_test.go b/wgengine/magicsock/relaypatch_p15_test.go
+new file mode 100644
+index 0000000..20a6cf2
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_p15_test.go
+@@ -0,0 +1,186 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build ts_debug_websockets
++
++package magicsock
++
++import (
++	"net/netip"
++	"testing"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tstime/mono"
++	"tailscale.com/types/key"
++)
++
++// TestRelayPatchP15AutoDetector pins the signal of P15
++// (TS_DERP_WS_FALLBACK=auto): the knobs and their defaults, the bad
++// samples (lost, or slow against the base), the window, and the gate.
++func TestRelayPatchP15AutoDetector(t *testing.T) {
++	if m, ok := parseWSFallbackMode(" Auto"); m != wsFallbackAuto || !ok {
++		t.Fatalf("parseWSFallbackMode(auto) = %v, %v", m, ok)
++	}
++	logf := t.Logf
++	var a wsAutoState
++	a.init(logf)
++	if a.window != 60*time.Second || a.rttFactor != 2 || a.rttMin != 30*time.Millisecond || a.bad != 3 {
++		t.Errorf("defaults: %v %v %v %v", a.window, a.rttFactor, a.rttMin, a.bad)
++	}
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK_WINDOW", "1")     // below 5: default
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK_RTT_FACTOR", "x") // not a number: default
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK_RTT_MS", "50")
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK_BAD", "2")
++	a.init(logf)
++	if a.window != 60*time.Second || a.rttFactor != 2 || a.rttMin != 50*time.Millisecond || a.bad != 2 {
++		t.Errorf("knobs: %v %v %v %v", a.window, a.rttFactor, a.rttMin, a.bad)
++	}
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK_RTT_MS", "")
++	envknob.SetenvForTest(t, "TS_DERP_WS_FALLBACK_BAD", "")
++	a.init(logf)
++
++	// Base 61 ms (the RTT of #45). 150 ms (the RTT under the shaping of
++	// #45) is bad; 110 ms is not (less than 2 x 61); a loss is bad.
++	ms := time.Millisecond
++	var p wsFallbackPath
++	for i, tt := range []struct {
++		rtt  time.Duration
++		lost bool
++		bad  int
++	}{{61 * ms, false, 0}, {63 * ms, false, 0}, {62 * ms, false, 0}, {65 * ms, false, 0},
++		{150 * ms, false, 1}, {110 * ms, false, 1}, {0, true, 2}, {150 * ms, false, 3}} {
++		if bad, _ := p.sample(&a, tt.rtt, tt.lost); bad != tt.bad {
++			t.Errorf("sample %d (%v, lost %v): %d bad, want %d", i, tt.rtt, tt.lost, bad, tt.bad)
++		}
++	}
++	if b := p.base(); b != 61*ms {
++		t.Errorf("base %v, want 61ms", b)
++	}
++	// The first four samples of a path judge no RTT, only loss.
++	var q wsFallbackPath
++	q.sample(&a, 50*ms, false)
++	if bad, _ := q.sample(&a, 500*ms, false); bad != 0 {
++		t.Errorf("a new path: an RTT is bad before %d samples", wsFallbackMinBase)
++	}
++
++	now := mono.Now()
++	if a.inWindow(now) || !a.trip(now) || !a.inWindow(now.Add(59*time.Second)) || a.inWindow(now.Add(60*time.Second)) {
++		t.Error("the window is not [trip, trip + 60 s)")
++	}
++	if a.trip(now.Add(time.Second)) || !a.inWindow(now.Add(59*time.Second)) || a.inWindow(now.Add(61*time.Second)) {
++		t.Error("a trip in the window made it longer")
++	}
++
++	// The endpoint: only the direct path in use, at the default size, counts.
++	envknob.SetenvForTest(t, "TS_DERP_WS_REGIONS", "900")
++	c := newConn(logf)
++	c.wsFallback.mode = wsFallbackAuto
++	c.wsFallback.auto.init(logf)
++	de := &endpoint{c: c, publicKey: key.NewNode().Public()}
++	direct := epAddr{ap: netip.MustParseAddrPort("192.0.2.1:41641")}
++	de.bestAddr.epAddr = direct
++	other := epAddr{ap: netip.MustParseAddrPort("192.0.2.2:41641")}
++	derp := epAddr{ap: netip.AddrPortFrom(tailcfg.DerpMagicIPAddr, 900)}
++	t0 := mono.Now()
++	note := func(to epAddr, size int) {
++		de.mu.Lock()
++		defer de.mu.Unlock()
++		for range 4 {
++			de.wsFallbackNoteLocked(to, size, 0, true, t0)
++		}
++	}
++	note(other, 0)
++	note(derp, 0)
++	note(direct, 1400) // a probe of the path MTU
++	if c.wsFallback.auto.inWindow(t0) {
++		t.Fatal("a ping to another path, to DERP, or of an MTU probe started a window")
++	}
++	gate := func(home tailcfg.DERPRegionID) bool {
++		c.mu.Lock()
++		defer c.mu.Unlock()
++		c.myDerp = home
++		return c.directUDPOffLocked()
++	}
++	if gate(900) {
++		t.Fatal("auto, no window: the gate is on")
++	}
++	note(direct, 0)
++	if !c.wsFallback.auto.inWindow(mono.Now()) {
++		t.Fatal("lost pings of the direct path in use started no window")
++	}
++	if !gate(900) {
++		t.Error("auto, in a window, home 900: the gate is off")
++	}
++	if gate(1) || gate(950) {
++		t.Error("auto, in a window: the gate is on for a home region that is not a private WebSocket region")
++	}
++	c.wsFallback.auto.until.Store(int64(t0))
++	if gate(900) {
++		t.Error("auto, after the window: the gate is on")
++	}
++}
++
++// TestRelayPatchP15AutoStockSender is the local proof of P15: the receiver
++// has TS_DERP_WS_FALLBACK=auto and the sender is stock. Its real pongs give
++// samples. A window (started here by three lost pings, with a window of
++// 10 s) moves the stock sender from the direct path to DERP; after the
++// window, the sender goes back to the direct path.
++func TestRelayPatchP15AutoStockSender(t *testing.T) {
++	if testing.Short() {
++		t.Skip("in-process DERP and STUN")
++	}
++	m1, m2, stopPing, cleanup := p14Mesh(t, 900, "auto")
++	defer cleanup()
++	// The receiver sends too, so that it sends heartbeat pings to the
++	// sender (the signal).
++	stopBack := newPinger(t, t.Logf, m2, m1)
++	defer stopBack()
++	defer stopPing()
++	mustDirect(t, t.Logf, m1, m2)
++	mustDirect(t, t.Logf, m2, m1)
++
++	de, ok := m2.conn.peerMap.endpointForNodeKey(m1.Public())
++	if !ok {
++		t.Fatal("the receiver has no endpoint for the sender")
++	}
++	samples := func() int {
++		de.mu.Lock()
++		defer de.mu.Unlock()
++		return de.wsFallbackPath.n
++	}
++	for end := time.Now().Add(10 * time.Second); samples() == 0; time.Sleep(50 * time.Millisecond) {
++		if time.Now().After(end) {
++			t.Fatal("no sample of a real pong in 10 s")
++		}
++	}
++	t.Logf("samples of real pongs on the direct path: %d", samples())
++
++	m2.conn.wsFallback.auto.window = 10 * time.Second
++	start := time.Now()
++	de.mu.Lock()
++	for range 3 {
++		de.wsFallbackNoteLocked(de.bestAddr.epAddr, 0, 0, true, mono.Now())
++	}
++	de.mu.Unlock()
++	if !m2.conn.wsFallback.auto.inWindow(mono.Now()) {
++		t.Fatal("no window after three lost pings")
++	}
++	wait := func(direct bool, max time.Duration) time.Duration {
++		for (m1.Status().Peer[m2.Public()].CurAddr != "") != direct {
++			if time.Since(start) > max {
++				t.Fatalf("the stock sender has no change to direct=%v in %v", direct, max)
++			}
++			time.Sleep(50 * time.Millisecond)
++		}
++		return time.Since(start)
++	}
++	toDERP := wait(false, 10*time.Second)
++	back := wait(true, 30*time.Second)
++	t.Logf("window of 10 s: the stock sender used DERP after %v and the direct path again after %v (pings with no answer: %d)",
++		toDERP.Round(100*time.Millisecond), back.Round(100*time.Millisecond), m2.conn.wsFallback.drops.Load())
++	if back < 10*time.Second {
++		t.Errorf("the sender went back to the direct path %v after the start of a window of 10 s", back)
++	}
++}
+diff --git a/wgengine/magicsock/relaypatch_wsfallback.go b/wgengine/magicsock/relaypatch_wsfallback.go
+index 4d00d59..2b03c4f 100644
+--- a/wgengine/magicsock/relaypatch_wsfallback.go
++++ b/wgengine/magicsock/relaypatch_wsfallback.go
+@@ -10,6 +10,7 @@
+ 	"tailscale.com/derp/derphttp"
+ 	"tailscale.com/envknob"
+ 	"tailscale.com/tailcfg"
++	"tailscale.com/tstime/mono"
+ )
+ 
+ // The fallback to the private WebSocket DERP region (P14 of static-pkgs,
+@@ -30,14 +31,17 @@
+ type wsFallbackMode uint8
+ 
+ const (
+-	wsFallbackOff wsFallbackMode = iota // stock (the default)
+-	wsFallbackOn                        // on while the home region is a private WebSocket region
++	wsFallbackOff  wsFallbackMode = iota // stock (the default)
++	wsFallbackOn                         // on while the home region is a private WebSocket region
++	wsFallbackAuto                       // as on, in a window after a bad direct path (P15)
+ )
+ 
+ func (m wsFallbackMode) String() string {
+ 	switch m {
+ 	case wsFallbackOn:
+ 		return "on"
++	case wsFallbackAuto:
++		return "auto"
+ 	}
+ 	return "off"
+ }
+@@ -47,6 +51,7 @@ type wsFallback struct {
+ 	mode  wsFallbackMode // set by NewConn (initWSFallback), then fixed
+ 	off   bool           // the last result of directUDPOffLocked; Conn.mu
+ 	drops atomic.Int64   // disco pings over UDP with no answer
++	auto  wsAutoState    // the automatic mode (P15)
+ }
+ 
+ // parseWSFallbackMode parses the value of TS_DERP_WS_FALLBACK. ok is false
+@@ -57,6 +62,8 @@ func parseWSFallbackMode(v string) (m wsFallbackMode, ok bool) {
+ 		return wsFallbackOff, true
+ 	case "on", "1", "true":
+ 		return wsFallbackOn, true
++	case "auto":
++		return wsFallbackAuto, true
+ 	}
+ 	return wsFallbackOff, false
+ }
+@@ -69,6 +76,9 @@ func (c *Conn) initWSFallback() {
+ 		c.logf("magicsock: TS_DERP_WS_FALLBACK=%q is not a known value; off", v)
+ 	}
+ 	c.wsFallback.mode = m
++	if m == wsFallbackAuto {
++		c.wsFallback.auto.init(c.logf)
++	}
+ 	if m != wsFallbackOff {
+ 		c.logf("magicsock: TS_DERP_WS_FALLBACK=%v: no answer to a disco ping over UDP while the home DERP region is private (ID %d or more) and in TS_DERP_WS_REGIONS", m, wsFallbackPrivateMin)
+ 	}
+@@ -83,7 +93,13 @@ func wsFallbackHome(id tailcfg.DERPRegionID) bool {
+ // wsFallbackActiveLocked reports whether the mode asks for the fallback
+ // now. Conn.mu must be held.
+ func (c *Conn) wsFallbackActiveLocked() bool {
+-	return c.wsFallback.mode == wsFallbackOn
++	switch c.wsFallback.mode {
++	case wsFallbackOn:
++		return true
++	case wsFallbackAuto:
++		return c.wsFallback.auto.inWindow(mono.Now())
++	}
++	return false
+ }
+ 
+ // directUDPOffLocked reports whether this node must not answer a disco
+diff --git a/wgengine/magicsock/relaypatch_wsfallback_auto.go b/wgengine/magicsock/relaypatch_wsfallback_auto.go
+new file mode 100644
+index 0000000..84d3c17
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_wsfallback_auto.go
+@@ -0,0 +1,145 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"math/bits"
++	"strconv"
++	"sync/atomic"
++	"time"
++
++	"tailscale.com/envknob"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tstime/mono"
++	"tailscale.com/types/logger"
++)
++
++// The automatic mode of the fallback (P15 of static-pkgs,
++// TS_DERP_WS_FALLBACK=auto). The signal is the disco pings of this node to
++// the direct path in use: each pong comes back over the inbound UDP path.
++// A sample is bad when its pong is lost, or when its RTT is more than
++// RTT_FACTOR times the base (the smallest RTT of the last 64 samples) and
++// more than RTT_MS above it. BAD bad samples of the last 4 of a path turn
++// the gate of P14 on for WINDOW; then the samples decide again.
++
++const (
++	wsFallbackBaseSamples = 64 // samples for the base RTT of a path
++	wsFallbackRecent      = 4  // the last samples that BAD counts
++	wsFallbackMinBase     = 4  // samples before an RTT can be bad
++)
++
++// wsAutoState holds the thresholds of the automatic mode (set by
++// NewConn, then fixed) and the end of the current window.
++type wsAutoState struct {
++	window    time.Duration // TS_DERP_WS_FALLBACK_WINDOW (seconds)
++	rttFactor float64       // TS_DERP_WS_FALLBACK_RTT_FACTOR
++	rttMin    time.Duration // TS_DERP_WS_FALLBACK_RTT_MS
++	bad       int           // TS_DERP_WS_FALLBACK_BAD (of the last 4)
++	until     atomic.Int64  // mono.Time of the end of the window
++}
++
++// wsFallbackKnob reads the number knob name: def when unset, or when the
++// value is not a number from lo to hi (then logged).
++func wsFallbackKnob(logf logger.Logf, name string, def, lo, hi float64) float64 {
++	v := envknob.String(name)
++	if v == "" {
++		return def
++	}
++	f, err := strconv.ParseFloat(v, 64)
++	if err != nil || f < lo || f > hi {
++		logf("magicsock: %s=%q is not a number from %v to %v; %v", name, v, lo, hi, def)
++		return def
++	}
++	return f
++}
++
++func (a *wsAutoState) init(logf logger.Logf) {
++	a.window = time.Duration(wsFallbackKnob(logf, "TS_DERP_WS_FALLBACK_WINDOW", 60, 5, 3600)) * time.Second
++	a.rttFactor = wsFallbackKnob(logf, "TS_DERP_WS_FALLBACK_RTT_FACTOR", 2, 1.1, 100)
++	a.rttMin = time.Duration(wsFallbackKnob(logf, "TS_DERP_WS_FALLBACK_RTT_MS", 30, 0, 10000)) * time.Millisecond
++	a.bad = int(wsFallbackKnob(logf, "TS_DERP_WS_FALLBACK_BAD", 3, 1, wsFallbackRecent))
++	logf("magicsock: TS_DERP_WS_FALLBACK=auto: window %v; a ping is bad when lost or slower than %v x base and base + %v; %d bad of the last %d start a window",
++		a.window, a.rttFactor, a.rttMin, a.bad, wsFallbackRecent)
++}
++
++// inWindow reports whether now is in the window.
++func (a *wsAutoState) inWindow(now mono.Time) bool {
++	return now.Before(mono.Time(a.until.Load()))
++}
++
++// trip starts a window at now. It is false when a window is open: a
++// window does not get longer, so that the path is probed again.
++func (a *wsAutoState) trip(now mono.Time) bool {
++	if a.inWindow(now) {
++		return false
++	}
++	a.until.Store(int64(now.Add(a.window)))
++	return true
++}
++
++// wsFallbackPath holds the samples of one direct path of an endpoint.
++type wsFallbackPath struct {
++	to     epAddr
++	rtt    [wsFallbackBaseSamples]time.Duration
++	n      int   // samples in rtt
++	next   int   // the next slot of rtt
++	recent uint8 // bit i: the sample i before the last was bad
++}
++
++// base gives the smallest RTT of the samples, or 0 with no sample.
++func (p *wsFallbackPath) base() time.Duration {
++	var b time.Duration
++	for i, d := range p.rtt[:p.n] {
++		if i == 0 || d < b {
++			b = d
++		}
++	}
++	return b
++}
++
++// sample adds one sample (lost, or a pong after rtt) and gives the count
++// of bad samples of the last wsFallbackRecent, and the base before it.
++func (p *wsFallbackPath) sample(a *wsAutoState, rtt time.Duration, lost bool) (bad int, base time.Duration) {
++	base = p.base()
++	isBad := lost
++	if !lost {
++		if p.n >= wsFallbackMinBase && float64(rtt) > a.rttFactor*float64(base) && rtt-base > a.rttMin {
++			isBad = true
++		}
++		p.rtt[p.next] = rtt
++		p.next = (p.next + 1) % wsFallbackBaseSamples
++		p.n = min(p.n+1, wsFallbackBaseSamples)
++	}
++	p.recent <<= 1
++	if isBad {
++		p.recent |= 1
++	}
++	p.recent &= 1<<wsFallbackRecent - 1
++	return bits.OnesCount8(p.recent), base
++}
++
++// wsFallbackNoteLocked adds the result of a disco ping to the path to: a
++// pong after rtt, or lost. Only the direct path in use counts, and only a
++// ping of the default size (not a probe of the path MTU). de.mu must be
++// held.
++func (de *endpoint) wsFallbackNoteLocked(to epAddr, size int, rtt time.Duration, lost bool, now mono.Time) {
++	a := &de.c.wsFallback.auto
++	if de.c.wsFallback.mode != wsFallbackAuto || size != 0 || to != de.bestAddr.epAddr ||
++		!to.ap.IsValid() || to.ap.Addr() == tailcfg.DerpMagicIPAddr {
++		return
++	}
++	p := &de.wsFallbackPath
++	if p.to != to {
++		*p = wsFallbackPath{to: to}
++	}
++	bad, base := p.sample(a, rtt, lost)
++	if bad < a.bad {
++		return
++	}
++	p.recent = 0
++	if a.trip(now) {
++		de.c.logf("magicsock: TS_DERP_WS_FALLBACK=auto: path %v to %v: %d of the last %d pings lost or slow (rtt %v, lost %v, base %v); a window of %v",
++			to, de.publicKey.ShortString(), bad, wsFallbackRecent, rtt.Round(time.Millisecond), lost, base.Round(time.Millisecond), a.window)
++	}
++}
+-- 
+2.43.0
+
