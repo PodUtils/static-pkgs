@@ -114,6 +114,13 @@ Lessons of 2026-12-10:
 * A foreign host of a Go package builds as a cross build in the amd64
   container (`[build] cross`); i686 builds in the linux/386 container.
 * A sibling session parses only a title `COORD-NNN: subject (to OTHER)`.
+* In a check with `set -eu`, a command of a function of the EXIT trap
+  that fails ends the shell with exit code 1 (the dry runs 48679367023
+  and 48679373093): end each command there with `|| true`, and read the
+  exit code of a local check, not only its last line.
+* FUSE under qemu-user fails on s390x: the messages of `/dev/fuse` keep
+  the byte order of the host (`ck_fuse_foreign` of
+  `scripts/pkgchecklib.sh`).
 
 Lessons of 2026-12-09:
 

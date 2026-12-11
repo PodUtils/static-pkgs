@@ -65,8 +65,10 @@ echo "check: nbddump: $(head -n1 "$work/dump.txt")"
 # kills nbdfuse and unmounts before it removes the work directory.
 mp=$work/mnt
 fuse_stop() {
-    [ -s "$work/nbdfuse.pid" ] && ck_root kill -KILL "$(cat "$work/nbdfuse.pid")" 2> /dev/null
-    ck_root umount -l "$mp" 2> /dev/null
+    if [ -s "$work/nbdfuse.pid" ]; then
+        ck_root kill -KILL "$(cat "$work/nbdfuse.pid")" 2> /dev/null || true
+    fi
+    ck_root umount -l "$mp" 2> /dev/null || true
     return 0
 }
 foreign=$(ck_fuse_foreign "$b/nbdfuse")
