@@ -1725,7 +1725,7 @@ the releases of the repository (123 tools, 0 faults). The installer of
 **Milestone:** M3
 **Priority:** P2
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -1785,8 +1785,7 @@ boot and read logs out of it. Ubuntu apt was the only source of
   and its check passes on amd64, i686 and riscv64 (emulated). No
   `ntfsdecrypt`: it needs GnuTLS, libgcrypt, nettle, GMP and
   libgpg-error (five more pinned sources) for one program. The catalog
-  has the state `recipe`. The release `ntfs-3g-2026.11.30` waits for a
-  run of `release.yml`.
+  has the state `published` (2026-12-11).
 * 2026-12-10: the tarball comes from the distfiles mirror of Gentoo
   (the same SHA-256 as tuxera.com). `get` of `scripts/pkglib2.sh` tries
   more URLs for GNU only, so `[source]` has one URL: tuxera.com is not
@@ -1810,6 +1809,24 @@ sh scripts/build.sh ntfs-3g 2026.11.30 amd64 OUT/ntfs-3g
 CHECK_STATIC=PATH/check-static.sh sh pkgs/ntfs-3g/check.sh OUT/ntfs-3g/dist 2026.11.30 amd64
 ```
 
+## Done
+
+2026-12-11. The release `ntfs-3g-2026.11.30` is published: dry run
+48681264926, run on `main` 48682123288, run on the tag 48683014294
+(success).
+Verify: `sh scripts/verify-release.sh --run-checks ntfs-3g-2026.11.30` gives 0 faults.
+Release: sums, digest, bundle (`SHA256SUMS.sigstore.json`) and index pass.
+The release is not a draft. Each of the nine hosts has static pass and
+bare pass.
+The check of each host is `skip-env` on this machine: it runs as root,
+so it skips the mount as a user in a user namespace. On s390x it skips
+each mount (qemu-user does not change the byte order of the FUSE
+messages).
+
+Not measured: the check of the mount in a user namespace on the runners
+and on a real host; a mount on a real big-endian host; the hosts that
+this machine runs only under qemu-user.
+
 # T-041: A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42)
 
 **Source:** GitHub #42
@@ -1817,7 +1834,7 @@ CHECK_STATIC=PATH/check-static.sh sh pkgs/ntfs-3g/check.sh OUT/ntfs-3g/dist 2026
 **Milestone:** M3
 **Priority:** P2
 **Effort:** S
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -1873,7 +1890,7 @@ A launcher of User-Mode Linux machines checkpoints a machine with
   `uml_switch`, `tunctl` in `unshare -rn`.
 * Built and checked 2026-12-10: amd64, i686, riscv64 and s390x
   (qemu-user). The other five hosts are not built locally.
-* Left: a release (`release.yml`, the nine hosts).
+* 2026-12-11: released (`release.yml`, the nine hosts).
 
 ## Prove
 
@@ -1883,6 +1900,22 @@ sh scripts/build.sh uml-utilities 20070815 amd64 OUT/uml-utilities
 CHECK_STATIC=PATH sh pkgs/uml-utilities/check.sh OUT/uml-utilities/dist 20070815 amd64
 ```
 
+## Done
+
+2026-12-11. The release `uml-utilities-20070815` is published: dry run
+48618237297, run on `main` 48678259972, run on the tag 48678707442
+(success).
+Verify: `sh scripts/verify-release.sh --run-checks uml-utilities-20070815` gives 0 faults.
+Release: sums, digest, bundle (`SHA256SUMS.sigstore.json`) and index pass.
+The release is not a draft. Each of the nine hosts has static pass and
+bare pass.
+The check passes on all nine hosts (emulated hosts run under
+qemu-user).
+
+Not measured: a run of the tools on a real host of each machine type
+(only amd64 is native here); `tunctl` as a user outside a user
+namespace.
+
 # T-042: A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42)
 
 **Source:** GitHub #42
@@ -1890,7 +1923,7 @@ CHECK_STATIC=PATH sh pkgs/uml-utilities/check.sh OUT/uml-utilities/dist 20070815
 **Milestone:** M3
 **Priority:** P3
 **Effort:** M
-**Status:** partial
+**Status:** done
 
 ## Problem
 
@@ -1944,7 +1977,7 @@ regular file. Only Ubuntu apt had it.
   (MIT, the minimum library with threads) gives NBD URIs. No GnuTLS (no
   `nbds://`). No `nbdsh`, `nbddiscard` and `nbdzero` (Python), no
   `nbdublk` (libublksrv and liburing), no manual pages in the archive.
-  The recipe is done; the first release waits for `release.yml`.
+  The recipe is done; the release is published (2026-12-11).
 * 2026-12-11: the mount of `nbdfuse` has bounds: 60 s for the mount,
   60 s for `cmp` and for `umount`, 120 s for `nbdfuse` (`timeout`). A
   timeout is a fault. The trap kills `nbdfuse` and unmounts (`umount
@@ -1959,6 +1992,23 @@ python3 -I scripts/pkg.py check
 sh scripts/build.sh libnbd 1.24.4 amd64 OUT/libnbd
 CHECK_STATIC=PATH sh pkgs/libnbd/check.sh OUT/libnbd/dist 1.24.4 amd64
 ```
+
+## Done
+
+2026-12-11. The release `libnbd-1.24.4` is published: dry run
+48681270182, run on `main` 48682129566, run on the tag 48682933289
+(success).
+Verify: `sh scripts/verify-release.sh --run-checks libnbd-1.24.4` gives 0 faults.
+Release: sums, digest, bundle (`SHA256SUMS.sigstore.json`) and index pass.
+The release is not a draft. Each of the nine hosts has static pass and
+bare pass.
+The check passes on eight hosts. On s390x it is `skip-env`: qemu-user does
+not change the byte order of the FUSE messages, so the mount of `nbdfuse`
+is skipped.
+
+Not measured: `nbdfuse` as a user (it needs `/dev/fuse` and root or
+`fusermount3`); the s390x FUSE mount; the hosts that this machine runs
+only under qemu-user.
 
 # T-043: A static criu, if feasible (GitHub #42)
 

@@ -81,10 +81,12 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | moreutils | published | [moreutils](pkgs/moreutils/README.md) | [`moreutils-0.70.2`](https://github.com/PodUtils/static-pkgs/releases/tag/moreutils-0.70.2) | source | owner |
 | mtools | published | [mtools](pkgs/mtools/README.md) | [`mtools-4.0.50.1`](https://github.com/PodUtils/static-pkgs/releases/tag/mtools-4.0.50.1) | source | survey T-015 |
 | nano | published | [nano](pkgs/nano/README.md) | [`nano-9.3.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nano-9.3.1) | source | owner |
+| nbdfuse | published | [libnbd](pkgs/libnbd/README.md) | [`libnbd-1.24.4`](https://github.com/PodUtils/static-pkgs/releases/tag/libnbd-1.24.4) | source | GitHub #42 (T-042) |
 | net-tools | published | [net-tools](pkgs/net-tools/README.md) | [`net-tools-2.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/net-tools-2.10.1) | source | owner |
 | netcat | published | [netcat](pkgs/netcat/README.md) | [`netcat-4.4.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/netcat-4.4.1.1) | source | owner |
 | nftables | published | [nftables](pkgs/nftables/README.md) | [`nftables-1.1.7.1`](https://github.com/PodUtils/static-pkgs/releases/tag/nftables-1.1.7.1) | source | podnet, podinit (survey T-015) |
 | node | published | [node](pkgs/node/README.md) | [`node-26.14.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/node-26.14.0.1) | source | podvm (COORD-277) |
+| ntfs-3g | published | [ntfs-3g](pkgs/ntfs-3g/README.md) | [`ntfs-3g-2026.11.30`](https://github.com/PodUtils/static-pkgs/releases/tag/ntfs-3g-2026.11.30) | source | GitHub #42 (T-040) |
 | openssh | published | [openssh](pkgs/openssh/README.md) | [`openssh-10.6.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssh-10.6.2.1) | source | podssh, podvm, podcrates, podinit, podrunner (survey T-015), owner |
 | openssl | published | [openssl](pkgs/openssl/README.md) | [`openssl-4.1.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openssl-4.1.1.1) | source | podssh, podcrates, podrunner, podvm (survey T-015), owner |
 | openvpn | published | [openvpn](pkgs/openvpn/README.md) | [`openvpn-2.7.10.1`](https://github.com/PodUtils/static-pkgs/releases/tag/openvpn-2.7.10.1) | source | owner |
@@ -122,6 +124,7 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | tar | published | [tar](pkgs/tar/README.md) | [`tar-1.35.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tar-1.35.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | tmux | published | [tmux](pkgs/tmux/README.md) | [`tmux-3.8.2`](https://github.com/PodUtils/static-pkgs/releases/tag/tmux-3.8.2) | source | issue #1 |
 | tree | published | [tree](pkgs/tree/README.md) | [`tree-2.2.1.1`](https://github.com/PodUtils/static-pkgs/releases/tag/tree-2.2.1.1) | source | owner |
+| uml-utilities | published | [uml-utilities](pkgs/uml-utilities/README.md) | [`uml-utilities-20070815`](https://github.com/PodUtils/static-pkgs/releases/tag/uml-utilities-20070815) | source | GitHub #42 (T-041) |
 | unbound | published | [unbound](pkgs/unbound/README.md) | [`unbound-1.26.2.1`](https://github.com/PodUtils/static-pkgs/releases/tag/unbound-1.26.2.1) | source | podcrates, podssh (survey T-015) |
 | util-linux | published | [util-linux](pkgs/util-linux/README.md) | [`util-linux-2.42.4.3`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-2.42.4.3) | source | owner |
 | util-linux-m-z | published | [util-linux-m-z](pkgs/util-linux-m-z/README.md) | [`util-linux-m-z-2.42.4`](https://github.com/PodUtils/static-pkgs/releases/tag/util-linux-m-z-2.42.4) | source | owner |
@@ -141,9 +144,6 @@ drift from the catalog. Each package builds for `linux-amd64` and
 | zstd | published | [zstd](pkgs/zstd/README.md) | [`zstd-1.6.0.1`](https://github.com/PodUtils/static-pkgs/releases/tag/zstd-1.6.0.1) | source | podrunner, podvm, podcrates, podos (survey T-015), owner |
 | qemu-system-x86_64 with TCG PCID | test-build | [qemu-pcid](pkgs/qemu-pcid/README.md) | - | source | podvm (COORD-281) |
 | qemu-user with a translation cache | test-build | [qemu-pcache](pkgs/qemu-pcache/README.md) | - | source | podvm (COORD-282) |
-| nbdfuse | recipe | [libnbd](pkgs/libnbd/README.md) | - | source | GitHub #42 (T-042) |
-| ntfs-3g | recipe | [ntfs-3g](pkgs/ntfs-3g/README.md) | - | source | GitHub #42 (T-040) |
-| uml-utilities | recipe | [uml-utilities](pkgs/uml-utilities/README.md) | - | source | GitHub #42 (T-041) |
 | firecracker | blocked | - | - | mirror | survey T-015 |
 <!-- catalog:end -->
 

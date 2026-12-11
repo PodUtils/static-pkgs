@@ -46,4 +46,4 @@
 45 pull open
 46 issue closed
 47 issue closed
-48 issue open
+48 issue closed

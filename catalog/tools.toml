@@ -1117,17 +1117,19 @@ notes = "gVisor systrap behind a rootless CLI, with the patches of gfire-sigs/gv
 
 [[tool]]
 name = "nbdfuse"
-state = "recipe"
+state = "published"
 package = "libnbd"
+release = "libnbd-1.24.4"
 strategy = "source"
 upstream = "https://gitlab.com/nbdkit/libnbd"
 asked-by = "GitHub #42 (T-042)"
-notes = "nbdfuse, nbdinfo, nbdcopy and nbddump of libnbd, with NBD URIs (libxml2) and no TLS. The recipe waits for its first release. podos may replace nbdfuse with qemu-storage-daemon --export type=fuse (PodUtils/podos#47)."
+notes = "nbdfuse, nbdinfo, nbdcopy and nbddump of libnbd, with NBD URIs (libxml2) and no TLS. podos may replace nbdfuse with qemu-storage-daemon --export type=fuse (PodUtils/podos#47)."
 
 [[tool]]
 name = "uml-utilities"
-state = "recipe"
+state = "published"
 package = "uml-utilities"
+release = "uml-utilities-20070815"
 strategy = "source"
 upstream = "https://user-mode-linux.sourceforge.net"
 asked-by = "GitHub #42 (T-041)"
@@ -1135,9 +1137,10 @@ notes = "uml_mconsole, uml_moo, uml_mkcow, tunctl and uml_switch (T-041); no uml
 
 [[tool]]
 name = "ntfs-3g"
-state = "recipe"
+state = "published"
 package = "ntfs-3g"
+release = "ntfs-3g-2026.11.30"
 strategy = "source"
 upstream = "https://github.com/tuxera/ntfs-3g"
 asked-by = "GitHub #42 (T-040)"
-notes = "ntfs-3g and lowntfs-3g with the internal FUSE, and the ntfsprogs (mkntfs, ntfscp, ntfscat, ntfsls, ntfsinfo, ntfsfix and others). The recipe waits for a release."
+notes = "ntfs-3g and lowntfs-3g with the internal FUSE, and the ntfsprogs (mkntfs, ntfscp, ntfscat, ntfsls, ntfsinfo, ntfsfix and others)."
