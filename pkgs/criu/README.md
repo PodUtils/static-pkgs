@@ -1,7 +1,7 @@
 # criu
 
 CRIU 4.3.1 (Checkpoint/Restore In Userspace), fully static with musl,
-for a Linux host (amd64, arm64, armv7, armv6, riscv64, ppc64le, s390x,
+for a Linux host (amd64, arm64, armv7, armv6, riscv64, s390x,
 loongarch64): `criu`. criu writes the state of a running
 process tree to image files (`criu dump`) and starts the process tree
 again from them (`criu restore`).
@@ -32,8 +32,19 @@ signs it).
 
 No i686: the x86 port of criu is x86_64 only (`-DCONFIG_X86_64`; the
 build of compel stops at the 64-bit shifts and the register `r11` of
-its parasite code). A 64-bit kernel runs the amd64 asset. criu has no
-port for big-endian ppc64.
+its parasite code). A 64-bit kernel runs the amd64 asset.
+
+No ppc64le: the ppc64 port of compel needs the types of the ucontext of
+glibc (`NFPREG`, `NVRREG`, `__vector128`), and `sys/user.h` of musl
+declares `elf_vrreg_t` with another type than `asm/elf.h` of the kernel.
+Before that, the macro `__always_inline` of `include/common/compiler.h`
+expands to the unknown attribute `__always_inline` with musl (glibc
+defines the macro in `sys/cdefs.h`). criu has no port for big-endian
+ppc64.
+
+armv6 and armv7: criu links as a static program with no PIE
+(`-static -no-pie`). The static-pie link stops at "read-only segment has
+dynamic relocations".
 
 ## Run time
 

@@ -2061,6 +2061,27 @@ seccomp mode with criu.
   count >= width of type", infect.c "format '%lx' expects ... uint64_t",
   sigframe.h "the register 'r11' cannot be clobbered": the x86 port is
   x86_64 only (`-DCONFIG_X86_64`). A 64-bit kernel runs the amd64 asset.
+* Measured, arm64 (qemu-aarch64 on this runner; a native runner of
+  `release.yml`): the build passes; `criu --version` passes; as root,
+  `criu check` stops at "kerndat_has_ptrace_get_rseq_conf failed" (no
+  ptrace in qemu-user), and `check.sh` records the end of `dump.log` and
+  skips the restore. armv7 (qemu-arm): the build passes with
+  `-static -no-pie` (the static-pie link stops at "read-only segment has
+  dynamic relocations"); `check.sh` passes and skips check, dump and
+  restore. armv6 (qemu-arm, 2026-12-11): the same as armv7.
+* Measured (2026-12-11), amd64 again after the rebase on `main`: the
+  same SHA-256 of `criu-4.3.1-linux-amd64.tar.gz` (`883180e9...bbbc`)
+  as the build of 2026-12-10; `check.sh` passes with the dump and the
+  restore.
+* Measured, ppc64le: the build fails. First,
+  `include/common/compiler.h` defines `__always_inline` with the
+  attribute `always_inline`, then `always_inline` as `__always_inline`:
+  with musl (no `__always_inline` in `sys/cdefs.h`) GCC sees the
+  attribute `__always_inline` ("attribute directive ignored",
+  `-Werror`). With a patch for that, compel/arch/ppc64 stops at
+  "'NFPREG' undeclared", "unknown type name '__vector128'" and
+  "conflicting types for 'elf_vrreg_t'" (`sys/user.h` of musl against
+  `asm/elf.h`): the port uses the ucontext types of glibc.
 * Not measured: a checkpoint of a UML machine in seccomp mode; criu
   under the AppArmor profiles of the sandboxes of GitHub #42.
 
@@ -2077,7 +2098,9 @@ seccomp mode with criu.
 * A new package `pkgs/criu` (criu 4.3.1): the program only, no crit, no
   libcriu, no plugins (a static program cannot `dlopen` one), no
   GnuTLS, no libnftables, no libbsd. Hosts: amd64, arm64, armv7, armv6,
-  riscv64, ppc64le, s390x and loongarch64; no i686 (above).
+  riscv64, s390x and loongarch64; no i686 and no ppc64le (above). A port
+  of compel/arch/ppc64 to musl is not in this recipe: no consumer asks
+  for ppc64le.
 * `check.sh`: `criu --version`; as root on a native host the output of
   `criu check` and `criu check --all` (exit 1 is not a fault, a signal
   is), a dump and a restore of a sleeping process. A refused dump records
