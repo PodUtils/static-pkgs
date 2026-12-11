@@ -2082,6 +2082,14 @@ seccomp mode with criu.
   "'NFPREG' undeclared", "unknown type name '__vector128'" and
   "conflicting types for 'elf_vrreg_t'" (`sys/user.h` of musl against
   `asm/elf.h`): the port uses the ucontext types of glibc.
+* Measured (2026-12-11), s390x (qemu-s390x): the build fails in
+  compel/plugins/std/infect.c: "conflicting types for '__vector128'"
+  (`asm/types.h` of the kernel declares it) and "unknown type name
+  '_sigregs'" (the `signal.h` of glibc declares it, the one of musl does
+  not).
+* Measured (2026-12-11), loongarch64 (qemu-loongarch64): the build
+  fails in compel/plugins/std/infect.c: "redefinition of struct or union
+  'struct ucontext'" (`bits/signal.h` of musl declares it).
 * Not measured: a checkpoint of a UML machine in seccomp mode; criu
   under the AppArmor profiles of the sandboxes of GitHub #42.
 
@@ -2097,10 +2105,10 @@ seccomp mode with criu.
 
 * A new package `pkgs/criu` (criu 4.3.1): the program only, no crit, no
   libcriu, no plugins (a static program cannot `dlopen` one), no
-  GnuTLS, no libnftables, no libbsd. Hosts: amd64, arm64, armv7, armv6,
-  riscv64, s390x and loongarch64; no i686 and no ppc64le (above). A port
-  of compel/arch/ppc64 to musl is not in this recipe: no consumer asks
-  for ppc64le.
+  GnuTLS, no libnftables, no libbsd. Hosts: amd64, arm64, armv7, armv6
+  and riscv64; no i686, ppc64le, s390x or loongarch64 (above). A port of
+  compel to musl for these hosts is not in this recipe: no consumer asks
+  for them. User-Mode Linux runs on x86 only: GitHub #42 needs amd64.
 * `check.sh`: `criu --version`; as root on a native host the output of
   `criu check` and `criu check --all` (exit 1 is not a fault, a signal
   is), a dump and a restore of a sleeping process. A refused dump records

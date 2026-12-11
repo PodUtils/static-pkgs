@@ -1,8 +1,7 @@
 # criu
 
 CRIU 4.3.1 (Checkpoint/Restore In Userspace), fully static with musl,
-for a Linux host (amd64, arm64, armv7, armv6, riscv64, s390x,
-loongarch64): `criu`. criu writes the state of a running
+for a Linux host (amd64, arm64, armv7, armv6, riscv64): `criu`. criu writes the state of a running
 process tree to image files (`criu dump`) and starts the process tree
 again from them (`criu restore`).
 
@@ -41,6 +40,16 @@ Before that, the macro `__always_inline` of `include/common/compiler.h`
 expands to the unknown attribute `__always_inline` with musl (glibc
 defines the macro in `sys/cdefs.h`). criu has no port for big-endian
 ppc64.
+
+No s390x: `compel/arch/s390` declares `__vector128` again (the kernel
+header `asm/types.h` declares it) and uses `_sigregs`, which the
+`signal.h` of glibc gives and the one of musl does not.
+
+No loongarch64: `compel/arch/loongarch64` declares `struct ucontext`,
+which `bits/signal.h` of musl declares already.
+
+The ports of compel to musl for these hosts are not in this recipe: no
+consumer asks for them.
 
 armv6 and armv7: criu links as a static program with no PIE
 (`-static -no-pie`). The static-pie link stops at "read-only segment has
