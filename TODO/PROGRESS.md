@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 44 entries: 2 open, 4 partial, 0 blocked, 38 done.
+`TODO/INDEX.md` holds 44 entries: 2 open, 1 partial, 0 blocked, 41 done.
 
 ## State
 
@@ -20,6 +20,8 @@
 - `tailscale-ws-1.106.4.1` (nine Linux hosts and windows-amd64 with the
   installer) and `gvx-0.37.10002026120700` are published (2026-12-10).
   `tailscale-ws-upstream.yml` publishes each new stable tag of upstream.
+- `uml-utilities-20070815`, `ntfs-3g-2026.11.30` and `libnbd-1.24.4`
+  (GitHub #42) are published (2026-12-11).
   `tailscale-ws-1.106.4.2` (the fix of the installer, `T-039`) is
   published (2026-12-10).
 - The done entries stay in `TODO/INDEX.md` and in their area files.
@@ -31,17 +33,8 @@
    owner chose pull request #45 (P7 to P11) as `tailscale-ws-1.106.4.3`;
    then the fallback to the private WebSocket DERP region, then more than
    one socket for one peer pair (`docs/decisions.md`, 2026-12-10).
-2. `T-040` (partial): A static ntfs-3g with ntfsprogs (GitHub #42). It
-   builds and checks on amd64, i686 and riscv64 (local); it waits for a
-   dry run.
-3. `T-041` (partial): A static uml-utilities (GitHub #42). It builds and
-   checks on amd64, i686, riscv64 and s390x (local); it waits for a dry
-   run.
-4. `T-042` (partial): nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42).
-   `pkgs/libnbd` builds and checks on amd64, i686, riscv64 and armv7
-   (local); it waits for a dry run.
-5. `T-043` (open): A static criu, if feasible (GitHub #42).
-6. `T-034` (partial): The relay with the sibling projects (GitHub #35).
+2. `T-043` (open): A static criu, if feasible (GitHub #42).
+3. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.
 
 ## Questions for the owner
