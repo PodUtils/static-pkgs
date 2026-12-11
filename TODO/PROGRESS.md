@@ -28,8 +28,10 @@
 
 ## Work order
 
-1. `T-044` (open): tailscale-ws P7, the UDP receive path with a capped
-   SO_RCVBUF (GitHub #43). Tailscale first (the owner, 2026-12-10). The
+1. `T-044` (partial): tailscale-ws P7 to P13, the UDP receive path with
+   a capped SO_RCVBUF (GitHub #43). The queue of pull request #45 is on
+   `main` (P7 and P10 of the PR split to 500 lines); it waits for its dry
+   run. Tailscale first (the owner, 2026-12-10). The
    owner chose pull request #45 (P7 to P11) as `tailscale-ws-1.106.4.3`;
    then the fallback to the private WebSocket DERP region, then more than
    one socket for one peer pair (`docs/decisions.md`, 2026-12-10).

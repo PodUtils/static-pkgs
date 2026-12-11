@@ -82,4 +82,4 @@ entries.
 | [T-041](tools.md) | P2 | S | M3 | feature | done | A static uml-utilities: uml_mconsole, uml_moo and uml_mkcow (GitHub #42) |
 | [T-042](tools.md) | P3 | M | M3 | feature | done | A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42) |
 | [T-043](tools.md) | P3 | M | M3 | feature | open | A static criu, if feasible (GitHub #42) |
-| [T-044](tools.md) | P2 | L | M3 | feature | partial | tailscale-ws P7: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43) |
+| [T-044](tools.md) | P2 | L | M3 | feature | partial | tailscale-ws P7 to P13: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43) |
