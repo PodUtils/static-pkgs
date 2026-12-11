@@ -117,7 +117,9 @@ Lessons of 2026-12-10:
 * In a check with `set -eu`, a command of a function of the EXIT trap
   that fails ends the shell with exit code 1 (the dry runs 48679367023
   and 48679373093): end each command there with `|| true`, and read the
-  exit code of a local check, not only its last line.
+  exit code of a local check, not only its last line. `pkill -f
+  PATTERN` through `ck_root` (sudo) also matches the command line of
+  sudo and kills it (exit code 137): write the pattern as `[n]ame`.
 * FUSE under qemu-user fails on s390x: the messages of `/dev/fuse` keep
   the byte order of the host (`ck_fuse_foreign` of
   `scripts/pkgchecklib.sh`).

@@ -67,7 +67,10 @@ echo "check: ntfsls, ntfsinfo, ntfslabel, ntfsfix -n, ntfs-3g.probe, ntfsresize,
 # ntfs-3g and unmounts before it removes the work directory.
 mnt=$work/mnt
 mount_stop() {
-    ck_root pkill -KILL -f "$b/ntfs-3g -o no_detach" 2> /dev/null || true
+    # The bracket keeps the pattern from matching the command line of
+    # sudo and env of ck_root, which hold the pattern itself: a match
+    # there kills the check (exit code 137).
+    ck_root pkill -KILL -f "$b/[n]tfs-3g -o no_detach" 2> /dev/null || true
     ck_root umount -l "$mnt" 2> /dev/null || true
     return 0
 }
