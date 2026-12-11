@@ -2196,8 +2196,23 @@ the UDP receive of magicsock.
   window of 10 s (`TestRelayPatchP15AutoStockSender`), the stock sender
   used DERP after 6.5 s and the direct path again after 10.1 s.
   Without the gate, the sender gets a direct path (the test fails).
+* Measured (2026-12-11, P16 to P19, this host: 4 vCPU, loopback, no
+  netem; `TestRelayPatchP19ReorderProof/tcp` with
+  `TS_TEST_REORDER_TCP=1`): two magicsock stacks in one process, real
+  sockets, the receiver with SO_RCVBUF 416 KiB, 128 MiB over one TCP
+  connection of two gVisor stacks on the TUNs, 4 runs each. Spread off:
+  55.3 to 91.8 MB/s (one run 0.9, a stall of the harness), 0.1 to 0.9 %
+  of the TCP data segments out of order at the receiver, 150 to 1542
+  RcvbufErrors. Spread 8 with no reorder stage: 27.6 to 42.3 MB/s, 36.2
+  to 38.5 % out of order, 3585 to 3816 fast retransmits. Spread 8 with
+  the stage (hold 500, 1000, 2000, 5000 us): 90.8 to 171.5 MB/s, 0.01 to
+  1.03 % out of order, 1 to 9 fast retransmits. With an interleave of
+  0 to 2 ms across 4 sockets (`TestRelayPatchP19ReorderProof/stacks`),
+  wireguard-go got each counter of 3000 pings in order with the stage,
+  and 49 to 93 inversions without it.
 * Not measured here: a Colab runtime; the lab of #45; the thresholds of
-  `auto` on a shaped path.
+  `auto` on a shaped path; P16 to P19 on a path with delay (no netem on
+  this host).
 
 ## Approach
 
@@ -2214,8 +2229,11 @@ the UDP receive of magicsock.
    owner after #45): the node does not answer a disco ping over UDP, so
    each peer, also a stock one, sends over DERP (P14, manual); a window
    after a shaped or lossy direct path (P15, `auto`). TCP, never a
-   public relay. Next: more than one socket for one peer pair.
-6. Each change is a patch of the queue with a test (`TestRelayPatchPn`).
+   public relay.
+6. A reorder stage for the spread (P16 to P19): the datagrams of the
+   spread go to wireguard-go in WireGuard counter order across reads,
+   with a bounded hold.
+7. Each change is a patch of the queue with a test (`TestRelayPatchPn`).
 
 ## Decision
 
@@ -2253,10 +2271,24 @@ the UDP receive of magicsock.
   faults. Sums, digest, bundle and index pass. Each of the nine Linux hosts
   has static pass, bare pass and check pass. The host windows-amd64 has
   static pass, bare pass and check untested.
-* Open: the release `tailscale-ws-1.106.4.4` (P14 and P15). A measurement of P14
-  and P15 on Colab. More than one socket for one peer pair (the owner,
-  2026-12-10), and a reorder across the sockets of the spread, not only
-  in one read (the cost of P12 on Colab).
+* 2026-12-11: P16 to P19 (step 6, "more than one socket for one peer
+  pair", the owner 2026-12-10), in `tailscale-ws-1.106.4.4` with P14
+  and P15. The reorder stage is in the read of the shared ring of the
+  spread, before wireguard-go. For each receiver index it releases the
+  transport messages in counter order; it holds a message after a gap
+  until the gap fills, for at most `TS_DEBUG_UDP_SPREAD_REORDER_US`
+  (1000 us). It holds at most `TS_DEBUG_UDP_SPREAD_REORDER_PKTS` (256)
+  messages and 2 KiB for each, and a state for 1024 receiver indexes.
+  It drops no message. A counter 8192 below the next one starts the
+  receiver index again (a forged counter). Only with the spread
+  (Linux, off by default): the default path and Windows do not change.
+  Four patches for the 500-line rule: the stage (P16), the bounds
+  (P17), the ring and the knobs (P18), the proof (P19).
+* Open: the release `tailscale-ws-1.106.4.4` (P14 to P19). A
+  measurement of P14 and P15 on Colab. A measurement of the spread with
+  the reorder stage on a path with delay (the lab of #45) and on Colab,
+  then a ruling on its default. More than one UDP flow for one peer
+  pair at the sender.
 
 ## Prove
 
