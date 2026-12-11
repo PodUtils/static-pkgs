@@ -118,6 +118,9 @@ Lessons of 2026-12-10:
 * A foreign host of a Go package builds as a cross build in the amd64
   container (`[build] cross`); i686 builds in the linux/386 container.
 * A sibling session parses only a title `COORD-NNN: subject (to OTHER)`.
+* A schedule of a workflow that a push of this session adds does not
+  run until a disable and an enable of the workflow (#51,
+  `tailscale-ws-upstream.yml`, 2026-12-11).
 * In a check with `set -eu`, a command of a function of the EXIT trap
   that fails ends the shell with exit code 1 (the dry runs 48679367023
   and 48679373093): end each command there with `|| true`, and read the

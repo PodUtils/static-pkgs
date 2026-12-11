@@ -49,3 +49,4 @@
 48 issue closed
 49 issue open
 50 issue open
+51 issue closed
