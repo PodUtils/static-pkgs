@@ -35,7 +35,10 @@
    owner chose pull request #45 (P7 to P11) as `tailscale-ws-1.106.4.3`;
    then the fallback to the private WebSocket DERP region, then more than
    one socket for one peer pair (`docs/decisions.md`, 2026-12-10).
-2. `T-043` (open): A static criu, if feasible (GitHub #42).
+2. `T-043` (partial): A static criu 4.3.1 (GitHub #42): amd64, arm64,
+   armv7, armv6 and riscv64 build and pass their checks (local); i686,
+   ppc64le, s390x and loongarch64 cannot build (T-043). It waits for a
+   dry run.
 3. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.
 

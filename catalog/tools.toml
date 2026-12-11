@@ -1145,13 +1145,11 @@ upstream = "https://github.com/tuxera/ntfs-3g"
 asked-by = "GitHub #42 (T-040)"
 notes = "ntfs-3g and lowntfs-3g with the internal FUSE, and the ntfsprogs (mkntfs, ntfscp, ntfscat, ntfsls, ntfsinfo, ntfsfix and others)."
 
-notes = "ntfs-3g and lowntfs-3g with the internal FUSE, and the ntfsprogs (mkntfs, ntfscp, ntfscat, ntfsls, ntfsinfo, ntfsfix and others). The recipe waits for a release."
-
 [[tool]]
 name = "criu"
 state = "recipe"
 package = "criu"
 strategy = "source"
 upstream = "https://github.com/checkpoint-restore/criu"
-asked-by = "owner (GitHub #42, T-043)"
+asked-by = "GitHub #42 (T-043)"
 notes = "A research step: a checkpoint and a restore of a User-Mode Linux machine in seccomp mode. The recipe waits for a release."
