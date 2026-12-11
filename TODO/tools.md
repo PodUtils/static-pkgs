@@ -1797,6 +1797,10 @@ boot and read logs out of it. Ubuntu apt was the only source of
   -p -f --kill-child`): the timeout kills each process in it. On s390x
   (big-endian, qemu-user) the check skips each mount
   (`ck_fuse_foreign`, T-042): the kernel refuses the FUSE answers.
+  Measured on s390x with no skip: `cp` into the mount stops; the bound
+  ends the check in 61 s as root and in 122 s in a user namespace, with
+  no mount and no process left. `pkill -f` has no `^`: under binfmt_misc
+  the command line starts with the path of qemu-user.
 
 ## Prove
 

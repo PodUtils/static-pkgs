@@ -67,7 +67,7 @@ echo "check: ntfsls, ntfsinfo, ntfslabel, ntfsfix -n, ntfs-3g.probe, ntfsresize,
 # ntfs-3g and unmounts before it removes the work directory.
 mnt=$work/mnt
 mount_stop() {
-    ck_root pkill -KILL -f "^$b/ntfs-3g -o no_detach" 2> /dev/null
+    ck_root pkill -KILL -f "$b/ntfs-3g -o no_detach" 2> /dev/null
     ck_root umount -l "$mnt" 2> /dev/null
     return 0
 }
