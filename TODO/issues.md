@@ -53,7 +53,7 @@ the rules. #45 are pull requests (the code of T-044, GitHub #43).
 | #46 | request | [gh action] requested | closed | - |
 | #47 | request | [gh action] requested | closed | - |
 | #48 | request | [gh action] requested | closed | - |
-| #49 | request | [gh action] requested | open | - |
+| #49 | request | [gh action] requested | closed | - |
 | #50 | request | [gh action] requested | closed | - |
 | #51 | request | [gh action] requested | closed | - |
 | #52 | request | [gh action] requested | closed | - |
