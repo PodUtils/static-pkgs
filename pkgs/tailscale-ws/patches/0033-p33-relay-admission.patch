@@ -1,0 +1,423 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 10:59:43 +0000
+Subject: [PATCH] controlrelay: mint and renew forward admission on demand
+ (P33)
+
+---
+ net/controlrelay/admission.go      | 163 ++++++++++++++++++++++++++++
+ net/controlrelay/admission_test.go | 168 +++++++++++++++++++++++++++++
+ net/controlrelay/route.go          |  26 ++++-
+ 3 files changed, 353 insertions(+), 4 deletions(-)
+ create mode 100644 net/controlrelay/admission.go
+ create mode 100644 net/controlrelay/admission_test.go
+
+diff --git a/net/controlrelay/admission.go b/net/controlrelay/admission.go
+new file mode 100644
+index 0000000..c9b9001
+--- /dev/null
++++ b/net/controlrelay/admission.go
+@@ -0,0 +1,163 @@
++// SPDX-License-Identifier: 0BSD
++
++package controlrelay
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"io"
++	"mime"
++	"net/http"
++	"strconv"
++	"strings"
++	"time"
++)
++
++// The relay checks expiry only at the handshake. Refresh on demand to
++// avoid background work or an interruption to a healthy control stream.
++// All fields belong to one Policy and use its mutex.
++type admissionCache struct {
++	token   string
++	renewAt time.Time
++	retryAt time.Time
++	pending *issuance
++}
++
++type issuance struct {
++	done chan struct{}
++	err  error
++}
++
++func (p *Policy) admit(ctx context.Context) (string, error) {
++	if p.route.mintURL == "" {
++		token, err := p.route.token()
++		if err != nil {
++			return "", p.Stop(err)
++		}
++		return token, nil
++	}
++	for {
++		if err := ctx.Err(); err != nil {
++			return "", err
++		}
++		p.mu.Lock()
++		c := &p.admission
++		now := time.Now()
++		switch {
++		case p.stopped != nil:
++			err := p.stopped
++			p.mu.Unlock()
++			return "", err
++		case now.Before(c.renewAt):
++			token := c.token
++			p.mu.Unlock()
++			return token, nil
++		case now.Before(c.retryAt):
++			p.mu.Unlock()
++			return "", errors.New("control relay mint: retry later")
++		case c.pending != nil:
++			flight := c.pending
++			p.mu.Unlock()
++			select {
++			case <-ctx.Done():
++				return "", ctx.Err()
++			case <-flight.done:
++				if flight.err != nil {
++					return "", flight.err
++				}
++				continue
++			}
++		}
++		flight := &issuance{done: make(chan struct{})}
++		c.pending = flight
++		c.token = ""
++		p.mu.Unlock()
++
++		token, renew, retry, err := p.issue(ctx)
++		p.mu.Lock()
++		if p.stopped != nil {
++			token, renew, err = "", time.Time{}, p.stopped
++		}
++		c.token, c.renewAt, c.retryAt, c.pending = token, renew, retry, nil
++		flight.err = err
++		close(flight.done)
++		p.mu.Unlock()
++		return token, err
++	}
++}
++
++func (p *Policy) issue(parent context.Context) (string, time.Time, time.Time, error) {
++	const stage = "control relay mint"
++	var zero time.Time
++	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
++	defer cancel()
++	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.route.mintURL, strings.NewReader("{}"))
++	if err != nil {
++		return "", zero, zero, p.Stop(errors.New(stage + ": invalid origin"))
++	}
++	req.Header.Set("Content-Type", "application/json")
++	req.Header.Set("Accept", "application/json")
++	client := &http.Client{Transport: p.provider(), CheckRedirect: noRedirect}
++	res, err := client.Do(req)
++	if err != nil {
++		return "", zero, zero, p.failure(stage, err)
++	}
++	defer res.Body.Close()
++	if res.StatusCode != http.StatusOK {
++		retry := zero
++		if res.StatusCode == 429 || res.StatusCode == 503 {
++			retry = retryTime(time.Now(), res.Header.Get("Retry-After"))
++		}
++		return "", zero, retry, p.Status(stage, res.StatusCode)
++	}
++	invalid := errors.New(stage + ": invalid forward admission")
++	media, _, err := mime.ParseMediaType(res.Header.Get("Content-Type"))
++	if err != nil || media != "application/json" {
++		return "", zero, zero, p.Stop(invalid)
++	}
++	const limit = 16384
++	raw, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
++	if err != nil {
++		return "", zero, zero, p.failure(stage, err)
++	}
++	if len(raw) > limit {
++		return "", zero, zero, p.Stop(invalid)
++	}
++	token, renew := parseAdmission(raw, time.Now())
++	if token == "" {
++		return "", zero, zero, p.Stop(invalid)
++	}
++	return token, renew, zero, nil
++}
++
++func retryTime(now time.Time, value string) time.Time {
++	if seconds, err := strconv.ParseUint(value, 10, 32); err == nil {
++		return now.Add(max(time.Second, time.Duration(seconds)*time.Second))
++	}
++	if t, err := http.ParseTime(value); err == nil && t.After(now) {
++		return t
++	}
++	return now.Add(time.Minute)
++}
++
++func parseAdmission(body []byte, now time.Time) (string, time.Time) {
++	var v struct {
++		Token   string
++		Scope   string
++		Expires int64
++	}
++	if json.Unmarshal(body, &v) != nil || v.Scope != "forward" || len(v.Token) > 8192 {
++		return "", time.Time{}
++	}
++	parts := strings.SplitN(v.Token, ".", 4)
++	if len(parts) != 4 || parts[0] != "ephm1" || parts[1] != strconv.FormatInt(v.Expires, 10) || parts[2] != "forward" ||
++		len(parts[3]) < 32 || strings.Trim(parts[3], "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_=") != "" {
++		return "", time.Time{}
++	}
++	ttl := time.UnixMilli(v.Expires).Sub(now)
++	if ttl < 15*time.Second || ttl > 72*time.Hour+5*time.Minute {
++		return "", time.Time{}
++	}
++	return v.Token, now.Add(ttl - min(2*time.Minute, ttl/5))
++}
+diff --git a/net/controlrelay/admission_test.go b/net/controlrelay/admission_test.go
+new file mode 100644
+index 0000000..2629f79
+--- /dev/null
++++ b/net/controlrelay/admission_test.go
+@@ -0,0 +1,168 @@
++// SPDX-License-Identifier: 0BSD
++
++//go:build linux
++
++package controlrelay
++
++import (
++	"context"
++	"crypto/rand"
++	"encoding/pem"
++	"fmt"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"os/exec"
++	"strings"
++	"sync"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"github.com/coder/websocket"
++)
++
++func TestRelayPatchP33Expiry(t *testing.T) {
++	now := time.Now().Truncate(time.Millisecond)
++	for _, ttl := range []time.Duration{-time.Minute, 0, time.Second, 15 * time.Second, time.Hour, 72 * time.Hour, 73 * time.Hour} {
++		exp := now.Add(ttl).UnixMilli()
++		body := fmt.Sprintf(`{"token":"ephm1.%d.forward.%s","expires":%d,"scope":"forward"}`, exp, rand.Text()+rand.Text(), exp)
++		v, renew := parseAdmission([]byte(body), now)
++		if ttl < 15*time.Second || ttl > 72*time.Hour {
++			if v != "" {
++				t.Fatal("accepted invalid expiry")
++			}
++			continue
++		}
++		if v == "" || renew.Sub(now) != ttl-min(2*time.Minute, ttl/5) {
++			t.Fatal("wrong renewal margin")
++		}
++		for _, bad := range []string{body + "{}", strings.Replace(body, ".forward.", ".reverse.", 1), strings.Replace(body, `"forward"`, `"reverse"`, 1),
++			strings.Replace(body, "ephm1.", "ephm1.0", 1), strings.Replace(body, ".forward.", ".forward.\\n", 1), strings.Replace(body, ".forward.", ".forward."+strings.Repeat("a", 8200), 1)} {
++			if tok, _ := parseAdmission([]byte(bad), now); tok != "" {
++				t.Fatal("accepted malformed admission")
++			}
++		}
++	}
++}
++
++func TestRelayPatchP33Renewal(t *testing.T) {
++	// Use the fixture CA only in a child process.
++	if os.Getenv("TS_TEST_MINT_CHILD") == "" {
++		srv := httptest.NewTLSServer(http.NotFoundHandler())
++		defer srv.Close()
++		file := t.TempDir() + "/ca.pem"
++		if err := os.WriteFile(file, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}), 0600); err != nil {
++			t.Fatal(err)
++		}
++		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestRelayPatchP33Renewal$", "-test.timeout=30s")
++		cmd.Env = append(os.Environ(), "TS_TEST_MINT_CHILD=1", "SSL_CERT_FILE="+file)
++		if data, err := cmd.CombinedOutput(); err != nil {
++			t.Fatalf("admission fixture: %v\n%s", err, data)
++		}
++		return
++	}
++	var count, opens, status atomic.Int32
++	var active atomic.Value
++	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		switch r.RequestURI {
++		case "/v1/mint":
++			count.Add(1)
++			raw, _ := io.ReadAll(r.Body)
++			if r.Method != "POST" || string(raw) != "{}" || r.Header.Get("X-Relay-Token") != "" || r.Header.Get("Content-Type") != "application/json" {
++				t.Error("bad mint request")
++			}
++			w.Header().Set("Content-Type", "application/json")
++			if code := status.Load(); code != 0 {
++				w.Header().Set("Retry-After", "30")
++				w.Header().Set("Location", "/unexpected")
++				w.WriteHeader(int(code))
++				io.WriteString(w, "private diagnostic")
++				return
++			}
++			exp := time.Now().Add(time.Hour).UnixMilli()
++			token := fmt.Sprintf("ephm1.%d.forward.%s", exp, rand.Text()+rand.Text())
++			active.Store(token)
++			fmt.Fprintf(w, `{"scope":"forward","token":%q,"expires":%d}`, token, exp)
++		case "/connect/control.example/443":
++			if r.Header.Get("X-Relay-Token") != active.Load() {
++				t.Error("wrong admission")
++				w.WriteHeader(403)
++				return
++			}
++			opens.Add(1)
++			ws, err := websocket.Accept(w, r, nil)
++			if err != nil {
++				t.Error("upgrade failed")
++				return
++			}
++			defer ws.CloseNow()
++			ws.Read(r.Context())
++		default:
++			t.Error("wrong path or redirect")
++			w.WriteHeader(403)
++		}
++	}))
++	defer srv.Close()
++	const origin = "https://control.example"
++	relay := "wss" + strings.TrimPrefix(srv.URL, "https")
++	for _, bad := range []string{"ws://example.org", relay + "/extra", relay + "?x=y", relay + "#x", "wss://control.example"} {
++		if _, err := NewAuto(origin, bad); err == nil {
++			t.Fatal("accepted invalid origin")
++		}
++	}
++	route, err := NewAuto(origin, relay)
++	if err != nil {
++		t.Fatal(err)
++	}
++	p := Select(route, nil)
++	if p.Check(origin) != nil || count.Load() != 0 {
++		t.Fatal("eager mint")
++	}
++	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
++	defer cancel()
++	for cycle := range 2 {
++		if cycle == 1 {
++			// Move the local refresh window forward. The server stays online.
++			p.mu.Lock()
++			p.admission.renewAt = time.Now().Add(-time.Second)
++			p.mu.Unlock()
++		}
++		var wg sync.WaitGroup
++		for range 8 {
++			wg.Go(func() {
++				conn, err := p.dial(ctx, "tcp", route.target)
++				if err != nil {
++					t.Error("admission failed")
++					return
++				}
++				conn.Close()
++			})
++		}
++		wg.Wait()
++		if count.Load() != int32(cycle+1) || opens.Load() != int32(8*(cycle+1)) {
++			t.Fatal("duplicate issue or connection failure")
++		}
++	}
++	for _, code := range []int32{403, 307, 429, 503, 200} {
++		status.Store(code)
++		before := count.Load()
++		pp := Select(route, nil)
++		for range 2 {
++			_, err := pp.admit(ctx)
++			if err == nil || strings.Contains(err.Error(), "private diagnostic") {
++				t.Fatal("accepted or leaked error")
++			}
++		}
++		if count.Load() != before+1 || (pp.Check(origin) == nil) != (code == 429 || code == 503) {
++			t.Fatal("wrong denial or retry behavior")
++		}
++	}
++	canceled, stop := context.WithCancel(ctx)
++	stop()
++	before := count.Load()
++	if _, err := Select(route, nil).admit(canceled); err == nil || count.Load() != before {
++		t.Fatal("mint after cancellation")
++	}
++}
+diff --git a/net/controlrelay/route.go b/net/controlrelay/route.go
+index 6d027fb..7d4a234 100644
+--- a/net/controlrelay/route.go
++++ b/net/controlrelay/route.go
+@@ -27,7 +27,7 @@
+ 
+ // Route binds one control origin to one authenticated TCP forwarder.
+ type Route struct {
+-	target, endpoint, file string
++	target, endpoint, file, mintURL string
+ }
+ 
+ func origin(raw, scheme string) (string, error) {
+@@ -61,6 +61,16 @@ func origin(raw, scheme string) (string, error) {
+ 
+ // New validates the route. Read the token again for each connection.
+ func New(controlURL, relayURL, tokenFile string) (*Route, error) {
++	return newRoute(controlURL, relayURL, tokenFile, false)
++}
++
++// NewAuto uses the selected forwarder's same-origin admission service.
++// No credential or request is created until the first control dial.
++func NewAuto(controlURL, relayURL string) (*Route, error) {
++	return newRoute(controlURL, relayURL, "", true)
++}
++
++func newRoute(controlURL, relayURL, tokenFile string, auto bool) (*Route, error) {
+ 	dst, err := origin(controlURL, "https")
+ 	if err != nil {
+ 		return nil, err
+@@ -73,7 +83,11 @@ func New(controlURL, relayURL, tokenFile string) (*Route, error) {
+ 		return nil, errors.New("control and relay origins must differ")
+ 	}
+ 	h, p, _ := net.SplitHostPort(dst)
+-	r := &Route{dst, "wss://" + host + "/connect/" + h + "/" + p, tokenFile}
++	r := &Route{target: dst, endpoint: "wss://" + host + "/connect/" + h + "/" + p, file: tokenFile}
++	if auto {
++		r.mintURL = "https://" + host + "/v1/mint"
++		return r, nil
++	}
+ 	if _, err = r.token(); err != nil {
+ 		return nil, err
+ 	}
+@@ -112,6 +126,7 @@ type Policy struct {
+ 	report      func(error)
+ 	mu          sync.Mutex
+ 	stopped     error
++	admission   admissionCache
+ 	target      string
+ }
+ 
+@@ -211,9 +226,12 @@ func (p *Policy) dial(ctx context.Context, network, addr string) (net.Conn, erro
+ 	if !strings.EqualFold(addr, r.target) || network != "tcp" {
+ 		return nil, p.Stop(errors.New("unapproved control address"))
+ 	}
+-	token, err := r.token()
++	token, err := p.admit(ctx)
+ 	if err != nil {
+-		return nil, p.Stop(err)
++		return nil, err
++	}
++	if err := p.Check("https://" + r.target); err != nil {
++		return nil, err
+ 	}
+ 	tr := p.provider()
+ 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)

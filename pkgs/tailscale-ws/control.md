@@ -1,4 +1,4 @@
-# Control transport (P23)
+# Control transport (P23, P32 to P34)
 
 Select one approved control route for the Linux userspace command.
 The standard profile uses HTTPS to the Tailscale coordinator.
@@ -9,6 +9,43 @@ Stop if the provider or coordinator denies access.
 ```sh
 tailscaled userspace --profile=standard
 ```
+
+## Automatic admission
+
+Use this option only with a forwarder that permits self-service
+admission. For the [documented relay](https://tcp.ssh.relay.ajam.dev/llms.txt),
+run the Linux userspace command in a private terminal.
+
+```sh
+tailscaled userspace --profile=relay \
+    --control-relay-auto-mint=wss://tcp.ssh.relay.ajam.dev
+```
+
+For the regular Linux daemon, add the same
+`--control-relay-auto-mint=wss://tcp.ssh.relay.ajam.dev` option to its
+existing arguments. The daemon accepts only the default Tailscale
+control origin with this option. A permanent failure stops the
+daemon with exit code 78. Stop service retries until the operator
+checks access. A service manager can check for `daemon-relay-mint-v1`
+in `tailscaled userspace --capabilities`. The userspace command reports
+`relay-mint-v1`. No relay is active by default.
+
+The client sends an empty JSON object to `POST /v1/mint` over HTTPS
+at the selected relay origin. It keeps the provider proxy and trust
+roots. It follows no redirects. The request has a ten-second limit.
+The client checks the forward scope and the expiry in milliseconds.
+It holds the token in memory for this control policy. No token file,
+external helper or local proxy is necessary. Tailscale authentication
+and device approval still apply.
+
+The relay checks admission at connection setup. The first new dial
+in the last two minutes of validity requests a new token. For a short
+lifetime, the margin is one fifth of the lifetime. Concurrent dials
+share one request. A healthy connection stays open. HTTP 429 and 503
+responses delay the next attempt. A denial stops the policy. The
+client does not switch to another route or repeat a denied request.
+
+## File admission
 
 For an approved relay profile, set `RELAY_ORIGIN` to the WSS origin.
 Set `ADMISSION_FILE` to the path of the private forward token file.
@@ -27,9 +64,9 @@ tailscaled userspace --profile=relay --control-relay="$RELAY_ORIGIN" \
   and a server without this policy keep the upstream dialer.
 * The relay must support the [forward protocol](https://tcp.ssh.relay.ajam.dev/llms.txt).
   It receives `X-Relay-Token` on a WSS request for
-  `/connect/controlplane.tailscale.com/443`. The client reads the file
-  for each new connection. Replace it atomically before expiry.
-  The operator supplies and renews the token.
+  `/connect/controlplane.tailscale.com/443`. In file mode, the client reads
+  the file for each new connection. Replace it atomically before expiry.
+  Only file mode requires the operator to renew the token.
 * The WebSocket carries binary TCP data. Control uses the coordinator
   certificate for `/key` and `/ts2021`. Noise authenticates the server
   with the key from `/key`. The forwarder has a separate TLS connection.
@@ -71,7 +108,7 @@ Apply the package patches. In the patched source tree, run
 
 ```sh
 CGO_ENABLED=0 go test -tags ts_debug_websockets -count=1 \
-    -run '^TestRelayPatchP(23|32)' ./net/controlrelay ./control/controlclient
+    -run '^TestRelayPatchP(23|32|33|34)' ./net/controlrelay ./control/controlclient ./cmd/tailscaled
 ```
 
 The Linux fixture uses a loopback HTTPS proxy. A direct control endpoint

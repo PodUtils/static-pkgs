@@ -1,5 +1,25 @@
 # Acceptance record for tailscale-ws
 
+## P33 and P34 on v1.106.5
+
+| Input | Git object |
+| --- | --- |
+| Tree of `patches/` | `b1f854ec5c4e8383119d7a3b745df70cd58d49e3` |
+| Source tree after replay | `eccfb04b6b712b53d4d48ba8be1c7ffbc32fab02` |
+
+* The isolated TLS fixture opened eight connections per group. Each
+  group shared one mint request. The second group used the renewal
+  window. Redirect, denial, cancellation and rate limit checks passed.
+* A test in a fresh Linux amd64 container used the approved forwarder.
+  Two control key requests returned HTTP 200 with distinct admissions.
+  The test advanced the local renewal deadline between connections.
+  It did not wait for a 72-hour token to expire.
+* A second container ran the Tailbridge supervisor with a staged
+  daemon and no podnet process. The daemon received a browser
+  challenge. This check stopped before browser sign-in. It used no
+  admission file or token helper. The root was read-only. The UID
+  had no account. No peer test ran.
+
 ## P31 and P32 on v1.106.5
 
 | Input | Git object |
@@ -14,7 +34,8 @@
   These times include the operator actions. See the
   [trial record](../../TODO/tailscale.md) for the earlier failures.
   The client requested ephemeral mode. The server omitted that field.
-  Server removal, peer traffic and mailbox delivery remain unverified.
+  The operator saw the entry disappear after logout. The trial did
+  not check peer traffic or mailbox delivery.
 * The local coordinator tests checked approval, cancellation and
   timeout under all three socket restrictions. No command ran before
   approval. The coordinator removed the pending device on shutdown.

@@ -35,9 +35,11 @@ stock CLI or other local programs to the tailnet.
 ## Control route
 
 The relay profile requires an approved authenticated TCP forwarder
-for the Tailscale HTTPS control origin. Supply the WSS origin and the
-path of the private admission file from the operator. Keep credentials
-out of arguments. Do not use a DERP endpoint for this purpose.
+for the Tailscale HTTPS control origin. Use
+[automatic admission](control.md#automatic-admission) if the approved
+relay supports it. For file mode, supply the WSS origin and the
+path of the private admission file. Keep credentials out of arguments.
+Do not use a DERP endpoint for this purpose.
 
 ```sh
 tailscaled userspace --profile=relay \

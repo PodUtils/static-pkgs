@@ -116,7 +116,7 @@ Keep the provider proxy and trust roots. Scope the approved relay to the control
 
 ## Prove
 
-`go test -tags ts_debug_websockets -run "TestRelayPatchP(23|32)" ./control/controlclient ./net/controlrelay`
+`go test -tags ts_debug_websockets -run "TestRelayPatchP(23|32|33|34)" ./control/controlclient ./net/controlrelay ./cmd/tailscaled`
 
 **Standard route trial on 2026-12-12**
 
@@ -134,6 +134,14 @@ does not identify which service issued the denial or the policy rule.
 No login URL arrived. The process stopped and the container was removed.
 No second route was tried. Check the control origin and proxy records
 for this interval before another attempt on that route.
+
+**Native relay admission**
+
+P33 and P34 add same-origin minting and renewal. The daemon and the
+browser command require an explicit approved relay. See the
+[replay and live checks](../pkgs/tailscale-ws/acceptance.md#p33-and-p34-on-v11065).
+The supervisor needs a release with `daemon-relay-mint-v1` to select
+native admission. The signed package with P1 to P19 lacks this option.
 
 **Approved relay trials on 2026-12-12**
 

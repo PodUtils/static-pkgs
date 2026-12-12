@@ -39,26 +39,33 @@ func listeners() int {
 
 func main() {
 	var attempts atomic.Int32
-	var unexpected atomic.Bool
+	var unexpected, auto atomic.Bool
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		attempts.Add(1)
-		if listeners() != 1 || r.Method != "CONNECT" || r.Host != "controlplane.tailscale.com:443" {
+		want := "controlplane.tailscale.com:443"
+		if auto.Load() {
+			want = "relay.example.org:443"
+		}
+		if listeners() != 1 || r.Method != "CONNECT" || r.Host != want || r.Header.Get("X-Relay-Token") != "" {
 			unexpected.Store(true)
 		}
 		w.WriteHeader(http.StatusForbidden)
 	}))
 	defer proxy.Close()
-	for _, trial := range []bool{false, true} {
-		attempts.Store(0)
-		checkDenial(proxy.URL, trial)
-		if attempts.Load() != 1 || unexpected.Load() {
-			log.Fatal("unexpected listener, destination or attempt count")
+	for _, mint := range []bool{false, true} {
+		auto.Store(mint)
+		for _, trial := range []bool{false, true} {
+			attempts.Store(0)
+			checkDenial(proxy.URL, trial, mint)
+			if attempts.Load() != 1 || unexpected.Load() {
+				log.Fatal("unexpected listener, destination or attempt count")
+			}
 		}
 	}
 	log.Print("single control proxy denial per run, no approval, no extra TCP listener")
 }
 
-func checkDenial(proxyURL string, trial bool) {
+func checkDenial(proxyURL string, trial, mint bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	private, output, err := os.Pipe()
@@ -66,7 +73,12 @@ func checkDenial(proxyURL string, trial bool) {
 		log.Fatal(err)
 	}
 	defer private.Close()
-	cmd := exec.CommandContext(ctx, "/fixtures/bin/tailscaled", "userspace", "--profile=standard", "--approval-fd=3", "--timeout=10s")
+	cmd := exec.CommandContext(ctx, "/fixtures/bin/tailscaled", "userspace", "--approval-fd=3", "--timeout=10s")
+	if mint {
+		cmd.Args = append(cmd.Args, "--profile=relay", "--control-relay-auto-mint=wss://relay.example.org")
+	} else {
+		cmd.Args = append(cmd.Args, "--profile=standard")
+	}
 	if trial {
 		cmd.Args = append(cmd.Args, "--trial", "--timings")
 	}

@@ -1,0 +1,297 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 11:00:03 +0000
+Subject: [PATCH] tailscaled: support native control admission in daemon and
+ browser sessions (P34)
+
+---
+ cmd/tailscaled/controlrelay_linux.go      | 36 ++++++++++
+ cmd/tailscaled/controlrelay_linux_test.go | 86 +++++++++++++++++++++++
+ cmd/tailscaled/tailscaled.go              | 39 +++++++++-
+ cmd/tailscaled/userspace_linux.go         | 19 +++--
+ 4 files changed, 174 insertions(+), 6 deletions(-)
+ create mode 100644 cmd/tailscaled/controlrelay_linux.go
+ create mode 100644 cmd/tailscaled/controlrelay_linux_test.go
+
+diff --git a/cmd/tailscaled/controlrelay_linux.go b/cmd/tailscaled/controlrelay_linux.go
+new file mode 100644
+index 0000000..9186fbd
+--- /dev/null
++++ b/cmd/tailscaled/controlrelay_linux.go
+@@ -0,0 +1,36 @@
++// SPDX-License-Identifier: 0BSD
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"flag"
++
++	"tailscale.com/ipn"
++	"tailscale.com/net/controlrelay"
++)
++
++func init() {
++	hookRegisterControlRelayFlag.Set(registerControlRelayFlag)
++}
++
++func registerControlRelayFlag(fs *flag.FlagSet, r *daemonRelay) {
++	fs.Func("control-relay-auto-mint", "use one approved wss origin for control and renew admission over HTTPS", func(raw string) error {
++		// Reject bad input before logpolicy starts. A flag error would echo raw.
++		if r.invalid || r.policy != nil {
++			r.invalid = true
++			return nil
++		}
++		route, err := controlrelay.NewAuto(ipn.DefaultControlURL, raw)
++		if err != nil {
++			r.invalid = true
++			return nil
++		}
++		denied := make(chan struct{})
++		r.denied = denied
++		// Policy.Stop reports only the first permanent error. Keep its text private.
++		r.policy = controlrelay.Select(route, func(error) { close(denied) })
++		return nil
++	})
++}
+diff --git a/cmd/tailscaled/controlrelay_linux_test.go b/cmd/tailscaled/controlrelay_linux_test.go
+new file mode 100644
+index 0000000..690b761
+--- /dev/null
++++ b/cmd/tailscaled/controlrelay_linux_test.go
+@@ -0,0 +1,86 @@
++// SPDX-License-Identifier: 0BSD
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"bytes"
++	"flag"
++	"net/http"
++	"strings"
++	"testing"
++
++	"tailscale.com/ipn"
++	"tailscale.com/types/logger"
++)
++
++func TestRelayPatchP34Daemon(t *testing.T) {
++	const option = "--control-relay-auto-mint="
++	const approved = option + "wss://relay.example.org"
++	parse := func(argv ...string) *daemonRelay {
++		t.Helper()
++		var diagnostics bytes.Buffer
++		fs := flag.NewFlagSet("tailscaled", flag.ContinueOnError)
++		fs.SetOutput(&diagnostics)
++		r := new(daemonRelay)
++		hookRegisterControlRelayFlag.Get()(fs, r)
++		if err := fs.Parse(argv); err != nil || diagnostics.Len() != 0 {
++			t.Fatal("flag parser exposed relay input")
++		}
++		return r
++	}
++	if r := parse(); r.invalid || r.newDialer(logger.Discard).ControlPolicy != nil || r.denied != nil {
++		t.Fatal("changed default daemon behavior")
++	}
++	for _, argv := range [][]string{
++		{option}, {option + "https://relay.example.org"}, {approved + "?private"},
++		{option + "wss://controlplane.tailscale.com"}, {approved, approved},
++		{option, approved}, {approved, option + "wss://other.example.org"},
++	} {
++		if !parse(argv...).invalid {
++			t.Fatal("accepted invalid or repeated relay flag")
++		}
++	}
++	r := parse(approved)
++	d := r.newDialer(logger.Discard)
++	p := d.ControlPolicy
++	if r.invalid || p == nil || p.BrowserOnly || d.NetstackDialTCP != nil || d.NetstackDialUDP != nil {
++		t.Fatal("expected a control-only policy with normal daemon authentication")
++	}
++	p.Status("control relay", http.StatusServiceUnavailable)
++	if err := p.Check(ipn.DefaultControlURL); err != nil {
++		t.Fatal("transient failure stopped control")
++	}
++	select {
++	case <-r.denied:
++		t.Fatal("transient failure stopped daemon")
++	default:
++	}
++	denial := p.Status("control relay", http.StatusForbidden)
++	select {
++	case <-r.denied:
++	default:
++		t.Fatal("permanent failure did not signal shutdown")
++	}
++	if denial == nil || r.newDialer(logger.Discard).ControlPolicy.Check(ipn.DefaultControlURL) != denial {
++		t.Fatal("backend restart lost the first permanent failure")
++	}
++	if parse(approved).policy.Check("https://other.example.org") == nil {
++		t.Fatal("accepted a different control server")
++	}
++}
++
++func TestRelayPatchP34UserspaceAdmission(t *testing.T) {
++	const auto = "--control-relay-auto-mint=wss://relay.example.org"
++	for _, args := range [][]string{
++		{"--profile=standard", auto},
++		{"--profile=relay", auto, "--relay-token-file=private"},
++		{"--profile=relay", auto, "--control-relay=wss://other.example.org"},
++		{"--profile=relay", "--control-relay-auto-mint=ws://relay.example.org"},
++	} {
++		if err := userspace(t.Context(), args); err == nil || !strings.Contains(err.Error(), "relay") {
++			t.Fatal("conflicting or invalid relay profile")
++		}
++	}
++}
+diff --git a/cmd/tailscaled/tailscaled.go b/cmd/tailscaled/tailscaled.go
+index 2fb1501..31d3c93 100644
+--- a/cmd/tailscaled/tailscaled.go
++++ b/cmd/tailscaled/tailscaled.go
+@@ -44,6 +44,7 @@
+ 	"tailscale.com/ipn/store/mem"
+ 	"tailscale.com/logpolicy"
+ 	"tailscale.com/logtail"
++	"tailscale.com/net/controlrelay"
+ 	"tailscale.com/net/dns"
+ 	"tailscale.com/net/dnscache"
+ 	"tailscale.com/net/dnsfallback"
+@@ -181,6 +182,22 @@ func shouldRunCLI() bool {
+ 	return false
+ }
+ 
++// The daemon owns one control policy for all backend restarts.
++type daemonRelay struct {
++	policy  *controlrelay.Policy
++	invalid bool
++	denied  <-chan struct{}
++}
++
++func (r *daemonRelay) newDialer(logf logger.Logf) *tsdial.Dialer {
++	return &tsdial.Dialer{Logf: logf, ControlPolicy: r.policy}
++}
++
++var relay daemonRelay
++var hookRegisterControlRelayFlag feature.Hook[func(*flag.FlagSet, *daemonRelay)]
++
++const relayConfigExit = 78 // EX_CONFIG
++
+ // Outbound Proxy hooks
+ var (
+ 	hookRegisterOutboundProxyFlags feature.Hook[func()]
+@@ -241,6 +258,9 @@ func main() {
+ macOS and iOS; and Keystore on Android. Only supported for Tailscale nodes that
+ store state on filesystem.`)
+ 	}
++	if f, ok := hookRegisterControlRelayFlag.GetOk(); ok {
++		f(flag.CommandLine, &relay)
++	}
+ 	if f, ok := hookRegisterOutboundProxyFlags.GetOk(); ok {
+ 		f()
+ 	}
+@@ -268,6 +288,10 @@ func main() {
+ 	}
+ 
+ 	flag.Parse()
++	if relay.invalid {
++		log.Print("control relay: specify one valid wss origin")
++		os.Exit(relayConfigExit)
++	}
+ 	if flag.NArg() > 0 {
+ 		// Windows subprocess is spawned with /subprocess, so we need to avoid this check there.
+ 		if runtime.GOOS != "windows" || (flag.Arg(0) != "/subproc" && flag.Arg(0) != "/firewall") {
+@@ -354,6 +378,12 @@ func main() {
+ 		osshare.SetFileSharingEnabled(false, logger.Discard)
+ 	}
+ 
++	select {
++	case <-relay.denied:
++		log.Print("control relay: permanent failure")
++		os.Exit(relayConfigExit)
++	default:
++	}
+ 	if err != nil {
+ 		log.Fatal(err)
+ 	}
+@@ -645,7 +675,7 @@ func startIPNServer(ctx context.Context, logf logger.Logf, logID logid.PublicID,
+ 	}
+ 	wgEngineCreated := make(chan struct{})
+ 	go func() {
+-		var wgEngineClosed <-chan struct{}
++		var wgEngineClosed, relayDenied <-chan struct{}
+ 		wgEngineCreated := wgEngineCreated // local shadow
+ 		for {
+ 			select {
+@@ -657,7 +687,12 @@ func startIPNServer(ctx context.Context, logf logger.Logf, logID logid.PublicID,
+ 				logf("wgengine has been closed; shutting down")
+ 				cancel()
+ 				return
++			case <-relayDenied:
++				cancel()
++				return
+ 			case <-wgEngineCreated:
++				// Wait for SetLocalBackend so Run can shut down the backend.
++				relayDenied = relay.denied
+ 				wgEngineClosed = sys.Engine.Get().Done()
+ 				wgEngineCreated = nil
+ 			case <-ctx.Done():
+@@ -733,7 +768,7 @@ func getLocalBackend(ctx context.Context, logf logger.Logf, logID logid.PublicID
+ 		startProxy = listen()
+ 	}
+ 
+-	dialer := &tsdial.Dialer{Logf: logf} // mutated below (before used)
++	dialer := relay.newDialer(logf) // mutated below (before used)
+ 	dialer.SetBus(sys.Bus.Get())
+ 	sys.Set(dialer)
+ 
+diff --git a/cmd/tailscaled/userspace_linux.go b/cmd/tailscaled/userspace_linux.go
+index 333912e..fdb7bfa 100644
+--- a/cmd/tailscaled/userspace_linux.go
++++ b/cmd/tailscaled/userspace_linux.go
+@@ -65,6 +65,7 @@ func userspace(ctx context.Context, args []string) (result error) {
+ 	caps := fs.Bool("capabilities", false, "show capabilities without dialing")
+ 	profile := fs.String("profile", "", "approved control route (standard or relay)")
+ 	endpoint := fs.String("control-relay", "", "approved control relay origin (wss)")
++	auto := fs.String("control-relay-auto-mint", "", "approved WSS relay with same-origin forward token issuance and renewal")
+ 	token := fs.String("relay-token-file", "", "private control relay admission file")
+ 	fd := fs.Int("approval-fd", 0, "private pipe descriptor (default /dev/tty)")
+ 	timeout := fs.Duration("timeout", 5*time.Minute, "maximum wait for a fresh map")
+@@ -85,7 +86,7 @@ func userspace(ctx context.Context, args []string) (result error) {
+ 		if *trial {
+ 			return errors.New("trial: run the capability check separately")
+ 		}
+-		fmt.Println("userspace-v1 browser ephemeral in-process standard relay", userspaceCapabilities, "trial timings")
++		fmt.Println("userspace-v1 browser ephemeral in-process standard relay", userspaceCapabilities, "trial timings relay-mint-v1 daemon-relay-mint-v1")
+ 		return nil
+ 	}
+ 	if validate != nil {
+@@ -108,13 +109,23 @@ func userspace(ctx context.Context, args []string) (result error) {
+ 	target := s.ControlURL
+ 	switch *profile {
+ 	case "standard":
+-		if *endpoint != "" || *token != "" {
++		if *endpoint != "" || *token != "" || *auto != "" {
+ 			return errors.New("startup: standard profile forbids relay options")
+ 		}
+ 	case "relay":
+-		route, err := controlrelay.New(s.ControlURL, *endpoint, *token)
++		var route *controlrelay.Route
++		var err error
++		if *auto != "" {
++			if *endpoint != "" || *token != "" {
++				return errors.New("startup: choose one relay admission method")
++			}
++			*endpoint = *auto
++			route, err = controlrelay.NewAuto(s.ControlURL, *auto)
++		} else {
++			route, err = controlrelay.New(s.ControlURL, *endpoint, *token)
++		}
+ 		if err != nil {
+-			return errors.New("startup: check control relay origin and private admission file")
++			return errors.New("startup: check control relay origin and admission method")
+ 		}
+ 		s.ControlRelay = route
+ 		target = "https" + strings.TrimPrefix(*endpoint, "wss")

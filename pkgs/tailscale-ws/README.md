@@ -2,7 +2,7 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P32), fully static (the Go of
+with the patch queue of `patches/` (P1 to P34), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
@@ -174,6 +174,8 @@ TS_DISABLE_FEATURE=captiveportal,portmapper TS_PANIC_IF_HIT_MAIN_CONTROL=1 \
 | P30 [Trial and timing](userspace.md#trial-and-timing) | userspace client | off | `TestRelayPatchP30Trial`, `TestRelayPatchP30Output` | upstream supports isolated trials, timing and exit reporting |
 | P31 [Device approval](userspace.md#approval-and-session-state) | browser session | off | `TestRelayPatchP31DeviceApproval`, `TestRelayPatchP31DeviceRevoked` | upstream checks the current authorized self map before peer access |
 | P32 [Browser confirmation](control.md#browser-confirmation-p32) | control client | browser profile only | `TestRelayPatchP32MissingPath`, `TestRelayPatchP23Control` | upstream checks the same identity after a missing approval path |
+| P33 [Forward admission](control.md#automatic-admission) | control relay | off | `TestRelayPatchP33Renewal`, `TestRelayPatchP33Expiry` | upstream supports automatic admission for the selected forwarder |
+| P34 [Native relay](control.md#automatic-admission) | Linux daemon and userspace command | off | `TestRelayPatchP34Daemon`, `TestRelayPatchP34UserspaceAdmission` | upstream supports both entry points and the supervisor exit status |
 
 PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
 at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)
