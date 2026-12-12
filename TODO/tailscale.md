@@ -17,6 +17,35 @@ The [local reproduction and correction](../pkgs/tailscale-ws/acceptance.md#trans
 cover an intermittent wait for connection shutdown after the sender
 finished. The test now checks completion before closing the receiver.
 No production code changed in this correction.
+The [retry of the original job](https://github.com/PodUtils/static-pkgs/actions/runs/48966853619/job/150686918260)
+passed on the original source.
+
+The Go race detector passed 20 runs of the P23 and P33 tests. A
+separate local TLS test used a 20 s lifetime and the system clock.
+It ran four groups of eight concurrent connections. The delays
+between groups were 8 s, 9 s and 22 s. The relay counted one, one,
+two and three total mint requests after the groups. It received no
+mint request between groups. This tested reuse, early renewal and
+renewal after expiry in a container without external networking.
+
+The P30 trial used the version flags of the package. A local
+coordinator checked the version and package on each registration.
+The three runs with two sessions each gave
+`1.106.5-t9427c4b5d-g1f0c413e5` and `tsnet`. These checks used
+temporary Go test overlays. They did not change the package.
+
+The [1.106.5.6 dry run](https://github.com/PodUtils/static-pkgs/actions/runs/48992535012)
+used [93bcf4e](https://github.com/PodUtils/static-pkgs/commit/93bcf4e61e7f3dc0861bfdd6504c884f124e4aed).
+All nine Linux builds and Windows amd64 passed. The foreign Linux
+checks used emulation. The Windows checks used Wine. The separate
+[native Linux checks](https://github.com/PodUtils/static-pkgs/actions/runs/48992535241)
+passed on amd64 and arm64.
+
+The [assembly job](https://github.com/PodUtils/static-pkgs/actions/runs/48992535012/job/150696076840)
+checked the index and the asset digests. GitHub reports SHA-256
+`392093db99b6d91fdff55faa195576f180de6e290a6d2f302c8111bc41975292`
+for the [unsigned test archive](https://github.com/PodUtils/static-pkgs/actions/runs/48992535012/artifacts/16625680929).
+It expires on 2026-12-26. Use it for tests only.
 
 ## P1 to P32 test build on 2026-12-12
 
