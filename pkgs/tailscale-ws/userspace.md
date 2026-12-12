@@ -65,6 +65,13 @@ timeout is five minutes. Set `--timeout` to a positive duration up
 to ten minutes. A restart always needs new approval. The client
 ignores the auth key and OAuth credentials of tsnet.
 
+If the tailnet requires device approval, arrange for an administrator
+to check the new entry while this session runs. Browser sign-in and
+device approval share the same timeout. The client waits for an
+authorized map before it runs a command. A pending device cannot
+start the command. Stop the client if you cannot identify the new
+entry. Approval of an old entry cannot restore its memory store.
+
 Select a trusted, writable temporary directory with `TMPDIR` if the
 default is unavailable. Use the same directory on each launch. A
 directory lock permits one session per effective UID in this temporary
@@ -79,7 +86,8 @@ settings outside it.
 | `interfaces=loopback-only` | Only loopback is up. The client requires a configured application proxy. |
 | `proxy-configured=true` | Proxy selection succeeded. The connection still needs a control exchange. |
 | `approval=pending` | The private channel received a challenge. |
-| `registration=confirmed` | The server supplied a self entry and a tailnet address. The peer engine can still be starting. |
+| `admin-approval=pending` | The server has the device. An administrator must approve it. |
+| `registration=confirmed` | The server supplied an authorized self entry for this node key and a tailnet address. The peer engine can still be starting. |
 | `ephemeral=unknown` | The request specified ephemeral mode. The server omitted its report. |
 | `ephemeral=confirmed` | The server explicitly reported an ephemeral node. An explicit persistent report stops the session. |
 | `map=fresh` | The client accepted the first map on this stream and received a response in the last two minutes. |
@@ -144,7 +152,7 @@ On the patched Go tree, run this command.
 
 ```sh
 CGO_ENABLED=0 go test -tags ts_debug_websockets -count=1 \
-  -run '^TestRelayPatchP(24|27|30)' ./cmd/tailscaled ./health
+  -run '^TestRelayPatchP(24|27|28|30|31)' ./cmd/tailscaled ./health
 ```
 
 The browser fixture uses the local test coordinator and its own

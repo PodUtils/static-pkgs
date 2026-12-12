@@ -51,13 +51,27 @@ tailscaled userspace --profile=relay --control-relay="$RELAY_ORIGIN" \
   admission. For a certificate error, check the origin and CA settings.
   Start a new session only after correction. Check DERP separately.
 
+## Browser confirmation (P32)
+
+An HTTP 410 response to a browser follow-up can contain the exact
+message `auth path not found`. It gives no proof of approval. For an
+unsigned ephemeral browser request with no auth key or key rotation,
+the client can ask the coordinator once about the same node. It omits
+the spent URL. It keeps the same Noise client, route and node key.
+The check has a limit of 15 seconds within the session timeout.
+
+A second challenge, an error, a key change or an incomplete login
+stops the session. HTTP 403 and other HTTP 410 messages stay terminal.
+The client requires a fresh authorized map for its own node before
+it runs a command. See [device approval](userspace.md#approval-and-session-state).
+
 ## Recheck on an upstream change
 
 Apply the package patches. In the patched source tree, run
 
 ```sh
 CGO_ENABLED=0 go test -tags ts_debug_websockets -count=1 \
-    -run '^TestRelayPatchP23' ./net/controlrelay ./control/controlclient
+    -run '^TestRelayPatchP(23|32)' ./net/controlrelay ./control/controlclient
 ```
 
 The Linux fixture uses a loopback HTTPS proxy. A direct control endpoint
@@ -68,3 +82,8 @@ It repeats the map request on a new connection. It checks a bad CA,
 a wrong Noise key, a redirect and a revoked token. It counts proxy
 requests to detect a retry after denial. This test gives no result
 for public enrollment, peer traffic or provider acceptance.
+
+The P23 fixture also checks the P32 follow-up. It checks a pending
+device, an approved device, a second challenge, malformed replies,
+denials and an expired node key. It counts the registration requests
+and checks the identity and ephemeral flag on each request.

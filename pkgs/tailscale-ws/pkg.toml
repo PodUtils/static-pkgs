@@ -7,7 +7,7 @@
 # the Go toolchain by its SHA-256 and its signature.
 name = "tailscale-ws"
 version = "1.106.5"
-summary = "tailscaled, tailscale and derper 1.106.5 with the patch queue P1 to P30 (WebSocket DERP, the receive path of a capped UDP socket, the fallback to a private WebSocket DERP region, a reorder stage for the spread sockets, ephemeral login, userspace SSH and bounded DERP writes), fully static (Go 1.27.4, CGO_ENABLED=0); tailscaled.exe and tailscale.exe for Windows amd64 with an overlay installer"
+summary = "tailscaled, tailscale and derper 1.106.5 with the patch queue P1 to P32 (WebSocket DERP, the receive path of a capped UDP socket, the fallback to a private WebSocket DERP region, a reorder stage for the spread sockets, ephemeral login, userspace SSH and bounded DERP writes), fully static (Go 1.27.4, CGO_ENABLED=0); tailscaled.exe and tailscale.exe for Windows amd64 with an overlay installer"
 licence = "BSD-3-Clause"
 licence-note = "Tailscale is BSD-3-Clause (LICENSE of the source); the patches of patches/ are BSD-3-Clause as the files that they change. The Go modules of the links have their own licences (Apache-2.0, BSD-3-Clause, MIT, BSD-2-Clause, ISC, and FTL OR GPL-2.0-or-later for golang/freetype; LICENSE of each module): the source asset tailscale-ws-1.106.5-vendor.tar.xz holds the source of each module of the links (go mod vendor), not the test-only kernel and firmware images of the gokrazy appliances. The Go standard library is BSD-3-Clause (the source asset go1.27.4.src.tar.gz). The file NAME-RELEASE-linux-ARCH.linked.txt gives each module of the links, its owner, its licence and its source asset. Windows amd64 (windows-amd64): wintun.dll is the unmodified file of wintun-0.14.1.zip of WireGuard LLC under its Prebuilt Binaries License (LICENSE.txt of the zip, in the zip of the release as wintun-LICENSE.txt): it permits redistribution only with software that uses it through the API of wintun.h. The installer is the zlib stub of NSIS 3.11 (zlib/libpng licence; the source asset nsis-3.11-src.tar.bz2). The recipe is 0BSD."
 hosts = ["amd64", "arm64", "i686", "armv7", "armv6", "riscv64", "ppc64le", "s390x", "loongarch64", "windows-amd64"]
@@ -45,6 +45,8 @@ patches = [
     "patches/0028-p28-userspace-transfer.patch",
     "patches/0029-p29-derp-roundtrip.patch",
     "patches/0030-p30-userspace-trial.patch",
+    "patches/0031-p31-device-approval.patch",
+    "patches/0032-p32-browser-confirmation.patch",
 ]
 
 [source]

@@ -85,7 +85,7 @@ Keep the provider proxy and trust roots. Scope the approved relay to the control
 
 ## Prove
 
-`go test -tags ts_debug_websockets -run TestRelayPatchP23 ./control/controlclient ./net/controlrelay`
+`go test -tags ts_debug_websockets -run "TestRelayPatchP(23|32)" ./control/controlclient ./net/controlrelay`
 
 **Standard route trial on 2026-12-12**
 
@@ -103,6 +103,40 @@ does not identify which service issued the denial or the policy rule.
 No login URL arrived. The process stopped and the container was removed.
 No second route was tried. Check the control origin and proxy records
 for this interval before another attempt on that route.
+
+**Approved relay trials on 2026-12-12**
+
+The operator selected an authenticated WebSocket forward route for
+control on port 443. All four trials ran as an unprivileged user in
+fresh containers with a read-only root and a private memory store.
+They retained the provider proxy and CA trust. SSH stayed off.
+
+* P30 received a browser challenge after 12.439 s. The operator
+  approved it and reported an offline or expired device. Registration
+  returned HTTP 410. The client did not report a fresh map.
+* A diagnostic build of P30 got HTTP 200 for the initial registration.
+  Both registration requests set the ephemeral flag. The follow-up
+  got HTTP 410 after 19.629 s. The client timeout was ten minutes.
+* A local candidate matched the response `auth path not found`. It
+  checked the same pending identity once with the same coordinator.
+  It kept the ephemeral flag and omitted the spent URL. The coordinator
+  returned HTTP 200. The response did not meet all the checks for a
+  confirmed registration. The test did not distinguish which check
+  failed. The operator saw a request for administrator approval
+  in the browser. This confirms a second approval step. It does
+  not identify the cause of HTTP 410.
+* P31 and P32 received the challenge at 12.604 s. The operator
+  completed both approvals. The client reported `admin-approval=pending`,
+  confirmed registration and received a fresh map at 87.608 s.
+  It reported `logout=acknowledged` at 87.956 s. These times include
+  both human approvals. This trial did not record HTTP status codes.
+  Only the local fixture proves the P32 recovery branch.
+
+All four containers and their private stores are gone. The server
+omitted the ephemeral report on the successful trial. Server removal
+remains unverified. Keep the first route's HTTP 403 separate from the
+later registration results. Do not log URLs, device identifiers or
+admission data.
 
 # T-047: Separate ephemeral enrollment from service state (GitHub #56)
 
@@ -177,11 +211,14 @@ Use an in-process client. Lock the profile, protect the approval channel and bou
 
 ## Prove
 
-`go test -tags ts_debug_websockets -run "TestRelayPatchP(24|26|27|28|30)" ./cmd/tailscaled ./tsnet ./health`
+`go test -tags ts_debug_websockets -run "TestRelayPatchP(24|26|27|28|30|31)" ./cmd/tailscaled ./tsnet ./health`
 
 Check the replacement map after an interruption. Run the pinned command
 between two local nodes. Check a receipt and exit status. A trial must
 log out without a peer command. Keep public service checks separate.
+
+The live trial in T-046 confirms a fresh map on a Linux amd64
+container. It did not test the original host, a peer, or a mailbox.
 
 On 2026-12-12 a local experiment extended P28 with a temporary Go
 test overlay. After the receiver read the input, its test coordinator

@@ -2,7 +2,7 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P30), fully static (the Go of
+with the patch queue of `patches/` (P1 to P32), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
@@ -172,6 +172,8 @@ TS_DISABLE_FEATURE=captiveportal,portmapper TS_PANIC_IF_HIT_MAIN_CONTROL=1 \
 | P28 [Transfer](peer-ssh.md) | userspace tests | test only | `TestRelayPatchP28Transfer` | with P26 |
 | P29 [DERP server](derp-performance.md) | DERP server tests | test only | `TestRelayPatchP29` | with P25 |
 | P30 [Trial and timing](userspace.md#trial-and-timing) | userspace client | off | `TestRelayPatchP30Trial`, `TestRelayPatchP30Output` | upstream supports isolated trials, timing and exit reporting |
+| P31 [Device approval](userspace.md#approval-and-session-state) | browser session | off | `TestRelayPatchP31DeviceApproval`, `TestRelayPatchP31DeviceRevoked` | upstream checks the current authorized self map before peer access |
+| P32 [Browser confirmation](control.md#browser-confirmation-p32) | control client | browser profile only | `TestRelayPatchP32MissingPath`, `TestRelayPatchP23Control` | upstream checks the same identity after a missing approval path |
 
 PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
 at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)

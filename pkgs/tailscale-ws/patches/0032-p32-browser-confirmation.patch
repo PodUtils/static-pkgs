@@ -1,0 +1,414 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 10:34:41 +0000
+Subject: [PATCH] controlclient: check the same browser identity once after a
+ lost auth path (P32)
+
+---
+ control/controlclient/confirmation_test.go    |  46 ++++++
+ control/controlclient/controlrelay_test.go    | 135 +++++++++++++++++-
+ control/controlclient/direct.go               |  85 +++++++++--
+ net/controlrelay/route.go                     |  13 +-
+ tsnet/tsnet.go                                |   1 +
+ tstest/integration/testcontrol/testcontrol.go |   5 +
+ 6 files changed, 267 insertions(+), 18 deletions(-)
+ create mode 100644 control/controlclient/confirmation_test.go
+
+diff --git a/control/controlclient/confirmation_test.go b/control/controlclient/confirmation_test.go
+new file mode 100644
+index 0000000..a78eef4
+--- /dev/null
++++ b/control/controlclient/confirmation_test.go
+@@ -0,0 +1,46 @@
++// SPDX-License-Identifier: BSD-3-Clause
++
++package controlclient
++
++import (
++	"io"
++	"net/http"
++	"strings"
++	"testing"
++	"time"
++
++	"tailscale.com/tailcfg"
++	"tailscale.com/types/key"
++)
++
++// TestRelayPatchP23Control exercises the full sequence through Noise.
++func TestRelayPatchP32MissingPath(t *testing.T) {
++	r := &tailcfg.RegisterRequest{NodeKey: key.NewNode().Public(), Followup: "https://example.invalid/test", Ephemeral: true}
++	check := func(req *tailcfg.RegisterRequest, text string) bool {
++		return missingAuthPath(&http.Response{StatusCode: 410, Body: io.NopCloser(strings.NewReader(text))}, req)
++	}
++	const reason = "auth path not found"
++	if !check(r, reason) || !check(r, reason+"\n") {
++		t.Fatal("missing path not recognized")
++	}
++	for _, msg := range []string{"", "access denied", reason + "\nmore", reason + " ", strings.Repeat("x", 10000)} {
++		if check(r, msg) {
++			t.Fatal("unexpected response accepted")
++		}
++	}
++	for _, mutate := range []func(*tailcfg.RegisterRequest){
++		func(q *tailcfg.RegisterRequest) { q.Auth = &tailcfg.RegisterResponseAuth{} },
++		func(q *tailcfg.RegisterRequest) { q.OldNodeKey = key.NewNode().Public() },
++		func(q *tailcfg.RegisterRequest) { q.Expiry = time.Now() },
++		func(q *tailcfg.RegisterRequest) { q.Signature = []byte{1} },
++		func(q *tailcfg.RegisterRequest) { q.NodeKeySignature = []byte{1} },
++		func(q *tailcfg.RegisterRequest) { q.Ephemeral = false },
++		func(q *tailcfg.RegisterRequest) { q.Followup = "" },
++	} {
++		q := r.Clone()
++		mutate(q)
++		if check(q, reason) {
++			t.Fatal("unexpected recheck")
++		}
++	}
++}
+diff --git a/control/controlclient/controlrelay_test.go b/control/controlclient/controlrelay_test.go
+index ff336bc..b8150af 100644
+--- a/control/controlclient/controlrelay_test.go
++++ b/control/controlclient/controlrelay_test.go
+@@ -50,6 +50,8 @@ func TestRelayPatchP23Control(t *testing.T) {
+ 		return
+ 	}
+ 	tc := &testcontrol.Server{Logf: logger.Discard}
++	var current atomic.Pointer[testcontrol.Server]
++	current.Store(tc)
+ 	var wrongKey, redirect atomic.Bool
+ 	other := &testcontrol.Server{Logf: logger.Discard}
+ 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+@@ -57,13 +59,13 @@ func TestRelayPatchP23Control(t *testing.T) {
+ 			other.ServeHTTP(w, r)
+ 			return
+ 		}
+-		tc.ServeHTTP(w, r)
++		current.Load().ServeHTTP(w, r)
+ 	}))
+ 	defer server.Close()
+ 	var blocked, forwarded, admitted atomic.Int64
+ 	ordinary := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+ 		if r.URL.Path == "/key" {
+-			tc.ServeHTTP(w, r)
++			current.Load().ServeHTTP(w, r)
+ 			return
+ 		}
+ 		blocked.Add(1)
+@@ -200,4 +202,133 @@ func TestRelayPatchP23Control(t *testing.T) {
+ 	if blocked.Load() != 1 || forwarded.Load() != 8 {
+ 		t.Fatal("unexpected retry or route change")
+ 	}
++	if err := os.WriteFile(file, []byte(token), 0600); err != nil {
++		t.Fatal(err)
++	}
++	testRelayPatchP32Followup(t, origin, route, &current, &admitted)
++}
++
++// Use the P23 proxy and relay. Each case gets a new control server.
++func testRelayPatchP32Followup(t *testing.T, origin string, route *controlrelay.Route, current *atomic.Pointer[testcontrol.Server], admitted *atomic.Int64) {
++	const gone = "auth path not found"
++	for _, tt := range []struct {
++		name      string
++		status    int
++		body      string
++		wantCalls int
++		wantMap   bool
++	}{
++		{"approved", 410, gone + "\n", 3, true},
++		{"noNewline", 410, gone, 3, true},
++		{"denied", 403, gone, 2, false},
++		{"invalid", 410, gone + " extra", 2, false},
++		{"persistent", 410, gone, 2, false},
++		{"noBrowserPolicy", 410, gone, 2, false},
++		{"goneAgain", 410, gone, 3, false},
++		{"unapproved", 410, gone, 3, false},
++		{"machinePending", 410, gone, 3, true},
++		{"empty", 410, gone, 3, false},
++		{"missingLogin", 410, gone, 3, false},
++		{"deniedInBody", 410, gone, 3, false},
++		{"expired", 410, gone, 3, false},
++		{"serverError", 410, gone, 3, false},
++		{"badJSON", 410, gone, 3, false},
++	} {
++		t.Run(tt.name, func(t *testing.T) {
++			flags := LoginEphemeral
++			if tt.name == "persistent" {
++				flags = 0
++			}
++			tc := &testcontrol.Server{Logf: logger.Discard, ExplicitBaseURL: origin, RequireAuth: true, RequireMachineAuth: tt.name == "machinePending"}
++			var calls atomic.Int32
++			var node key.NodePublic
++			tc.OnRegisterRequest = func(w http.ResponseWriter, req *tailcfg.RegisterRequest) bool {
++				n := calls.Add(1)
++				if n == 1 {
++					node = req.NodeKey
++				}
++				if req.NodeKey != node || req.Ephemeral != (flags != 0) || (req.Followup != "") != (n == 2) || req.Auth != nil || !req.Expiry.IsZero() {
++					t.Errorf("registration %d changed identity, mode or followup", n)
++				}
++				switch n {
++				case 1:
++					return false
++				case 2:
++					w.WriteHeader(tt.status)
++					io.WriteString(w, tt.body)
++				case 3:
++					switch tt.name {
++					case "goneAgain":
++						http.Error(w, gone, 410)
++					case "expired":
++						io.WriteString(w, `{"NodeKeyExpired":true,"MachineAuthorized":true}`)
++					case "empty":
++						io.WriteString(w, "{}")
++					case "missingLogin":
++						io.WriteString(w, `{"User":{"ID":1},"MachineAuthorized":true}`)
++					case "deniedInBody":
++						io.WriteString(w, `{"Error":"denied","MachineAuthorized":true,"User":{"ID":1},"Login":{"ID":1}}`)
++					case "serverError":
++						w.WriteHeader(503)
++					case "badJSON":
++						io.WriteString(w, "{")
++					default:
++						return false
++					}
++				default:
++					t.Error("extra registration")
++					w.WriteHeader(403)
++				}
++				return true
++			}
++			current.Store(tc)
++			before := admitted.Load()
++			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
++			defer cancel()
++			bus := eventbustest.NewBus(t)
++			var stopped atomic.Bool
++			d := &tsdial.Dialer{ControlPolicy: controlrelay.Select(route, func(error) { stopped.Store(true) })}
++			d.ControlPolicy.BrowserOnly = tt.name != "noBrowserPolicy"
++			d.SetNetMon(netmon.NewStatic())
++			d.SetBus(bus)
++			defer d.Close()
++			machine := key.NewMachine()
++			cc, err := NewDirect(Options{ServerURL: origin, Dialer: d, Bus: bus, HealthTracker: health.NewTracker(bus), Logf: logger.Discard,
++				GetMachinePrivateKey: func() (key.MachinePrivate, error) { return machine, nil },
++				Hostinfo:             &tailcfg.Hostinfo{BackendLogID: "fixture"}, DiscoPublicKey: key.NewDisco().Public(),
++			})
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer cc.Close()
++			u, err := cc.TryLogin(ctx, flags)
++			if err != nil || u == "" || calls.Load() != 1 {
++				t.Fatal("missing initial browser challenge")
++			}
++			if tt.name != "unapproved" && !tc.CompleteAuth(u) {
++				t.Fatal("could not approve challenge")
++			}
++			next, err := cc.doLoginOrRegen(ctx, loginOpt{URL: u, Flags: flags})
++			if tt.wantMap {
++				if err != nil || next != "" || stopped.Load() {
++					t.Fatal("registration did not recover")
++				}
++				nm, err := cc.FetchNetMapForTest(ctx)
++				if err != nil || nm == nil || !nm.SelfNode.Valid() || nm.SelfNode.Key() != node || tc.NumNodes() != 1 {
++					t.Fatal("missing fresh map for the same node")
++				}
++				if nm.SelfNode.MachineAuthorized() != (tt.name != "machinePending") {
++					t.Fatal("unexpected device authorization state")
++				}
++			} else if err == nil || next != "" || !stopped.Load() || d.ControlPolicy.Check(origin) == nil {
++				t.Fatal("expected terminal registration failure")
++			}
++			if got := calls.Load(); int(got) != tt.wantCalls {
++				t.Fatalf("got %d registrations, want %d", got, tt.wantCalls)
++			}
++			if admitted.Load()-before != 2 {
++				t.Fatal("expected one key fetch and one Noise connection")
++			}
++		})
++	}
+ }
+diff --git a/control/controlclient/direct.go b/control/controlclient/direct.go
+index 676dd75..a7bee47 100644
+--- a/control/controlclient/direct.go
++++ b/control/controlclient/direct.go
+@@ -596,6 +596,20 @@ func (c *Direct) hostInfoLocked() *tailcfg.Hostinfo {
+ 	ImpactsConnectivity: true,
+ })
+ 
++// missingAuthPath only accepts the coordinator's specific missing-path
++// response for an ephemeral browser login. Do not repeat an expired
++// challenge, a signed request, a key rotation, or an auth key login.
++func missingAuthPath(res *http.Response, r *tailcfg.RegisterRequest) bool {
++	defer res.Body.Close()
++	if !r.Ephemeral || r.Followup == "" || r.Auth != nil || !r.Expiry.IsZero() || r.NodeKey.IsZero() || !r.OldNodeKey.IsZero() ||
++		r.SignatureType != tailcfg.SignatureNone || len(r.Signature) != 0 || len(r.NodeKeySignature) != 0 {
++		return false
++	}
++	const reason = "auth path not found"
++	b, err := io.ReadAll(io.LimitReader(res.Body, int64(len(reason)+2)))
++	return err == nil && (string(b) == reason || string(b) == reason+"\n")
++}
++
+ // ErrNodeRemoved is wrapped by the error returned from a map request that
+ // control responded to with a 404, which it only does once the node, or the
+ // user or login that owns it, has been deleted.
+@@ -819,21 +833,49 @@ func (c *Direct) doLogin(ctx context.Context, opt loginOpt) (mustRegen bool, new
+ 	url := fmt.Sprintf("%s/machine/register", c.serverURL)
+ 	url = strings.Replace(url, "http:", "https:", 1)
+ 
+-	bodyData, err := encode(request)
+-	if err != nil {
+-		return regen, opt.URL, nil, err
+-	}
+-	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(bodyData))
+-	if err != nil {
+-		return regen, opt.URL, nil, err
++	send := func(ctx context.Context) (*http.Response, error) {
++		b, err := encode(request)
++		if err != nil {
++			return nil, err
++		}
++		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
++		if err != nil {
++			return nil, err
++		}
++		ts2021.AddLBHeader(req, request.OldNodeKey)
++		ts2021.AddLBHeader(req, request.NodeKey)
++		return httpc.Do(req)
+ 	}
+-	ts2021.AddLBHeader(req, request.OldNodeKey)
+-	ts2021.AddLBHeader(req, request.NodeKey)
+-
+-	res, err := httpc.Do(req)
++	res, err := send(ctx)
+ 	if err != nil {
+ 		return regen, opt.URL, nil, fmt.Errorf("register request: %w", err)
+ 	}
++	// A consumed approval URL does not prove registration. Ask the same
++	// coordinator once about the pending identity, without the spent URL.
++	checked := false
++	if p := c.dialer.ControlPolicy; p != nil && p.BrowserOnly && res.StatusCode == http.StatusGone && request.Followup != "" {
++		if !missingAuthPath(res, &request) {
++			return false, "", nil, p.Status("control registration", http.StatusGone)
++		}
++		if err := p.Check(c.serverURL); err != nil {
++			return false, "", nil, err
++		}
++		if ctx.Err() != nil {
++			return false, "", nil, ctx.Err()
++		}
++		checkCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
++		defer cancel()
++		request.Followup = ""
++		checked = true
++		res, err = send(checkCtx)
++		if err != nil {
++			return false, "", nil, p.Stop(errors.New("approval: cannot confirm registration"))
++		}
++		if res.StatusCode != http.StatusOK {
++			res.Body.Close()
++			return false, "", nil, p.Stop(fmt.Errorf("approval check returned HTTP %d", res.StatusCode))
++		}
++	}
+ 	// Handle 429 Too Many Requests with a specific error type that includes the retry-after duration.
+ 	if isRateLimitedResponse(res) {
+ 		rle := parseRateLimitError(res)
+@@ -852,9 +894,27 @@ func (c *Direct) doLogin(ctx context.Context, opt loginOpt) (mustRegen bool, new
+ 	}
+ 	resp := tailcfg.RegisterResponse{}
+ 	if err := decode(res, &resp); err != nil {
++		if checked {
++			return false, "", nil, c.dialer.ControlPolicy.Stop(errors.New("approval: invalid registration response"))
++		}
+ 		c.logf("error decoding RegisterResponse with server key %s and machine key %s: %v", serverKey, machinePrivKey.Public(), err)
+ 		return regen, opt.URL, nil, fmt.Errorf("register request: %v", err)
+ 	}
++	if checked {
++		p := c.dialer.ControlPolicy
++		switch {
++		case ctx.Err() != nil:
++			return false, "", nil, ctx.Err()
++		case resp.Error != "" || resp.NodeKeyExpired || len(resp.NodeKeySignature) != 0:
++			return false, "", nil, p.Stop(errors.New("approval: registration rejected or key changed"))
++		case resp.AuthURL != "":
++			return false, "", nil, p.Stop(errors.New("approval: coordinator requires a new browser challenge"))
++		case resp.User.ID.IsZero() || resp.Login.ID.IsZero():
++			return false, "", nil, p.Stop(errors.New("approval: coordinator did not confirm a login identity"))
++		}
++		// MachineAuthorized can still be false. Only the authorized self
++		// map for our node can unblock the browser session.
++	}
+ 	if c.dialer.ControlPolicy == nil && DevKnob.DumpRegister() {
+ 		j, _ := json.MarshalIndent(resp, "", "\t")
+ 		c.logf("RegisterResponse: %s", j)
+@@ -1361,6 +1421,9 @@ func (c *Direct) sendMapRequest(ctx context.Context, isStreaming bool, nu Netmap
+ 			continue
+ 		}
+ 
++		if p := c.dialer.ControlPolicy; p != nil && p.BrowserOnly && resp.Node != nil && resp.Node.Key != nodeKey {
++			return p.Stop(errors.New("map: wrong node identity"))
++		}
+ 		// DefaultAutoUpdate in its CapMap and deprecated top-level field forms.
+ 		if self := resp.Node; self != nil {
+ 			for _, v := range self.CapMap[nodecap.DefaultAutoUpdate] {
+diff --git a/net/controlrelay/route.go b/net/controlrelay/route.go
+index c8de822..6d027fb 100644
+--- a/net/controlrelay/route.go
++++ b/net/controlrelay/route.go
+@@ -105,11 +105,14 @@ func (r *Route) token() (string, error) {
+ 
+ // Policy holds the first permanent failure for one server.
+ type Policy struct {
+-	route   *Route
+-	report  func(error)
+-	mu      sync.Mutex
+-	stopped error
+-	target  string
++	// BrowserOnly restricts approval checks to an in-memory browser session.
++	// Set this before the first request.
++	BrowserOnly bool
++	route       *Route
++	report      func(error)
++	mu          sync.Mutex
++	stopped     error
++	target      string
+ }
+ 
+ func Select(r *Route, report func(error)) *Policy {
+diff --git a/tsnet/tsnet.go b/tsnet/tsnet.go
+index b293d75..aadb185 100644
+--- a/tsnet/tsnet.go
++++ b/tsnet/tsnet.go
+@@ -988,6 +988,7 @@ func (s *Server) start() (reterr error) {
+ 	s.dialer.SetSystemDialer(s.SystemDial)
+ 	s.dialer.ControlPolicy = controlrelay.Select(s.ControlRelay, s.ControlError)
+ 	if p := s.dialer.ControlPolicy; p != nil {
++		p.BrowserOnly = s.BrowserOnly
+ 		if err := p.Check(s.ControlURL); err != nil {
+ 			return err
+ 		}
+diff --git a/tstest/integration/testcontrol/testcontrol.go b/tstest/integration/testcontrol/testcontrol.go
+index 58a7adc..0574e14 100644
+--- a/tstest/integration/testcontrol/testcontrol.go
++++ b/tstest/integration/testcontrol/testcontrol.go
+@@ -69,6 +69,8 @@ type Server struct {
+ 	// If true, remove the test node on logout.
+ 	Ephemeral           *bool
+ 	OnEphemeralRegister func(requested, followup bool)
++	// OnRegisterRequest returns true if it wrote the response.
++	OnRegisterRequest func(http.ResponseWriter, *tailcfg.RegisterRequest) bool
+ 
+ 	// PeerRelayGrants, if true, inserts relay capabilities into the wildcard
+ 	// grants rules.
+@@ -1047,6 +1049,9 @@ func (s *Server) serveRegister(w http.ResponseWriter, r *http.Request, mkey key.
+ 		j, _ := json.MarshalIndent(req, "", "\t")
+ 		log.Printf("Got %T: %s", req, j)
+ 	}
++	if s.OnRegisterRequest != nil && s.OnRegisterRequest(w, &req) {
++		return
++	}
+ 	if s.RequireAuthKey != "" && (req.Auth == nil || req.Auth.AuthKey != s.RequireAuthKey) {
+ 		res := must.Get(s.encode(false, tailcfg.RegisterResponse{
+ 			Error: "invalid authkey",

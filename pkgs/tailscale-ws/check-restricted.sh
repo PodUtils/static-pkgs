@@ -27,6 +27,7 @@ for mode in unix route both; do
     check_fixture TestRelayPatchP24Browser /fixtures/restrict "$mode"
     grep -q "^--- PASS: TestRelayPatchP28Transfer " "$log" || { echo "peer transfer failed or skipped" >&2; exit 1; }
     grep -q '^--- PASS: TestRelayPatchP30Trial ' "$log" || { echo "trial failed or skipped" >&2; exit 1; }
+    grep -q '^--- PASS: TestRelayPatchP31DeviceApproval ' "$log" || { echo "device approval failed or skipped" >&2; exit 1; }
 done
 echo "check: stop each session and trial after one proxy denial"
 run_fixture /fixtures/check-profile

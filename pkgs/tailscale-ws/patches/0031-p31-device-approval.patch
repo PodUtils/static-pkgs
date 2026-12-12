@@ -1,0 +1,222 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 10:31:24 +0000
+Subject: [PATCH] userspace: wait for device approval and require an authorized
+ self map (P31)
+
+---
+ cmd/tailscaled/admin_linux_test.go | 106 +++++++++++++++++++++++++++++
+ cmd/tailscaled/browser_linux.go    |  36 ++++++++--
+ tsnet/tsnet.go                     |  17 ++++-
+ 3 files changed, 152 insertions(+), 7 deletions(-)
+ create mode 100644 cmd/tailscaled/admin_linux_test.go
+
+diff --git a/cmd/tailscaled/admin_linux_test.go b/cmd/tailscaled/admin_linux_test.go
+new file mode 100644
+index 0000000..d385b7a
+--- /dev/null
++++ b/cmd/tailscaled/admin_linux_test.go
+@@ -0,0 +1,106 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"bytes"
++	"context"
++	"errors"
++	"net/http/httptest"
++	"strings"
++	"testing"
++	"time"
++
++	"tailscale.com/client/local"
++	"tailscale.com/ipn"
++	"tailscale.com/ipn/ipnstate"
++	"tailscale.com/ipn/store/mem"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tsnet"
++	"tailscale.com/tstest/integration/testcontrol"
++	"tailscale.com/types/logger"
++)
++
++func TestRelayPatchP31DeviceApproval(t *testing.T) {
++	quietLogin(t)
++	for _, mode := range []string{"approve", "cancel", "timeout"} {
++		t.Run(mode, func(t *testing.T) {
++			control := &testcontrol.Server{RequireAuth: true, RequireMachineAuth: true, Ephemeral: new(true), DERPMap: &tailcfg.DERPMap{}, Logf: logger.Discard}
++			control.HTTPTestServer = httptest.NewServer(control)
++			defer control.HTTPTestServer.Close()
++			origin := control.HTTPTestServer.URL
++			s := &tsnet.Server{BrowserOnly: true, Ephemeral: true, Store: new(mem.Store), ControlURL: origin, Dir: t.TempDir(), Logf: logger.Discard, UserLogf: logger.Discard}
++			ctx, cancel := context.WithCancel(t.Context())
++			defer cancel()
++			var diagnostics bytes.Buffer
++			var challenges, runs int
++			sink := approvalSink(func(p []byte) (int, error) {
++				challenges++
++				if !control.CompleteAuth(strings.TrimSpace(string(p))) {
++					return 0, errors.New("challenge rejected")
++				}
++				return len(p), nil
++			})
++			approved := false
++			status := approvalSink(func(p []byte) (int, error) {
++				if strings.Contains(string(p), "admin-approval=pending") {
++					nodes := control.AllNodes()
++					if s.MapFresh() || runs != 0 || len(nodes) != 1 || nodes[0].MachineAuthorized {
++						t.Fatal("pending device became ready")
++					}
++					switch mode {
++					case "approve":
++						approved = control.CompleteDeviceApproval(origin, origin+"/admin", &nodes[0].Key)
++						if !approved {
++							t.Fatal("test coordinator rejected device")
++						}
++					case "cancel":
++						cancel()
++					}
++				}
++				return diagnostics.Write(p)
++			})
++			limit := 15 * time.Second
++			if mode == "timeout" {
++				limit = 3 * time.Second
++			}
++			err := serveBrowser(ctx, s, limit, true, origin, sink, status, func(_ context.Context, s *tsnet.Server, _ *local.Client) error {
++				runs++
++				if !approved || !s.MapFresh() {
++					return errors.New("ran before device approval")
++				}
++				return nil
++			})
++			report := diagnostics.String()
++			if challenges != 1 || strings.Contains(report, origin) || strings.Count(report, "admin-approval=pending") != 1 {
++				t.Fatalf("unexpected approval sequence, %d challenges, err %v", challenges, err)
++			}
++			if mode == "approve" {
++				if err != nil || runs != 1 || control.NumNodes() != 0 || !strings.Contains(report, "logout=acknowledged") || !strings.Contains(report, "registration=confirmed") {
++					t.Fatalf("failed after device approval: %v, %q", err, report)
++				}
++				return
++			}
++			if control.NumNodes() != 0 {
++				t.Error("shutdown left a pending device on the test coordinator")
++			}
++			if runs != 0 || strings.Contains(report, "registration=confirmed") || strings.Contains(report, "map=fresh") || err == nil {
++				t.Fatal("pending session allowed to proceed")
++			}
++			if mode == "timeout" && !strings.Contains(err.Error(), "device approval timeout") || mode == "cancel" && !errors.Is(err, context.Canceled) {
++				t.Fatal("lost reason for stopping")
++			}
++		})
++	}
++}
++
++func TestRelayPatchP31DeviceRevoked(t *testing.T) {
++	b := browserLogin{shown: "challenge", registered: true}
++	st := &ipnstate.Status{EphemeralRequested: true, BackendState: ipn.NeedsMachineAuth.String()}
++	if b.update(st, true) == nil {
++		t.Fatal("ignored revoked device")
++	}
++}
+diff --git a/cmd/tailscaled/browser_linux.go b/cmd/tailscaled/browser_linux.go
+index b78896a..29e7638 100644
+--- a/cmd/tailscaled/browser_linux.go
++++ b/cmd/tailscaled/browser_linux.go
+@@ -21,12 +21,13 @@
+ )
+ 
+ type browserLogin struct {
+-	require    bool
+-	origin     string
+-	private    io.Writer
+-	status     io.Writer
+-	shown      string
+-	registered bool
++	require      bool
++	origin       string
++	private      io.Writer
++	status       io.Writer
++	shown        string
++	pendingAdmin bool
++	registered   bool
+ }
+ 
+ func (b *browserLogin) update(st *ipnstate.Status, fresh bool) error {
+@@ -36,6 +37,25 @@ func (b *browserLogin) update(st *ipnstate.Status, fresh bool) error {
+ 	if st.Ephemeral != nil && !*st.Ephemeral {
+ 		return errors.New("registration: server reports a persistent node; check server policy")
+ 	}
++	if st.BackendState == ipn.NeedsMachineAuth.String() {
++		if b.registered {
++			return errors.New("approval: device no longer authorized")
++		}
++		if b.shown == "" || (st.AuthURL != "" && st.AuthURL != b.shown) {
++			return errors.New("approval: unexpected device approval state")
++		}
++		if !st.HaveNodeKey || st.Self == nil || !st.Self.InNetworkMap || st.Self.PublicKey.IsZero() {
++			return nil
++		}
++		if !b.pendingAdmin {
++			b.pendingAdmin = true
++			fmt.Fprintln(b.status, "admin-approval=pending")
++		}
++		return nil
++	}
++	if b.pendingAdmin && st.BackendState == ipn.NeedsLogin.String() {
++		return errors.New("approval: device approval interrupted; check authorization")
++	}
+ 	if raw := st.AuthURL; raw != "" {
+ 		if b.shown != "" {
+ 			if raw != b.shown || b.registered {
+@@ -70,6 +90,7 @@ func (b *browserLogin) update(st *ipnstate.Status, fresh bool) error {
+ 		return errors.New("approval: no browser challenge; check server policy")
+ 	}
+ 	if !b.registered {
++		b.pendingAdmin = false
+ 		b.registered = true
+ 		ephemeral := "unknown"
+ 		if st.Ephemeral != nil {
+@@ -135,6 +156,9 @@ func serveSession(trial bool, parent context.Context, s *tsnet.Server, limit tim
+ 			if b.registered {
+ 				return errors.New("map: reconnect timeout; check approved route")
+ 			}
++			if b.pendingAdmin {
++				return errors.New("approval: device approval timeout; restart for fresh approval")
++			}
+ 			if b.shown != "" {
+ 				return errors.New("approval: timeout; restart for fresh approval")
+ 			}
+diff --git a/tsnet/tsnet.go b/tsnet/tsnet.go
+index 5ec8b17..b293d75 100644
+--- a/tsnet/tsnet.go
++++ b/tsnet/tsnet.go
+@@ -482,8 +482,23 @@ func (s *Server) HTTPClient() *http.Client {
+ }
+ 
+ // MapFresh reports whether the control stream has recent data after Start.
++// Browser sessions also require an authorized map for this node.
+ func (s *Server) MapFresh() bool {
+-	return s.sys.HealthTracker.Get().MapFresh(2 * time.Minute)
++	if !s.sys.HealthTracker.Get().MapFresh(2 * time.Minute) {
++		return false
++	}
++	if !s.BrowserOnly {
++		return true
++	}
++	// A pending device can receive a fresh map before an administrator
++	// authorizes it. Check the self node before reporting readiness or dialing.
++	nm := s.lb.NetMapNoPeers()
++	if nm == nil || nm.Cached || !nm.SelfNode.Valid() || !nm.SelfNode.MachineAuthorized() ||
++		nm.NodeKey.IsZero() || nm.SelfNode.Key() != nm.NodeKey || nm.SelfNode.Expired() {
++		return false
++	}
++	expiry := nm.SelfKeyExpiry()
++	return expiry.IsZero() || time.Now().Before(expiry)
+ }
+ 
+ // DialPeer connects through the netstack only. Never use a host route.

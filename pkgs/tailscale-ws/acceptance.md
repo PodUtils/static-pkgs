@@ -1,5 +1,27 @@
 # Acceptance record for tailscale-ws
 
+## P31 and P32 on v1.106.5
+
+| Input | Git object |
+| --- | --- |
+| Tailscale v1.106.5 | `9427c4b5d01e9f0374794cfa58dd3afd987f617a` |
+| Tree of `patches/` | `b59fa4ecca428c4f458bbe3a73835e51f582984c` |
+| Trial source and replay | `ed8e8c25396f28ecf45b23895aa3abeb7404865f` |
+
+* A Linux amd64 [trial](userspace.md#trial-and-timing) on the approved
+  control relay required browser sign-in and administrator approval.
+  It reported a fresh map after 87.608 s and logout after 87.956 s.
+  These times include the operator actions. See the
+  [trial record](../../TODO/tailscale.md) for the earlier failures.
+  The client requested ephemeral mode. The server omitted that field.
+  Server removal, peer traffic and mailbox delivery remain unverified.
+* The local coordinator tests checked approval, cancellation and
+  timeout under all three socket restrictions. No command ran before
+  approval. The coordinator removed the pending device on shutdown.
+* The local control test checked the exact HTTP 410 response, one
+  same-node check and a pending map. The live trial did not record
+  the HTTP result of the browser follow-up.
+
 ## P27 to P30 on v1.106.5
 
 The [patch tool](../../docs/maintenance.md) and a separate application
