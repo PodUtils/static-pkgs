@@ -1,24 +1,28 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Azathothas <ajamx101@gmail.com>
-Date: Sat, 12 Dec 2026 05:59:46 +0000
-Subject: [PATCH] cmd/tailscaled: test one pinned transfer across two nodes
- (P28)
+Date: Sat, 12 Dec 2026 15:32:45 +0000
+Subject: [PATCH] tailscaled: verify the userspace transfer before closing the
+ fixture (P28)
 
 The two P26 tests use separate connections. TestRelayPatchP28Transfer
 checks one binary request, its digest, stderr and process exit 37
 after local browser approval. Verify both logouts. Use only the test
 coordinator, DERP and STUN on loopback. Drop with P26.
+
+Wait for the sender to finish. A remote FIN can be lost after the
+coordinator removes the ephemeral peer. Keep the receipt, exit and
+logout checks. Report distinct failure locations without a private log.
 ---
- .../tailscaled/userspace_transfer_linux_test.go    | 216 +++++++++++++++++++++
- 1 file changed, 216 insertions(+)
+ .../userspace_transfer_linux_test.go          | 235 ++++++++++++++++++
+ 1 file changed, 235 insertions(+)
  create mode 100644 cmd/tailscaled/userspace_transfer_linux_test.go
 
 diff --git a/cmd/tailscaled/userspace_transfer_linux_test.go b/cmd/tailscaled/userspace_transfer_linux_test.go
 new file mode 100644
-index 0000000..6ffcb38
+index 0000000..3b39ab6
 --- /dev/null
 +++ b/cmd/tailscaled/userspace_transfer_linux_test.go
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,235 @@
 +// Copyright (c) Tailscale Inc & contributors
 +// SPDX-License-Identifier: BSD-3-Clause
 +
@@ -76,7 +80,17 @@ index 0000000..6ffcb38
 +	err := cmd.Run()
 +	var exit *exec.ExitError
 +	if !errors.As(err, &exit) || exit.ExitCode() != 37 {
-+		t.Fatalf("transfer failed: %v, %d diagnostic bytes", err, diag.Len())
++		// CI keeps source locations but discards raw diagnostics.
++		switch {
++		case ctx.Err() != nil:
++			t.Fatal("transfer child timed out")
++		case strings.Contains(diag.String(), "SSH: remote exit status received"):
++			t.Fatal("transfer failed after remote exit")
++		case strings.Contains(diag.String(), "receipt sent"):
++			t.Fatal("transfer failed after receipt")
++		default:
++			t.Fatalf("transfer failed before receipt: %v, %d diagnostic bytes", err, diag.Len())
++		}
 +	}
 +	want := sha256.Sum256(payload)
 +	if !bytes.Equal(reply.Bytes(), want[:]) {
@@ -155,8 +169,10 @@ index 0000000..6ffcb38
 +			return errors.New("invalid peer command")
 +		}
 +		done := make(chan error, 1)
-+		go func() { done <- serveReceipt(ctx, listener, signer) }()
++		senderDone := make(chan struct{})
++		go func() { done <- serveReceipt(ctx, listener, signer, senderDone) }()
 +		err = serveBrowser(ctx, client, 15*time.Second, true, origin, approve, &sender, run)
++		close(senderDone)
 +		if _, ok := err.(peerExit); !ok {
 +			return fmt.Errorf("client did not return a remote exit: %v", err)
 +		}
@@ -184,7 +200,7 @@ index 0000000..6ffcb38
 +}
 +
 +// Accept only a synthetic request. No shell or external mailbox is involved.
-+func serveReceipt(ctx context.Context, listener net.Listener, signer ssh.Signer) error {
++func serveReceipt(ctx context.Context, listener net.Listener, signer ssh.Signer, senderDone <-chan struct{}) error {
 +	conn, err := listener.Accept()
 +	if err != nil {
 +		return err
@@ -232,6 +248,13 @@ index 0000000..6ffcb38
 +	if err := ch.Close(); err != nil {
 +		return err
 +	}
-+	sc.Wait()
-+	return nil
++	// Keep the connection open until the sender consumes the reply.
++	// Ephemeral logout can remove its route before the TCP FIN arrives.
++	// The caller separately checks the remote exit, receipt and both logouts.
++	select {
++	case <-senderDone:
++		return nil
++	case <-ctx.Done():
++		return ctx.Err()
++	}
 +}

@@ -49,9 +49,9 @@ State (2026-12-12):
   projects (`T-034`). Ask the owner in the chat of the session.
 * The [scheduled update](https://github.com/PodUtils/static-pkgs/actions/runs/48901954310)
   to v1.106.5 and the [release](https://github.com/PodUtils/static-pkgs/actions/runs/48903596415)
-  passed. That release has P1 to P19. P20 to P32 need a new release.
+  passed. That release has P1 to P19. P20 to P34 need a new release.
   See [the acceptance record](../pkgs/tailscale-ws/acceptance.md)
-  and the [P1 to P32 trial](../TODO/tailscale.md#p1-to-p32-test-build-on-2026-12-12).
+  and the [P1 to P34 checks](../TODO/tailscale.md#p1-to-p34-test-build-on-2026-12-12).
   The approved control relay gave a fresh map after browser and
   administrator approval. The operator reported that the new entry
   disappeared after logout. The trial did not run a peer command.

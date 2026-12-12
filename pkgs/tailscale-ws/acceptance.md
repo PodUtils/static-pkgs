@@ -1,5 +1,33 @@
 # Acceptance record for tailscale-ws
 
+## Transfer shutdown on v1.106.5
+
+| Input | Git object |
+| --- | --- |
+| Tree of `patches/` | `1f0c413e51d73f06ba7d035e5e85ae3c2b69312f` |
+| Source tree after replay | `870de4610ec9d18b55e30bcba77879f948d614e3` |
+
+Only the P28 transfer test changed in the applied source. The first
+[s390x build job](https://github.com/PodUtils/static-pkgs/actions/runs/48966853619/job/150608529593)
+failed in this test on the amd64 build host. The log identifies the
+child exit check. It does not identify the cause.
+
+To reproduce the local race, use the test coordinator's
+`HoldMapRequest` hook to delay each writable non-streaming map request
+by 500 ms. Run concurrent copies of `TestRelayPatchP28Transfer`.
+Before the change, two of 72 child runs reached the 40 s deadline
+after the receipt and remote exit. In a separate run, the sender
+finished but the receiver remained in `sc.Wait` until that deadline.
+
+The receiver now waits for the sender function to return. It does not
+depend on TCP shutdown across a route that logout can remove. The
+parent still checks the digest, diagnostic and exit code 37. The child
+still checks both logouts and removal of both nodes. All 72 delayed
+parent tests passed. All 24 runs with three concurrent workers in a
+one-CPU container without external networking passed. The restricted
+checks also passed with Unix sockets denied, route netlink denied,
+and both denied.
+
 ## P33 and P34 on v1.106.5
 
 | Input | Git object |

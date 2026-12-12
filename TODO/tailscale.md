@@ -2,6 +2,22 @@ This file covers the patched Tailscale package and its release checks. Run Go te
 See the [acceptance record](../pkgs/tailscale-ws/acceptance.md) for
 the source tree, local tests and live test limit.
 
+## P1 to P34 test build on 2026-12-12
+
+[Recipe b55f5c4](https://github.com/PodUtils/static-pkgs/commit/b55f5c482b926a34145f7a2c24340a9969e588e2)
+adds native relay admission to both Linux entry points.
+The [native checks](https://github.com/PodUtils/static-pkgs/actions/runs/48966844225)
+passed on amd64 and arm64. The [Tailbridge integration](https://github.com/PodUtils/pods/pull/8)
+requires a daemon with `daemon-relay-mint-v1`. Earlier signed releases
+use the existing transport.
+
+The first [1.106.5.5 dry run](https://github.com/PodUtils/static-pkgs/actions/runs/48966853619)
+failed in the P28 transfer test on the amd64 builder for s390x.
+The [local reproduction and correction](../pkgs/tailscale-ws/acceptance.md#transfer-shutdown-on-v11065)
+cover an intermittent wait for connection shutdown after the sender
+finished. The test now checks completion before closing the receiver.
+No production code changed in this correction.
+
 ## P1 to P32 test build on 2026-12-12
 
 [Recipe cd2da42](https://github.com/PodUtils/static-pkgs/commit/cd2da42e93df5310ac3c57a44633cf71bc9a9b31)
