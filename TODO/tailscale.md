@@ -1,6 +1,35 @@
 This file covers the patched Tailscale package and its release checks. Run Go tests in the patched upstream tree.
 See the [acceptance record](../pkgs/tailscale-ws/acceptance.md) for
-the ten-host dry run, the restricted Linux jobs and the live test limit.
+the source tree, local tests and live test limit.
+
+## P1 to P30 test build on 2026-12-12
+
+The [1.106.5.3 dry run](https://github.com/PodUtils/static-pkgs/actions/runs/48940938687)
+used [55e28be](https://github.com/PodUtils/static-pkgs/commit/55e28be1a499a6537406e6f2f78b5f34fb4d8cd2).
+All nine Linux targets and Windows amd64 passed. The foreign Linux
+checks use emulation. The [Windows job](https://github.com/PodUtils/static-pkgs/actions/runs/48940938687/job/150525609674)
+ran eight installer cases under Wine 11. A Windows host test remains open.
+
+The [assembly job](https://github.com/PodUtils/static-pkgs/actions/runs/48940938687/job/150527675876)
+checked the index and asset digests. The [image job](https://github.com/PodUtils/static-pkgs/actions/runs/48940938687/job/150527905849)
+downloaded the [unsigned archive](https://github.com/PodUtils/static-pkgs/actions/runs/48940938687/artifacts/16602981841)
+and reported the same SHA-256 as the upload and the GitHub record,
+`5242a5014574d535dcf486a6108622abd1acbd9356105901ce6a8a46f3784060`.
+The archive expires on 2026-12-26. Use it for tests only. The dry run
+skipped the tag, release and registry push.
+
+The native [amd64](https://github.com/PodUtils/static-pkgs/actions/runs/48940938965/job/150525486002)
+and [arm64](https://github.com/PodUtils/static-pkgs/actions/runs/48940938965/job/150525486028)
+jobs passed. Both checked the command and PTY for an unknown UID.
+Both ran browser login, transfer and trial tests under each socket
+restriction. Each proxy denial stopped the session after one attempt.
+Status and debug metrics both reported zero UDP receive drops.
+
+The earlier [s390x package](https://github.com/PodUtils/static-pkgs/actions/runs/48940073741/job/150522670123)
+and [native arm64 job](https://github.com/PodUtils/static-pkgs/actions/runs/48940071608/job/150522621356)
+failed during Go tests. The old log tail omitted the test names.
+The cause is unknown. The next run used the same patch tree and test
+requirements with the full log reporter in T-051.
 
 # T-045: Report kernel UDP receive drops in status JSON
 

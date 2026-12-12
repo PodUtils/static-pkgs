@@ -51,7 +51,8 @@ State (2026-12-12):
   to v1.106.5 and the [release](https://github.com/PodUtils/static-pkgs/actions/runs/48903596415)
   passed. That release has P1 to P19. P20 to P30 need a new release.
   See [the acceptance record](../pkgs/tailscale-ws/acceptance.md)
-  and [T-045 to T-051](../TODO/tailscale.md). Keep GitHub #55 to #58
+  and the [P1 to P30 dry run](../TODO/tailscale.md#p1-to-p30-test-build-on-2026-12-12).
+  Keep GitHub #55 to #58
   open for the remaining checks. The standard route returned HTTP 403
   before approval. Do not retry it until the provider permits the upgrade.
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
