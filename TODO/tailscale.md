@@ -137,6 +137,18 @@ Check the replacement map after an interruption. Run the pinned command
 between two local nodes. Check a receipt and exit status. A trial must
 log out without a peer command. Keep public service checks separate.
 
+On 2026-12-12 a local experiment extended P28 with a temporary Go
+test overlay. After the receiver read the input, its test coordinator
+closed both control connections. It dropped new control connections
+for 40 seconds. The peer connection stayed up. The receiver waited
+for both clients to report fresh maps before it sent the digest.
+All five runs kept both node identities. Each client reported one
+approval. Each transfer gave the correct digest and exit status 37.
+From restoration to receipt and sender logout, the median was 4.92 s
+and the range was 1.02 to 6.04 s. Four of the runs shared one host
+at the same time. This experiment does not cover a peer path outage.
+The regular P27 and P28 tests check the two operations separately.
+
 # T-050: Reduce writes for queued DERP traffic
 
 **Source:** Owner request
@@ -196,3 +208,8 @@ Check source identity, queue coverage and stable tag drift. Reproduce a replacem
 2026-12-12. The offline tests passed. The live check matched v1.106.5
 and its commit. The preparation tool replayed the queue from that commit.
 See `docs/maintenance.md` for the checks on each update.
+
+The build reads the full test log on failure. Check the name of the
+failed test, the last test source location and the package. Keep raw
+diagnostics private. A test of the reporter on Linux and in the build
+image found an error before the last 80 lines and omitted private text.
