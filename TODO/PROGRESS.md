@@ -26,9 +26,8 @@
   `criu-4.3.1` (GitHub #42) are published (2026-12-11).
   `tailscale-ws-1.106.4.2` (the fix of the installer, `T-039`) is
   published (2026-12-10).
-- The scheduled release `tailscale-ws-1.106.5` has P1 to P19. The new
-  queue adds P20 to P34. See the [test record](tailscale.md).
-  No release of that queue exists yet.
+- [tailscale-ws-1.106.5.6](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-ws-1.106.5.6)
+  has P1 to P34. See the [release checks](tailscale.md#signed-release-110656).
 - The done entries stay in `TODO/INDEX.md` and in their area files.
 
 ## Work order

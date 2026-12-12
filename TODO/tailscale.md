@@ -2,6 +2,27 @@ This file covers the patched Tailscale package and its release checks. Run Go te
 See the [acceptance record](../pkgs/tailscale-ws/acceptance.md) for
 the source tree, local tests and live test limit.
 
+## Signed release 1.106.5.6
+
+The [build](https://github.com/PodUtils/static-pkgs/actions/runs/49006217246)
+used [289ef11](https://github.com/PodUtils/static-pkgs/commit/289ef119e27b895424a100887dd51a5203385392).
+The [tag workflow](https://github.com/PodUtils/static-pkgs/actions/runs/49007462606)
+signed the checksums for [tailscale-ws-1.106.5.6](https://github.com/PodUtils/static-pkgs/releases/tag/tailscale-ws-1.106.5.6).
+The patch tree is the same as in the last dry run.
+
+Run `sh scripts/verify-release.sh --run-checks --check-hosts amd64 tailscale-ws-1.106.5.6`.
+On 2026-12-12 the check found no faults in the 104 published files.
+It verified the signature, checksums, asset digests and release index.
+Static and bare asset checks passed for all ten targets. The local
+runtime check covered Linux amd64. The build used Wine for Windows
+and emulation for foreign Linux targets.
+
+In a read-only Linux amd64 container without network access, the
+published daemon reported `1.106.5-t9427c4b5d-g1f0c413e5` and both
+`relay-mint-v1` and `daemon-relay-mint-v1`. See the
+[control route options](../pkgs/tailscale-ws/control.md).
+The package version is 1.106.5.6. The upstream version is 1.106.5.
+
 ## P1 to P34 test build on 2026-12-12
 
 [Recipe b55f5c4](https://github.com/PodUtils/static-pkgs/commit/b55f5c482b926a34145f7a2c24340a9969e588e2)
