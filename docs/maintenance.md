@@ -301,6 +301,33 @@ another tag; `--pkg-toml COPY --catalog COPY` for a copy;
 `--fetch-prefix https://fetch.web.pkgforge.dev/` in a session, where the
 proxy refuses `api.github.com`).
 
+### Check the client version before a live trial
+
+Use the Linux package from the release job for a trial. Check the
+signature of a published release. For a dry run, check the job and
+the archive digest. Keep the dry run files separate from a service.
+Run these commands on the test host before browser sign-in.
+
+```sh
+bin/tailscaled --version
+bin/tailscaled userspace --capabilities
+```
+
+Check the short version against the upstream version. Check the long
+version against `X.Y.Z-tCCCCCCCCC-gQQQQQQQQQ`. Use the first nine
+digits of the upstream commit for C. Use the first nine digits of
+`git rev-parse COMMIT:pkgs/tailscale-ws/patches` for Q. Use the recipe
+commit of the job. A build with no stamps and no VCS data reports
+`ERR-BuildInfo` to control. Stop before login if the stamps are wrong.
+
+The six-hour schedule updates the repository and publishes packages.
+It makes no change to an installed client. The upstream updater
+excludes the userspace client (`tsnet`). The stock updater does not
+select PodUtils releases. On Windows, a stock update can replace the
+[overlay](../pkgs/tailscale-ws/README.md). Check the release and
+[run a trial](../pkgs/tailscale-ws/userspace.md#trial-and-timing)
+before a Linux upgrade. Keep the old binary for rollback.
+
 ### Make or replace a patch without network access
 
 Use a local Git repository of Tailscale with the commit of

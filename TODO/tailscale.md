@@ -2,6 +2,37 @@ This file covers the patched Tailscale package and its release checks. Run Go te
 See the [acceptance record](../pkgs/tailscale-ws/acceptance.md) for
 the source tree, local tests and live test limit.
 
+## P1 to P32 test build on 2026-12-12
+
+[Recipe cd2da42](https://github.com/PodUtils/static-pkgs/commit/cd2da42e93df5310ac3c57a44633cf71bc9a9b31)
+has the same source tree as the fourth relay trial. The local trial
+used a test binary with no version stamps. It reported
+`1.106.5-ERR-BuildInfo` to the control service. A second build used
+the version stamps of the recipe. The local test coordinator received
+`1.106.5-t9427c4b5d-gb59fa4ecc` and package `tsnet` at registration.
+This second test used no live account. Check the
+[version before a trial](../docs/maintenance.md#check-the-client-version-before-a-live-trial).
+
+The local patch suite passed in 25 Go packages. The login test
+for an unknown UID skipped on the host. It passed in a read-only
+container as UID 12345. The browser, transfer, trial and device
+approval tests passed under each of the three socket restrictions.
+
+The [1.106.5.4 dry run](https://github.com/PodUtils/static-pkgs/actions/runs/48964210269)
+passed all nine Linux builds and [Windows amd64](https://github.com/PodUtils/static-pkgs/actions/runs/48964210269/job/150600207375).
+The foreign Linux checks used emulation. The Windows checks used
+Wine. A test on Windows hardware remains open. Both native Linux jobs
+([amd64](https://github.com/PodUtils/static-pkgs/actions/runs/48964209950/job/150600163473)
+and [arm64](https://github.com/PodUtils/static-pkgs/actions/runs/48964209950/job/150600163727))
+passed the status checks and the restricted container tests.
+
+The [assembly job](https://github.com/PodUtils/static-pkgs/actions/runs/48964210269/job/150603217673)
+checked the release index and SHA256SUMS. GitHub reports SHA-256
+`333028737c47fb929b16aa5e6be5f8c845ef81bf5a59438f195f82e95f126bf1`
+for the [unsigned test archive](https://github.com/PodUtils/static-pkgs/actions/runs/48964210269/artifacts/16613390226).
+The archive expires on 2026-12-26. The dry run skipped
+the tag, release and registry push.
+
 ## P1 to P30 test build on 2026-12-12
 
 The [1.106.5.3 dry run](https://github.com/PodUtils/static-pkgs/actions/runs/48940938687)
@@ -133,8 +164,10 @@ They retained the provider proxy and CA trust. SSH stayed off.
   Only the local fixture proves the P32 recovery branch.
 
 All four containers and their private stores are gone. The server
-omitted the ephemeral report on the successful trial. Server removal
-remains unverified. Keep the first route's HTTP 403 separate from the
+omitted the ephemeral report on the successful trial. The operator
+refreshed the Machines page and reported that the newest entry had
+disappeared. This observation does not prove the type of enrollment.
+Keep the first route's HTTP 403 separate from the
 later registration results. Do not log URLs, device identifiers or
 admission data.
 
