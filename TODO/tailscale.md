@@ -87,6 +87,23 @@ Keep the provider proxy and trust roots. Scope the approved relay to the control
 
 `go test -tags ts_debug_websockets -run TestRelayPatchP23 ./control/controlclient ./net/controlrelay`
 
+**Standard route trial on 2026-12-12**
+
+From 09:54:40 to 09:54:51 UTC, a fresh unprivileged Linux container
+ran the P30 source with a temporary diagnostic overlay. The overlay
+reported the response stage, status and TLS verification. The test
+kept the provider proxy and CA bundle. It used the standard profile
+and trial mode. It requested no peer command.
+
+The client verified TLS on both responses. The control key request
+returned HTTP 200. The POST to `/ts2021` requested the
+`tailscale-control-protocol` upgrade. It received HTTP 403 instead
+of HTTP 101. The failure occurred before browser approval. The result
+does not identify which service issued the denial or the policy rule.
+No login URL arrived. The process stopped and the container was removed.
+No second route was tried. Check the control origin and proxy records
+for this interval before another attempt on that route.
+
 # T-047: Separate ephemeral enrollment from service state (GitHub #56)
 
 **Source:** GitHub #56
