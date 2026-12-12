@@ -1,4 +1,6 @@
 This file covers the patched Tailscale package and its release checks. Run Go tests in the patched upstream tree.
+See the [acceptance record](../pkgs/tailscale-ws/acceptance.md) for
+the ten-host dry run, the restricted Linux jobs and the live test limit.
 
 # T-045: Report kernel UDP receive drops in status JSON
 

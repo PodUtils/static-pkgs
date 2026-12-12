@@ -11,6 +11,33 @@ built P1 to P19. It gives no release evidence for this candidate.
 | Tree of `patches/` | `0246805898f535d4f40c019a8633ea10bb75c798` |
 | Source tree after application | `84f5a5d4033d5358b1e97250078a71a80524a2ad` |
 
+## Build and test jobs
+
+The [dry run for 1.106.5.1](https://github.com/PodUtils/static-pkgs/actions/runs/48934527736)
+used [commit aecfb86](https://github.com/PodUtils/static-pkgs/commit/aecfb868a9b53cbef862795568e69a751156e882).
+All ten package jobs passed. The
+[assembly job](https://github.com/PodUtils/static-pkgs/actions/runs/48934527736/job/150507495172)
+checked the release index and SHA256SUMS. The
+[image comparison](https://github.com/PodUtils/static-pkgs/actions/runs/48934527736/job/150507754569)
+passed. The dry run skipped the tag, publication and registry push.
+
+* Linux amd64, arm64, i686, armv6, armv7, riscv64, loongarch64,
+  ppc64le and s390x passed the package checks. The foreign host
+  checks use emulation.
+* The separate restricted tests passed on native
+  [amd64](https://github.com/PodUtils/static-pkgs/actions/runs/48934430427/job/150504204180)
+  and [arm64](https://github.com/PodUtils/static-pkgs/actions/runs/48934430427/job/150504203964).
+  Both runners reported a zero UDP drop count in both interfaces.
+* The [Windows amd64 job](https://github.com/PodUtils/static-pkgs/actions/runs/48934527736/job/150504581390)
+  checked both programs and ran eight installer cases under Wine 11.
+  A real Windows host is still necessary for acceptance.
+
+The [unsigned test archive](https://github.com/PodUtils/static-pkgs/actions/runs/48934527736/artifacts/16599099408)
+expires on 2026-12-26. GitHub reports the SHA-256 digest
+`975c959467ab3712e7896c84242bfad3ad41bcb6b8d39eac2bd6a3bc8da50e72`
+for the artifact ZIP. Use the SHA256SUMS file in the archive to check
+the individual assets. Wait for a verified signature before deployment.
+
 ## Local checks
 
 * The [patch tool](../../docs/maintenance.md) and a separate application
@@ -47,9 +74,8 @@ built P1 to P19. It gives no release evidence for this candidate.
 * The upstream regression tests for node equality, map updates, peer
   changes and the DERP rate limit passed. The Windows amd64 build
   produced the daemon, the CLI and 23 test binaries. The PE checks on
-  the programs found only `kernel32.dll` in the import table. No test
-  ran on Windows. Go resolved the dependencies of all seven other
-  Linux targets. These targets still need a build and a runtime check.
+  the programs found only `kernel32.dll` in the import table. The local
+  check did not run a Windows program. The CI results are above.
 * See the [DERP measurements](derp-performance.md) for the local
   comparison. No public route result is available.
 
@@ -79,8 +105,8 @@ approval before another attempt. No alternate route was tried.
 
 ## Release and recovery checks still required
 
-1. Record the candidate CI jobs, target digests and signing result.
-   Check each host of `pkg.toml` and run the Windows installer on Windows.
+1. Record the final release digests and signing result. Run the
+   Windows installer on Windows.
    Keep the last verified release in a separate directory. Verify the
    signature and digests of a replacement before its first run.
 2. Test the replacement by its absolute path. Check the version, patch
