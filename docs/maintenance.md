@@ -217,11 +217,15 @@ dispatch.
 
 1. When a run of `release.yml` for `tailscale-ws` is queued or running,
    the run stops with no change. The next run tries again.
-2. `scripts/bump-tailscale-ws.py` reads `releases/latest` of
-   `tailscale/tailscale`. A stable tag is `vX.Y.Z` with an even `Y`, not
-   a prerelease and not a draft. For a newer tag, it gets the commit of
-   the tag (`git ls-remote`), downloads the tarball of GitHub and gets its
-   SHA-256, and reads the `go` line of `go.mod`. When the Go version
+2. `scripts/bump-tailscale-ws.py` selects the highest stable version in
+   the last 100 releases of `tailscale/tailscale`. A stable tag is
+   `vX.Y.Z` with an even `Y`. Exclude prereleases and drafts. Each run
+   checks the commit of the pinned tag with `git ls-remote`. For a new
+   version, it gets the commit of the new tag and the SHA-256 of its
+   GitHub tarball. It fetches the tag again into an empty Git repository.
+   The commit must match. The files, bytes, executable bits and link
+   targets of the tarball must match `git archive`. It checks
+   `VERSION.txt` and reads the `go` line of `go.mod`. When the Go version
    changes, it gets the SHA-256 from `https://go.dev/dl/?mode=json&include=all`
    and checks the signature (`.asc`) with the key of
    `pkgs/tailscale-ws/keys/`. It applies each patch of `pkg.toml` in
@@ -251,22 +255,28 @@ The exit codes of `scripts/bump-tailscale-ws.py` (stdout has one line):
 | 0 | `pkg.toml` has the new tag | `X.Y.Z` | checks, commit, push, `release.yml` |
 | 10 | no new stable tag | the current version | stops (green) |
 | 20 | a patch does not apply to the new tag | `PATCH TAG` | one issue, stops |
-| 21 | upstream has a patch (`git apply --reverse --check` passes, with `--exclude` of each file that the patch creates) | `PATCH TAG` | one issue, stops |
+| 21 | possible upstream fix (`git apply --reverse --check` passes, with `--exclude` of each file that the patch creates) | `PATCH TAG` | one issue, stops |
+| 22 | the pinned tag moved or is missing | `TAG` | one issue, fails (red) |
 | 1 | another fault (the network, a SHA-256, a signature, the form of `pkg.toml`) | - | fails (red) |
 | 2 | a usage fault | - | fails (red) |
 
 A failed patch: the workflow opens one issue `tailscale-ws: patch PATCH
-does not apply to TAG` (exit 20) or `tailscale-ws: upstream took PATCH`
-(exit 21), or updates the body of the open issue with that title. The
-body gives the output of `git apply --check` (the file and the line of
-the hunk). Nothing ships until a session fixes the patch queue:
+does not apply to TAG` (exit 20) or `tailscale-ws: check possible
+upstream fix for PATCH` (exit 21). For exit 22 it opens
+`tailscale-ws: check upstream tag TAG`. Check the tag history before
+you change any pin. The job updates an open issue with the same title.
+The patch report gives the position in the queue, a link to compare
+the tags, the command to reproduce the fault and the output of
+`git apply --check`. Nothing ships until a session fixes the queue.
 
 1. Treat the issue as a finding of the team (the author is
    `github-actions[bot]`). Map it into `TODO/` (`T-033`).
-2. Reproduce it: `python3 -I scripts/bump-tailscale-ws.py --dry-run`.
-   For exit 20, rebase the patch on the new tag (`git format-patch`) and
-   keep its reason and its test. For exit 21, remove the patch from
-   `patches/` and from `patches` of `pkg.toml`, and record why.
+2. Run `python3 -I scripts/bump-tailscale-ws.py --dry-run --tag TAG`.
+   For exit 20, rebase the patch. Keep its reason and test. For exit 21,
+   check the upstream code and run the reproducer. A reverse check
+   excludes new files. It cannot prove that the fix is complete. Remove
+   the patch and its manifest entry only after you verify the fix.
+   Record why.
 3. Run the tests of the patches in a local build (`sh scripts/build.sh
    tailscale-ws VERSION amd64 OUTDIR`), push the change of the queue, and
    close the issue. The next scheduled run makes the bump.
@@ -290,6 +300,35 @@ in progress stops with "Cancel run". A test of the script with no change:
 another tag; `--pkg-toml COPY --catalog COPY` for a copy;
 `--fetch-prefix https://fetch.web.pkgforge.dev/` in a session, where the
 proxy refuses `api.github.com`).
+
+### Make or replace a patch without network access
+
+Use a local Git repository of Tailscale with the commit of
+`pkgs/tailscale-ws/pkg.toml`. Use a new directory for `TREE`.
+
+```sh
+python3 -I scripts/tailscale-ws-patches.py ids
+python3 -I scripts/tailscale-ws-patches.py prepare UPSTREAM TREE
+```
+
+The first command lists each P number once in manifest order. Each
+number needs a `TestRelayPatchP<number>` test across its parts.
+The second command applies each patch to a copy of the pinned source.
+To replace a patch, add `--before PATCH` with its file name. To test a
+new base, copy the recipe to a temporary directory. Set the commit of
+the copy to the verified new commit. Put `--pkg-toml COPY/pkg.toml`
+before each subcommand. Keep the original pins until all checks pass.
+
+1. Change the files in `TREE`. Add a reproducer. Run the tests.
+2. Make one commit there. Give the reason and the test command.
+3. Run `python3 -I scripts/tailscale-ws-patches.py export TREE OUT/PATCH`.
+   Use an existing output directory. Use the same file name for a
+   replacement. The output file must be new. The command checks the
+   parent tree and the result of the patch. It applies the rest of the queue in a temporary Git index.
+4. Review the file. Copy it into `patches/`. Add a new patch to the
+   manifest in replay order. Keep each part at 500 lines or less.
+5. Run `python3 -I scripts/bump_tailscale_ws_test.py`. Check the full
+   build before release.
 
 ## Verify a published release
 

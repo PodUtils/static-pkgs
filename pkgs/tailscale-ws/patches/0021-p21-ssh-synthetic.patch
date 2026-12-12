@@ -1,0 +1,477 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 00:00:00 +0000
+Subject: [PATCH] ssh/tailssh: check a synthetic Linux account without
+ duplicate getent errors (P21)
+
+Reason: PodUtils/static-pkgs#57. A non-root login with USER and HOME
+but no passwd record succeeds. Each lookup logs exit 2 from getent.
+
+Use one lookup for the policy match and the account at authentication.
+Keep each policy check. For a synthetic name with a files-only passwd
+database, read the local file again at each check. Use the resolver
+for other sources or if the account changes.
+
+Test: TestRelayPatchP21Lookup, TestRelayPatchP21Diagnostics and
+TestRelayPatchP21Login. See ssh.md for the UID fixture.
+---
+ ssh/tailssh/relaypatch_synthetic_test.go | 128 +++++++++++++++++++++++++++++++
+ ssh/tailssh/tailssh.go                   |  28 ++++---
+ ssh/tailssh/user.go                      |  43 +++++++++--
+ util/osuser/relaypatch_synthetic.go      |  52 +++++++++++++
+ util/osuser/relaypatch_synthetic_test.go |  35 +++++++++
+ util/osuser/user.go                      |  33 +++++---
+ 6 files changed, 293 insertions(+), 26 deletions(-)
+
+diff --git a/ssh/tailssh/relaypatch_synthetic_test.go b/ssh/tailssh/relaypatch_synthetic_test.go
+new file mode 100644
+index 0000000..031f088
+--- /dev/null
++++ b/ssh/tailssh/relaypatch_synthetic_test.go
+@@ -0,0 +1,128 @@
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && !android && !cgo
++
++package tailssh
++
++import (
++	"bytes"
++	"errors"
++	"fmt"
++	"log"
++	"net/netip"
++	"os"
++	"os/exec"
++	"os/user"
++	"strings"
++	"testing"
++
++	"golang.org/x/crypto/ssh"
++	"tailscale.com/net/memnet"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tstest"
++)
++
++func TestRelayPatchP21Login(t *testing.T) {
++	if os.Getuid() != 12345 || os.Getgid() != 12345 || os.Getenv("USER") != "agent12345" {
++		t.Skip("run with UID and GID 12345 and USER=agent12345")
++	}
++	u, err := user.Current()
++	if err != nil || u.Username != "agent12345" || u.HomeDir != os.Getenv("HOME") {
++		t.Fatalf("current user = %v, %v", u, err)
++	}
++	for _, key := range []string{u.Username, u.Uid} {
++		err := exec.Command("getent", "passwd", key).Run()
++		if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 2 {
++			t.Fatalf("getent passwd %s: %v", key, err)
++		}
++	}
++	monitorSessionSeams(t)
++	exe, err := os.Executable()
++	if err != nil {
++		t.Fatal(err)
++	}
++	root := t.TempDir()
++	logf := tstest.WhileTestRunningLogger(t)
++	tstest.Replace(t, &keyTypes, []string{"ed25519"})
++	keys, err := getHostKeys(root, logf)
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, pty := range []bool{false, true} {
++		t.Run(fmt.Sprint("pty=", pty), func(t *testing.T) {
++			var buf bytes.Buffer
++			prev := log.Writer()
++			log.SetOutput(&buf)
++			defer func() {
++				log.SetOutput(prev)
++				if strings.Contains(buf.String(), "getent") {
++					t.Errorf("unexpected resolver diagnostics: %s", buf.String())
++				}
++			}()
++			srv := &server{logf: logf, tailscaledPath: exe, lb: &localState{
++				sshEnabled: true, varRoot: root, matchingRule: newSSHRule(&tailcfg.SSHAction{Accept: true}),
++			}}
++			defer srv.Shutdown()
++			src := netip.MustParseAddrPort("100.100.100.101:2231")
++			dst := netip.MustParseAddrPort("100.100.100.102:22")
++			sc, dc := memnet.NewTCPConn(src, dst, 65536)
++			done := make(chan error, 1)
++			go func() { done <- srv.HandleSSHConn(dc) }()
++			defer func() {
++				sc.Close()
++				if err := <-done; err != nil {
++					t.Error(err)
++				}
++			}()
++			c, ch, req, err := ssh.NewClientConn(sc, sc.RemoteAddr().String(), &ssh.ClientConfig{
++				User:            u.Username,
++				HostKeyCallback: ssh.FixedHostKey(keys[0].PublicKey()),
++			})
++			if err != nil {
++				t.Fatal(err)
++			}
++			cl := ssh.NewClient(c, ch, req)
++			defer cl.Close()
++			s, err := cl.NewSession()
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer s.Close()
++			check := "! test -t 0"
++			if pty {
++				if err := s.RequestPty("xterm", 24, 80, nil); err != nil {
++					t.Fatal(err)
++				}
++				check = "test -t 0"
++			}
++			got, err := s.CombinedOutput(check + ` && printf '%s %s %s %s %s' "$(id -u)" "$(id -g)" "$USER" "$HOME" "$PWD"`)
++			if err != nil || string(got) != "12345 12345 agent12345 "+u.HomeDir+" "+u.HomeDir {
++				t.Fatalf("session = %q, %v", got, err)
++			}
++		})
++	}
++}
++
++func TestRelayPatchP21Lookup(t *testing.T) {
++	for _, conf := range []string{"", "passwd: files sss", "passwd: files\npasswd: ldap", "passwd: compat", "passwd: files [SUCCESS=continue]"} {
++		if passwdFilesOnly(conf) {
++			t.Errorf("accepted %q", conf)
++		}
++	}
++	if !passwdFilesOnly("passwd:\tfiles # local\ngroup: files") {
++		t.Error("expected local passwd")
++	}
++	calls := 0
++	resolve := func(name string) (*userMeta, error) {
++		calls++
++		return &userMeta{User: user.User{Username: name, Uid: "12345"}}, nil
++	}
++	for i := 1; i <= 2; i++ {
++		lookup := cacheUserLookup(resolve)
++		name := mapLocalUser(map[string]string{"*": "="}, "agent12345", lookup)
++		u, err := lookup(name)
++		if err != nil || name != "agent12345" || u.Username != name || calls != i {
++			t.Fatalf("login %d: name %q, user %v, error %v, calls %d", i, name, u, err, calls)
++		}
++	}
++}
+diff --git a/ssh/tailssh/tailssh.go b/ssh/tailssh/tailssh.go
+index a893a66..5010113 100644
+--- a/ssh/tailssh/tailssh.go
++++ b/ssh/tailssh/tailssh.go
+@@ -467,5 +467,6 @@ func (c *conn) clientAuth(cm ssh.ConnMetadata) (perms *ssh.Permissions, retErr e
+ 	}
+ 
+-	action, localUser, acceptEnv, rule, result := c.evaluatePolicy()
++	lookup := cacheUserLookup(userLookup)
++	action, localUser, acceptEnv, rule, result := c.evaluatePolicyWithUserLookup(lookup)
+ 	switch result {
+ 	case accepted:
+@@ -491,5 +492,5 @@ func (c *conn) clientAuth(cm ssh.ConnMetadata) (perms *ssh.Permissions, retErr e
+ 		// Immediately look up user information for purposes of generating
+ 		// hold and delegate URL (if necessary).
+-		lu, err := userLookup(localUser)
++		lu, err := lookup(localUser)
+ 		if err != nil {
+ 			// One fixed client-visible message for every lookup failure
+@@ -1112,5 +1113,5 @@ func (c *conn) revokeConn(reason string) {
+ // unchanged, a userLookup to verify account identity.
+ func (c *conn) recheckPolicy() bool {
+-	return c.recheckPolicyWithUserLookup(userLookup)
++	return c.recheckPolicyWithUserLookup(c.recheckUser)
+ }
+ 
+@@ -1149,13 +1150,9 @@ func (c *conn) recheckPolicyWithUserLookup(lookup func(string) (*userMeta, error
+ // the authenticated grant, or changes its recording requirements.
+ func (c *conn) materialPolicyChange() (material bool, why string, rule *tailcfg.SSHRule) {
+-	return c.materialPolicyChangeWithUserLookup(userLookup)
++	return c.materialPolicyChangeWithUserLookup(c.recheckUser)
+ }
+ 
+-// materialPolicyChangeWithUserLookup re-evaluates the grant using lookup for
+-// account identity, including the non-root check for "=" mappings.
+-func (c *conn) materialPolicyChangeWithUserLookup(lookup func(string) (*userMeta, error)) (material bool, why string, rule *tailcfg.SSHRule) {
+-	// Resolve each name only once, including the lookup required by "=".
+-	// An inconclusive lookup may retain the authenticated identity only for
+-	// the same policy spelling; it cannot authorize a remapping or root.
++// Share a result only within one policy evaluation and its user lookup.
++func cacheUserLookup(lookup func(string) (*userMeta, error)) func(string) (*userMeta, error) {
+ 	type lookupResult struct {
+ 		u   *userMeta
+@@ -1163,5 +1160,5 @@ type lookupResult struct {
+ 	}
+ 	lookups := map[string]lookupResult{}
+-	cachedLookup := func(name string) (*userMeta, error) {
++	return func(name string) (*userMeta, error) {
+ 		r, ok := lookups[name]
+ 		if !ok {
+@@ -1171,4 +1168,13 @@ type lookupResult struct {
+ 		return r.u, r.err
+ 	}
++}
++
++// materialPolicyChangeWithUserLookup re-evaluates the grant using lookup for
++// account identity, including the non-root check for "=" mappings.
++func (c *conn) materialPolicyChangeWithUserLookup(lookup func(string) (*userMeta, error)) (material bool, why string, rule *tailcfg.SSHRule) {
++	// Resolve each name only once, including the lookup required by "=".
++	// An inconclusive lookup may retain the authenticated identity only for
++	// the same policy spelling; it cannot authorize a remapping or root.
++	cachedLookup := cacheUserLookup(lookup)
+ 	a, localUser, freshAcceptEnv, rule, result := c.evaluatePolicyWithUserLookup(func(name string) (*userMeta, error) {
+ 		u, err := cachedLookup(name)
+diff --git a/ssh/tailssh/user.go b/ssh/tailssh/user.go
+index ac20e73..78fee8b 100644
+--- a/ssh/tailssh/user.go
++++ b/ssh/tailssh/user.go
+@@ -7,6 +7,8 @@
+ 
+ import (
++	"os"
+ 	"os/user"
+ 	"strconv"
++	"strings"
+ 
+ 	"tailscale.com/util/osuser"
+@@ -20,4 +22,5 @@ type userMeta struct {
+ 	// at the time of userLookup.
+ 	loginShellCached string
++	synthetic        bool
+ }
+ 
+@@ -27,13 +30,43 @@ func userLookup(username string) (*userMeta, error) {
+ 	// getent accepts numeric UIDs as well as names. Use the same semantics
+ 	// in the os/user fallback, rather than looking a UID up as a name.
+-	lookup := osuser.LookupByUsernameWithShell
+-	if _, err := strconv.ParseUint(username, 10, 32); err == nil {
+-		lookup = osuser.LookupByUIDWithShell
++	var u *user.User
++	var s string
++	var err error
++	var synthetic bool
++	if _, parseErr := strconv.ParseUint(username, 10, 32); parseErr == nil {
++		u, s, err = osuser.LookupByUIDWithShell(username)
++	} else {
++		u, s, synthetic, err = osuser.LookupSSHName(username)
+ 	}
+-	u, s, err := lookup(username)
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	return &userMeta{User: *u, loginShellCached: s, synthetic: synthetic}, nil
++}
+ 
+-	return &userMeta{User: *u, loginShellCached: s}, nil
++// Keep the policy and identity checks at each gate. Only a files-only
++// passwd database permits a local check in place of another getent.
++func (c *conn) recheckUser(name string) (*userMeta, error) {
++	u := c.localUser
++	if u != nil && u.synthetic && name == c.mappedLocalUser && name == u.Username {
++		if conf, err := os.ReadFile("/etc/nsswitch.conf"); err == nil && passwdFilesOnly(string(conf)) && osuser.IsSyntheticCurrent(&u.User) {
++			return u, nil
++		}
++	}
++	return userLookup(name)
++}
++
++func passwdFilesOnly(conf string) bool {
++	found := false
++	for line := range strings.SplitSeq(conf, "\n") {
++		line, _, _ = strings.Cut(line, "#")
++		db, sources, _ := strings.Cut(line, ":")
++		if strings.EqualFold(strings.TrimSpace(db), "passwd") {
++			if found || strings.TrimSpace(sources) != "files" {
++				return false
++			}
++			found = true
++		}
++	}
++	return found
+ }
+diff --git a/util/osuser/relaypatch_synthetic.go b/util/osuser/relaypatch_synthetic.go
+new file mode 100644
+index 0000000..c43c5ef
+--- /dev/null
++++ b/util/osuser/relaypatch_synthetic.go
+@@ -0,0 +1,52 @@
++// SPDX-License-Identifier: BSD-3-Clause
++
++package osuser
++
++import (
++	"bufio"
++	"os"
++	"os/user"
++	"runtime"
++	"strconv"
++	"strings"
++)
++
++// LookupSSHName also reports a successful getent miss for the daemon's
++// own non-root account. The caller must check the account again before use.
++func LookupSSHName(name string) (u *user.User, shell string, synthetic bool, err error) {
++	u, shell, err = lookup(name, user.Lookup, true, &synthetic)
++	return
++}
++
++// IsSyntheticCurrent requires the static Go fallback for the current UID.
++// Check the file directly. user.Current caches its first result.
++func IsSyntheticCurrent(u *user.User) bool {
++	if runtime.GOOS != "linux" || u == nil || os.Getuid() <= 0 ||
++		os.Getuid() != os.Geteuid() || os.Getgid() != os.Getegid() ||
++		u.Uid != strconv.Itoa(os.Getuid()) || u.Gid != strconv.Itoa(os.Getgid()) ||
++		u.Username == "" || u.Username == "root" || u.Username != os.Getenv("USER") ||
++		u.HomeDir == "" || u.HomeDir != os.Getenv("HOME") {
++		return false
++	}
++	current, err := user.Current()
++	if err != nil || *u != *current || u.Name != "" {
++		return false
++	}
++	f, err := os.Open("/etc/passwd")
++	if err != nil {
++		return false
++	}
++	defer f.Close()
++	s := bufio.NewScanner(f)
++	for s.Scan() {
++		fields := strings.SplitN(s.Text(), ":", 4)
++		if len(fields) < 4 || strings.TrimSpace(fields[0]) == u.Username {
++			return false
++		}
++		uid, err := strconv.ParseUint(fields[2], 10, 32)
++		if err != nil || uid == uint64(os.Getuid()) {
++			return false
++		}
++	}
++	return s.Err() == nil
++}
+diff --git a/util/osuser/relaypatch_synthetic_test.go b/util/osuser/relaypatch_synthetic_test.go
+new file mode 100644
+index 0000000..9ec173c
+--- /dev/null
++++ b/util/osuser/relaypatch_synthetic_test.go
+@@ -0,0 +1,35 @@
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && !android
++
++package osuser
++
++import (
++	"bytes"
++	"context"
++	"log"
++	"os/exec"
++	"os/user"
++	"strings"
++	"testing"
++
++	"tailscale.com/tstest"
++)
++
++func TestRelayPatchP21Diagnostics(t *testing.T) {
++	tstest.Replace(t, &getentDoubleDashSupported, func() bool { return false })
++	for _, err := range []error{context.DeadlineExceeded, exec.ErrNotFound, exec.Command("sh", "-c", "exit 2").Run(), nil} {
++		tstest.Replace(t, &execGetent, func(context.Context, ...string) ([]byte, error) { return []byte("invalid"), err })
++		var buf bytes.Buffer
++		previous := log.Writer()
++		log.SetOutput(&buf)
++		var synthetic bool
++		u, _, fallbackErr := lookupGetent("local-user", func(name string) (*user.User, error) {
++			return &user.User{Username: name, Uid: "12345"}, nil
++		}, &synthetic)
++		log.SetOutput(previous)
++		if synthetic || fallbackErr != nil || u.Username != "local-user" || !strings.Contains(buf.String(), "getent") || !strings.Contains(buf.String(), "local-user") {
++			t.Errorf("resolver %v: user %v, error %v, synthetic %v, log %q", err, u, fallbackErr, synthetic, buf.String())
++		}
++	}
++}
+diff --git a/util/osuser/user.go b/util/osuser/user.go
+index fccaae4..b2a8d50 100644
+--- a/util/osuser/user.go
++++ b/util/osuser/user.go
+@@ -28,5 +28,5 @@
+ // lookup is best-effort and may be empty.
+ func LookupByUIDWithShell(uid string) (u *user.User, shell string, err error) {
+-	return lookup(uid, user.LookupId, true)
++	return lookup(uid, user.LookupId, true, nil)
+ }
+ 
+@@ -35,5 +35,5 @@ func LookupByUIDWithShell(uid string) (u *user.User, shell string, err error) {
+ // shell lookup is best-effort and may be empty.
+ func LookupByUsernameWithShell(username string) (u *user.User, shell string, err error) {
+-	return lookup(username, user.Lookup, true)
++	return lookup(username, user.Lookup, true, nil)
+ }
+ 
+@@ -41,5 +41,5 @@ func LookupByUsernameWithShell(username string) (u *user.User, shell string, err
+ // gokrazy and non-cgo lookups.
+ func LookupByUID(uid string) (*user.User, error) {
+-	u, _, err := lookup(uid, user.LookupId, false)
++	u, _, err := lookup(uid, user.LookupId, false, nil)
+ 	return u, err
+ }
+@@ -48,5 +48,5 @@ func LookupByUID(uid string) (*user.User, error) {
+ // gokrazy and non-cgo lookups.
+ func LookupByUsername(username string) (*user.User, error) {
+-	u, _, err := lookup(username, user.Lookup, false)
++	u, _, err := lookup(username, user.Lookup, false, nil)
+ 	return u, err
+ }
+@@ -65,5 +65,5 @@ func LookupByUsername(username string) (*user.User, error) {
+ var getentDoubleDashSupported = sync.OnceValue(probeGetentDoubleDashSupport)
+ 
+-func lookup(usernameOrUID string, std lookupStd, wantShell bool) (*user.User, string, error) {
++func lookup(usernameOrUID string, std lookupStd, wantShell bool, synthetic *bool) (*user.User, string, error) {
+ 	// Skip getent entirely on Non-Unix platforms that won't ever have it.
+ 	// (Using HasPrefix for "wasip1", anticipating that WASI support will
+@@ -114,5 +114,5 @@ func lookup(usernameOrUID string, std lookupStd, wantShell bool) (*user.User, st
+ 	// Start with getent if caller wants to get the user shell.
+ 	if wantShell {
+-		return userLookupGetent(usernameOrUID, std)
++		return lookupGetent(usernameOrUID, std, synthetic)
+ 	}
+ 	// If shell is not required, try os/user.Lookup* first and only use getent
+@@ -156,4 +156,8 @@ func checkGetentInput(usernameOrUID string) bool {
+ // an outage; that case cannot be distinguished from account deletion.
+ func userLookupGetent(usernameOrUID string, std lookupStd) (*user.User, string, error) {
++	return lookupGetent(usernameOrUID, std, nil)
++}
++
++func lookupGetent(usernameOrUID string, std lookupStd, synthetic *bool) (*user.User, string, error) {
+ 	// Do some basic validation before passing this string to "getent", even though
+ 	// getent should do its own validation.
+@@ -175,6 +179,11 @@ func userLookupGetent(usernameOrUID string, std lookupStd) (*user.User, string,
+ 	out, err := execGetent(ctx, args...)
+ 	if err != nil {
+-		log.Printf("error calling getent for user %q: %v", usernameOrUID, err)
+-		return getentFallback(usernameOrUID, std, err)
++		u, shell, fallbackErr := getentFallback(usernameOrUID, std, err)
++		if synthetic != nil && fallbackErr == nil && getentMiss(err) && IsSyntheticCurrent(u) {
++			*synthetic = true
++		} else {
++			log.Printf("error calling getent for user %q: %v", usernameOrUID, err)
++		}
++		return u, shell, fallbackErr
+ 	}
+ 	u, shell, err := parseGetentUser(out)
+@@ -193,6 +202,5 @@ func getentFallback(name string, std lookupStd, getentErr error) (*user.User, st
+ 	// If getent is unavailable on this system, os/user is authoritative.
+ 	// Otherwise only exit 2 means the requested key was not found.
+-	exit, _ := errors.AsType[*exec.ExitError](getentErr)
+-	if errors.Is(getentErr, exec.ErrNotFound) || (exit != nil && exit.ExitCode() == 2) {
++	if getentMiss(getentErr) {
+ 		return nil, "", err
+ 	}
+@@ -200,4 +208,9 @@ func getentFallback(name string, std lookupStd, getentErr error) (*user.User, st
+ }
+ 
++func getentMiss(err error) bool {
++	exit, _ := errors.AsType[*exec.ExitError](err)
++	return errors.Is(err, exec.ErrNotFound) || (exit != nil && exit.ExitCode() == 2)
++}
++
+ func probeGetentDoubleDashSupport() bool {
+ 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

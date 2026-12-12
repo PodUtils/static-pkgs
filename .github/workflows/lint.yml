@@ -51,7 +51,7 @@ jobs:
           shellcheck -s sh $files
           python3 -I -m py_compile scripts/pkg.py scripts/pkg_test.py scripts/link-inputs.py scripts/catalog.py \
             scripts/verify_release.py scripts/verify_release_test.py scripts/guest_check.py scripts/guest_check_test.py \
-            scripts/bump-tailscale-ws.py scripts/bump_tailscale_ws_toml.py scripts/bump_tailscale_ws_test.py \
+            scripts/bump-tailscale-ws.py scripts/bump_tailscale_ws_toml.py scripts/bump_tailscale_ws_test.py scripts/bump_tailscale_ws_source.py scripts/tailscale-ws-patches.py \
             scripts/check-pe.py scripts/check_pe_test.py
           python3 -I scripts/pkg_test.py
           python3 -I scripts/bump_tailscale_ws_test.py

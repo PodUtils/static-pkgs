@@ -8,13 +8,13 @@ The scheduled publish of tailscale-ws (T-033, the owner, 2026-12-10,
 "tailscale-ws automatic publish"; .github/workflows/tailscale-ws-upstream.yml)
 runs this script. The steps:
 
-1. Read the latest release of tailscale/tailscale (GET releases/latest of
+1. Read the newest stable version in the last 100 releases (GET releases of
    the REST API, or releases/tags/TAG with --tag). A stable tag is vX.Y.Z
    with an even Y, not a prerelease and not a draft.
-2. Compare it with the version of pkg.toml. A tag that is not newer
+2. Check the pinned tag. A tag that is not newer
    changes nothing (exit 10).
 3. Get the commit of the tag (git ls-remote, the peeled tag), download the
-   tarball of GitHub and get its SHA-256, and read the go line of go.mod.
+   tarball of GitHub, compare its files with Git and read go.mod.
 4. When the Go version changes: get the SHA-256 of goX.Y.Z.src.tar.gz
    from https://go.dev/dl/?mode=json&include=all, download it and its
    .asc, check the SHA-256, and check the signature with gpgv and the key
@@ -37,9 +37,10 @@ Exit codes (stdout has one line):
   10  no new stable tag: nothing changes; stdout is the current version
   20  a patch does not apply to the new tag: "PATCH TAG"; stderr and
       --report give the file and the hunk (the output of git apply)
-  21  upstream has a patch: "PATCH TAG". git apply --reverse --check
+  21  possible upstream fix: "PATCH TAG". git apply --reverse --check
       passes with --exclude of each file that the patch creates (its test
       relaypatch_pN_test.go is not in upstream)
+  22  the pinned tag moved or was removed: "TAG". Stop for review.
   1   another fault: nothing changes
   2   a usage fault (argparse)
 
@@ -72,6 +73,9 @@ ROOT = HERE.parent
 _spec = importlib.util.spec_from_file_location("bump_tailscale_ws_toml", HERE / "bump_tailscale_ws_toml.py")
 T = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(T)
+_spec = importlib.util.spec_from_file_location("source", HERE / "bump_tailscale_ws_source.py")
+source = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(source)
 Fault, TOOL, TARBALL, GO_DL = T.Fault, T.TOOL, T.TARBALL, T.GO_DL
 bounded, rewrite, go_dep, catalog_text = T.bounded, T.rewrite, T.go_dep, T.catalog_text
 PKG_TOML = ROOT / "pkgs" / "tailscale-ws" / "pkg.toml"
@@ -86,7 +90,8 @@ HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 GO_LINE = re.compile(r"^go[ \t]+([0-9][^ \t\r\n]*)[ \t]*$", re.M)
 NEW, PATCH_FAILS, UPSTREAM_HAS = 0, 20, 21
-NO_NEW = 10
+NO_NEW, MOVED = 10, 22
+REPO = "https://github.com/tailscale/tailscale.git"
 
 
 def say(msg: str) -> None:
@@ -115,6 +120,8 @@ def peel(lines: str, tag: str) -> tuple[str, str | None]:
     for line in lines.splitlines():
         parts = line.split("\t")
         if len(parts) == 2:
+            if parts[1] in refs or not HEX40.fullmatch(parts[0]):
+                raise Fault(f"duplicate or invalid object ID for {tag}")
             refs[parts[1]] = parts[0]
     direct, peeled = refs.get(f"refs/tags/{tag}"), refs.get(f"refs/tags/{tag}^{{}}")
     if direct is None:
@@ -192,7 +199,7 @@ def created(patch: str) -> tuple[list[str], int] | None:
 def patch_check(tree: Path, patches: list[Path]) -> tuple[int, Path | None, str]:
     """Apply each patch in order to tree. (0, None, '') when all apply;
     (20, patch, output) for a patch that does not apply; (21, patch, output)
-    for a patch that upstream has: the reverse applies to each file that
+    for a possible upstream fix: the reverse applies to each file that
     the patch changes, not counting the files that the patch creates (its
     test, relaypatch_pN_test.go, is not in upstream). A patch that only
     creates files is never 21."""
@@ -325,29 +332,56 @@ def bump(args, net: Net, work: Path) -> int:
     current = str(pkg.get("version", ""))
     if pkg.get("name") != TOOL or not VERSION.fullmatch(current):
         raise Fault(f"{pkg_path} is not the pkg.toml of {TOOL} with a version X.Y.Z")
-    rel = net.json(f"{API}/releases/tags/{args.tag}" if args.tag else f"{API}/releases/latest")
-    if not isinstance(rel, dict):
-        raise Fault("the release of upstream is not a JSON object")
-    version = stable(rel)
-    if version is None:
-        say(f"the release {str(rel.get('tag_name'))!r} is not a stable release (vX.Y.Z, even Y, "
-            "no prerelease, no draft): no change")
-        print(current)
-        return NO_NEW
-    # Only checked values go to a command, a URL or a file: the tag comes from version.
+    pinned = f"v{current}"
+    src = pkg["source"]
+    if (src["repo"] != REPO or src["ref"] != pinned or not TAG.fullmatch(pinned)
+            or not HEX40.fullmatch(src["commit"]) or src["tarball"] != TARBALL.format(tag=pinned)
+            or not HEX64.fullmatch(src["tarball-sha256"])):
+        raise Fault("invalid source pins")
+    if args.tag:
+        if not TAG.fullmatch(args.tag):
+            raise Fault("invalid --tag")
+        rel = net.json(f"{API}/releases/tags/{args.tag}")
+        if not isinstance(rel, dict) or rel.get("tag_name") != args.tag:
+            raise Fault("the release does not match --tag")
+        releases = [rel]
+    else:
+        releases = net.json(f"{API}/releases?per_page=100")
+    if not isinstance(releases, list) or not releases or not all(isinstance(r, dict) for r in releases):
+        raise Fault("invalid release list")
+    if any(not isinstance(r.get("tag_name"), str) or type(r.get("draft")) is not bool
+           or type(r.get("prerelease")) is not bool for r in releases):
+        raise Fault("invalid release metadata")
+    candidates = {v: r for r in releases if (v := stable(r))}
+    version = max(candidates, key=key, default=current)
     tag = f"v{version}"
+    refs = [ref for t in sorted({pinned, tag}) for ref in (f"refs/tags/{t}", f"refs/tags/{t}^{{}}")]
+    ls = run(["git", "ls-remote", REPO, *refs]).stdout
+    got = peel(ls, pinned)[0] if any(line.endswith(f"\trefs/tags/{pinned}") for line in ls.splitlines()) else None
+    if got != src["commit"]:
+        msg = (f"Upstream tag `{pinned}` has commit `{got or 'missing'}`. "
+               f"The pin is `{src['commit']}`. Stop the release. Check the tag history before any pin change.")
+        say(msg)
+        if args.report:
+            Path(args.report).write_text(msg + "\n", encoding="utf-8")
+        print(pinned)
+        return MOVED
     if key(version) <= key(current):
-        say(f"upstream {tag} is not newer than {current}: no change")
+        say(f"the pin {pinned} matches. No newer stable tag")
         print(current)
         return NO_NEW
-    say(f"upstream {tag} is newer than {current}")
-    ls = run(["git", "ls-remote", pkg["source"]["repo"], f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"]).stdout
+    rel = candidates[version]
     commit, obj = peel(ls, tag)
     say(f"{tag} is the commit {commit}")
     tarball = work / f"{tag}.tar.gz"
     sha = net.file(TARBALL.format(tag=tag), tarball)
     say(f"{TARBALL.format(tag=tag)}: SHA-256 {sha}")
+    if not HEX64.fullmatch(sha):
+        raise Fault("invalid archive digest")
+    source.verify_archive(work, REPO, tag, commit, tarball)
     tree = extract(tarball, work / "src")
+    if (tree / "VERSION.txt").read_text(encoding="utf-8").strip() != version:
+        raise Fault(f"VERSION.txt does not match {tag}")
     gomod = (tree / "go.mod").read_text(encoding="utf-8")
     go_new = go_version(gomod)
     dep = go_dep(pkg)
@@ -367,18 +401,19 @@ def bump(args, net: Net, work: Path) -> int:
         new["go"], new["go_sha256"] = go_new, go_sha
     else:
         say(f"go.mod of {tag} asks for go {go_new}: the Go dep stays")
-    patches = [pkg_path.resolve().parent / p for p in pkg.get("patches", [])]
-    if missing := [str(p) for p in patches if not p.is_file()]:
-        raise Fault(f"no patch file {', '.join(missing)}")
+    patches = source.queue(pkg_path, pkg)
     code, bad, out = patch_check(tree, patches)
     if code:
-        what = "upstream has the patch" if code == UPSTREAM_HAS else "the patch does not apply"
+        what = "the reverse applies. Check for an upstream fix" if code == UPSTREAM_HAS else "the patch does not apply"
         say(f"{bad.name}: {what} on {tag}:\n{out.rstrip()}")
         if args.report:
             # The fence is longer than each run of backticks in the output.
             fence = "`" * max([3] + [len(r) + 1 for r in re.findall("`+", out)])
             Path(args.report).write_text(
-                f"{what.capitalize()}: `{bad.name}` on the upstream tag `{tag}` (commit `{commit}`).\n\n"
+                f"{what[0].upper() + what[1:]}: `{bad.name}` on the upstream tag `{tag}` (commit `{commit}`).\n\n"
+                f"Patch {patches.index(bad) + 1} of {len(patches)}. "
+                f"[Compare the tags](https://github.com/tailscale/tailscale/compare/{pinned}...{tag}).\n\n"
+                f"Reproduce with `python3 -I scripts/bump-tailscale-ws.py --dry-run --tag {tag}`.\n\n"
                 f"Output of `git apply --check`:\n\n{fence}\n{out.rstrip()}\n{fence}\n\n"
                 "The scheduled publish ships nothing until a session changes the patch queue "
                 "(docs/maintenance.md, \"The scheduled publish of tailscale-ws\").\n", encoding="utf-8")
@@ -386,7 +421,7 @@ def bump(args, net: Net, work: Path) -> int:
         return code
     say(f"each of the {len(patches)} patches applies on {tag}")
     pairs = [(pkg_path, rewrite(text, new))]
-    if args.catalog and Path(args.catalog).is_file():
+    if args.catalog:
         cat = catalog_text(Path(args.catalog).read_text(encoding="utf-8"), version)
         if cat is not None:
             pairs.append((Path(args.catalog), cat))
@@ -404,9 +439,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--pkg-toml", default=str(PKG_TOML), help="the pkg.toml to update")
     ap.add_argument("--catalog", default=None, help="the catalog to update (default: catalog/tools.toml "
                     "with the default --pkg-toml, else none)")
-    ap.add_argument("--report", help="write the text of an issue here on exit 20 or 21")
+    ap.add_argument("--report", help="write the text of an issue here on exit 20, 21 or 22")
     ap.add_argument("--work", help="an empty directory for the downloads (default: a new temporary one)")
-    ap.add_argument("--tag", help="this tag of upstream, not releases/latest")
+    ap.add_argument("--tag", help="this tag of upstream, instead of the newest stable version")
     ap.add_argument("--fetch-prefix", default="", help="a prefix for each HTTP URL (a proxy of a test)")
     ap.add_argument("--dry-run", action="store_true", help="check all, write no file")
     args = ap.parse_args(argv)
@@ -420,7 +455,7 @@ def main(argv: list[str]) -> int:
             return bump(args, Net(args.fetch_prefix), work)
         with tempfile.TemporaryDirectory(prefix="bump-tailscale-ws.") as d:
             return bump(args, Net(args.fetch_prefix), Path(d))
-    except (Fault, OSError, KeyError, TypeError, tomllib.TOMLDecodeError, tarfile.TarError) as e:
+    except (Fault, OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError, tarfile.TarError) as e:
         say(f"error: {e}")
         return 1
 

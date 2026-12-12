@@ -1,0 +1,343 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 03:34:31 +0000
+Subject: [PATCH] cmd/tailscaled: run one pinned peer command after approval
+ (P26)
+
+New files in cmd/tailscaled extend the userspace flag set of P24.
+A fresh map alone does not prove service reachability (GitHub #58).
+Use only a mapped peer on port 22. Check its SSH host key before
+sending a command. Preserve application bytes and the exit status.
+
+TestRelayPatchP26Peer checks a changed host key, binary input, output,
+stderr, a nonzero exit, cancellation and missing settings. Drop this
+patch when upstream has an equivalent in-process SSH client.
+
+diff --git a/cmd/tailscaled/userspace_ssh_linux.go b/cmd/tailscaled/userspace_ssh_linux.go
+new file mode 100644
+index 0000000..b80b8f0
+--- /dev/null
++++ b/cmd/tailscaled/userspace_ssh_linux.go
+@@ -0,0 +1,165 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"context"
++	"encoding/base64"
++	"errors"
++	"flag"
++	"fmt"
++	"io"
++	"net"
++	"net/netip"
++	"os"
++	"slices"
++	"strings"
++	"syscall"
++	"time"
++
++	"golang.org/x/crypto/ssh"
++	"tailscale.com/client/local"
++	"tailscale.com/tsnet"
++)
++
++type peerSSH struct {
++	peer               netip.Addr
++	user, pin, command string
++	timeout            time.Duration
++}
++
++type peerExit int
++
++func (e peerExit) Error() string { return fmt.Sprintf("remote exit %d", e) }
++func (e peerExit) ExitCode() int { return int(e) }
++
++func init() {
++	userspaceCapabilities = "pinned-tailscale-ssh"
++	userspaceFlags = peerSSHFlags
++}
++
++func peerSSHFlags(fs *flag.FlagSet) func() (func(context.Context, *tsnet.Server, *local.Client) error, error) {
++	var p peerSSH
++	addr := fs.String("ssh-peer", "", "Tailscale IP of the peer for one SSH command")
++	fs.StringVar(&p.user, "ssh-user", "", "remote account for Tailscale SSH")
++	pin := fs.String("ssh-pin-file", "", "file with the trusted SHA256 host key fingerprint")
++	command := fs.String("ssh-command-file", "", "file with one remote command; stdin carries application data")
++	fs.DurationVar(&p.timeout, "ssh-timeout", time.Minute, "time limit for the SSH connection and command")
++	return func() (func(context.Context, *tsnet.Server, *local.Client) error, error) {
++		if *addr == "" && p.user == "" && *pin == "" && *command == "" {
++			return nil, nil
++		}
++		ip, err := netip.ParseAddr(*addr)
++		if err != nil || ip.Zone() != "" || !ip.IsGlobalUnicast() || ip.Is4In6() || p.user == "" || strings.ContainsAny(p.user, "\r\n\x00") || p.timeout <= 0 {
++			return nil, errors.New("SSH needs a peer IP, a user and a positive timeout")
++		}
++		p.peer = ip
++		read := func(path string, limit int64) string {
++			f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
++			if err != nil {
++				return ""
++			}
++			defer f.Close()
++			fi, err := f.Stat()
++			if err != nil || !fi.Mode().IsRegular() {
++				return ""
++			}
++			b, err := io.ReadAll(io.LimitReader(f, limit+1))
++			if err != nil || int64(len(b)) > limit {
++				return ""
++			}
++			return strings.TrimSuffix(string(b), "\n")
++		}
++		p.pin = strings.TrimSpace(read(*pin, 128))
++		raw, err := base64.RawStdEncoding.Strict().DecodeString(strings.TrimPrefix(p.pin, "SHA256:"))
++		if err != nil || len(raw) != 32 || !strings.HasPrefix(p.pin, "SHA256:") {
++			return nil, errors.New("SSH needs a trusted SHA256 fingerprint file")
++		}
++		p.command = read(*command, 16384)
++		if strings.TrimSpace(p.command) == "" || strings.ContainsRune(p.command, 0) {
++			return nil, errors.New("SSH needs a command file of 1 to 16384 bytes")
++		}
++		return p.run, nil
++	}
++}
++
++func (p peerSSH) run(parent context.Context, s *tsnet.Server, lc *local.Client) error {
++	ctx, cancel := context.WithTimeout(parent, p.timeout)
++	defer cancel()
++	conn, err := s.DialPeer(ctx, netip.AddrPortFrom(p.peer, 22))
++	if err != nil {
++		return errors.New("SSH: cannot reach the mapped peer on port 22")
++	}
++	err = p.exchange(ctx, conn, os.Stdin, os.Stdout, os.Stderr)
++	path := "unknown"
++	if st, e := lc.Status(ctx); e == nil {
++		for _, peer := range st.Peer {
++			if !slices.Contains(peer.TailscaleIPs, p.peer) || !peer.Active {
++				continue
++			}
++			switch {
++			case peer.CurAddr != "":
++				path = "direct"
++			case peer.PeerRelay != "":
++				path = "peer-relay"
++			case peer.Relay != "":
++				path = "derp"
++			}
++		}
++	}
++	fmt.Fprintln(os.Stderr, "peer path:", path)
++	if ctx.Err() != nil {
++		return errors.New("SSH canceled or timed out; check completion before retrying")
++	}
++	if err == nil || errors.As(err, new(peerExit)) {
++		fmt.Fprintln(os.Stderr, "SSH: remote exit status received")
++	}
++	return err
++}
++
++// exchange takes ownership of conn. Never reconnect or repeat an exec request.
++func (p peerSSH) exchange(ctx context.Context, conn net.Conn, in io.Reader, out, stderr io.Writer) error {
++	defer conn.Close()
++	stop := context.AfterFunc(ctx, func() { conn.Close() })
++	defer stop()
++	if ctx.Err() != nil {
++		return ctx.Err()
++	}
++	changed := false
++	cfg := &ssh.ClientConfig{
++		User: p.user,
++		HostKeyCallback: func(_ string, _ net.Addr, k ssh.PublicKey) error {
++			if ssh.FingerprintSHA256(k) != p.pin {
++				changed = true
++				return errors.New("unexpected host key")
++			}
++			return nil
++		},
++	}
++	c, ch, req, err := ssh.NewClientConn(conn, netip.AddrPortFrom(p.peer, 22).String(), cfg)
++	if err != nil {
++		if changed {
++			return errors.New("SSH: host key mismatch; verify the peer with its operator")
++		}
++		return errors.New("SSH: handshake or Tailscale SSH authorization failed")
++	}
++	client := ssh.NewClient(c, ch, req)
++	defer client.Close()
++	session, err := client.NewSession()
++	if err != nil {
++		return errors.New("SSH: session refused")
++	}
++	defer session.Close()
++	session.Stdin, session.Stdout, session.Stderr = in, out, stderr
++	if err := session.Run(p.command); err != nil {
++		var exit *ssh.ExitError
++		if errors.As(err, &exit) && exit.ExitStatus() > 0 && exit.ExitStatus() <= 255 {
++			return peerExit(exit.ExitStatus())
++		}
++		return errors.New("SSH: command or stream failed; check completion before retrying")
++	}
++	return nil
++}
+diff --git a/cmd/tailscaled/userspace_ssh_linux_test.go b/cmd/tailscaled/userspace_ssh_linux_test.go
+new file mode 100644
+index 0000000..02530cb
+--- /dev/null
++++ b/cmd/tailscaled/userspace_ssh_linux_test.go
+@@ -0,0 +1,151 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"bytes"
++	"context"
++	"crypto/ed25519"
++	"errors"
++	"flag"
++	"io"
++	"net"
++	"net/netip"
++	"os"
++	"strings"
++	"testing"
++	"time"
++
++	"golang.org/x/crypto/ssh"
++)
++
++func TestRelayPatchP26Peer(t *testing.T) {
++	_, key, err := ed25519.GenerateKey(nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	signer, err := ssh.NewSignerFromKey(key)
++	if err != nil {
++		t.Fatal(err)
++	}
++	pin := ssh.FingerprintSHA256(signer.PublicKey())
++	for _, mismatch := range []bool{true, false} {
++		t.Run(map[bool]string{true: "changed key", false: "binary and exit code"}[mismatch], func(t *testing.T) {
++			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
++			defer cancel()
++			l, err := net.Listen("tcp4", "127.0.0.1:0")
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer l.Close()
++			conn, err := net.Dial("tcp4", l.Addr().String())
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer conn.Close()
++			server, err := l.Accept()
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer server.Close()
++			command := "mailbox-test"
++			done := make(chan error, 1)
++			go func() {
++				defer server.Close()
++				config := &ssh.ServerConfig{NoClientAuth: true}
++				config.AddHostKey(signer)
++				sc, ch, req, err := ssh.NewServerConn(server, config)
++				if err != nil {
++					done <- err
++					return
++				}
++				defer sc.Close()
++				if mismatch {
++					done <- nil
++					return
++				}
++				go ssh.DiscardRequests(req)
++				c := <-ch
++				if c == nil || c.ChannelType() != "session" {
++					done <- errors.New("expected session")
++					return
++				}
++				stream, requests, err := c.Accept()
++				if err != nil {
++					done <- err
++					return
++				}
++				defer stream.Close()
++				r := <-requests
++				var request struct{ Command string }
++				if r == nil || r.Type != "exec" || ssh.Unmarshal(r.Payload, &request) != nil || request.Command != command {
++					done <- errors.New("expected one exec")
++					return
++				}
++				r.Reply(true, nil)
++				if _, err := io.Copy(stream, stream); err != nil {
++					done <- err
++					return
++				}
++				stream.Stderr().Write([]byte("diagnostic"))
++				_, err = stream.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{37}))
++				// Close the channel first. Keep the transport alive for window
++				// updates until the client has drained all output.
++				if err == nil {
++					err = stream.Close()
++					sc.Wait()
++				}
++				done <- err
++			}()
++			p := peerSSH{user: "test", peer: netip.MustParseAddr("100.64.0.1"), command: command, pin: pin}
++			if mismatch {
++				p.pin += "x"
++			}
++			var out, diag bytes.Buffer
++			data := bytes.Repeat([]byte{0, 1, 0xff, 0x0d, 0x0a}, 220000)
++			err = p.exchange(ctx, conn, bytes.NewReader(data), &out, &diag)
++			serverErr := <-done
++			if mismatch {
++				if serverErr == nil || err == nil || !strings.Contains(err.Error(), "host key mismatch") || out.Len()+diag.Len() != 0 {
++					t.Fatal("changed pin did not stop the handshake")
++				}
++				return
++			}
++			if serverErr != nil || err != peerExit(37) || !bytes.Equal(data, out.Bytes()) || diag.String() != "diagnostic" {
++				t.Fatalf("server=%v client=%v stdout bytes=%d stderr=%q", serverErr, err, out.Len(), diag.String())
++			}
++		})
++	}
++	d := t.TempDir()
++	if err := os.WriteFile(d+"/pin", []byte(pin+"\n"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(d+"/cmd", []byte("cat\n"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	fs := flag.NewFlagSet("test", flag.ContinueOnError)
++	validate := peerSSHFlags(fs)
++	if f, err := validate(); err != nil || f != nil {
++		t.Fatal("SSH enabled without flags")
++	}
++	if err := fs.Parse([]string{"--ssh-peer=100.64.0.1", "--ssh-user=test", "--ssh-command-file=" + d + "/cmd"}); err != nil {
++		t.Fatal(err)
++	}
++	if _, err := validate(); err == nil {
++		t.Fatal("missing pin accepted")
++	}
++	fs.Set("ssh-pin-file", d+"/pin")
++	if f, err := validate(); err != nil || f == nil {
++		t.Fatal("valid command rejected")
++	}
++	c, s := net.Pipe()
++	defer s.Close()
++	ctx, cancel := context.WithCancel(t.Context())
++	cancel()
++	if err := (peerSSH{}).exchange(ctx, c, nil, nil, nil); !errors.Is(err, context.Canceled) {
++		t.Fatal("canceled connection attempted")
++	}
++}

@@ -1,0 +1,60 @@
+name: tailscale-ws checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pkgs/tailscale-ws/**'
+      - 'scripts/*tailscale*'
+      - '.github/workflows/tailscale-ws-check.yml'
+  pull_request:
+    paths:
+      - 'scripts/*tailscale*'
+      - 'pkgs/tailscale-ws/**'
+      - '.github/workflows/tailscale-ws-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tailscale-ws-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the package and check both status interfaces
+        env:
+          PODCRATES_TAG: v0.88.0
+          CHECK_STATIC_SHA256: a7209385c2f083973b820d88dc5777d34955794fc4a4a5a9d9dba0048d777df3
+        run: |
+          set -eu
+          version=$(python3 -I scripts/pkg.py get pkgs/tailscale-ws version)
+          mkdir "$RUNNER_TEMP/fixtures"
+          export STATIC_PKGS_DOCKER_ARGS="-e TS_CHECK_FIXTURES=1 -v $RUNNER_TEMP/fixtures:/fixtures"
+          sh scripts/build.sh tailscale-ws "$version" "$ARCH" "$RUNNER_TEMP/out"
+          sh scripts/podcrates.sh check-static "$RUNNER_TEMP/check-static.sh"
+          CHECK_STATIC="$RUNNER_TEMP/check-static.sh" sh pkgs/tailscale-ws/check.sh \
+            "$RUNNER_TEMP/out/dist" "$version" "$ARCH" > "$RUNNER_TEMP/check-status.log" 2>&1 || {
+              cat "$RUNNER_TEMP/check-status.log"
+              exit 1
+            }
+          cat "$RUNNER_TEMP/check-status.log"
+          # This native Linux job needs the available counter, also when it is zero.
+          grep -Eq '^check: UDP receive counter [0-9]+ in status and debug metrics$' "$RUNNER_TEMP/check-status.log"
+      - name: Check read-only root, unknown UID, PTY and denied sockets
+        run: sh pkgs/tailscale-ws/check-restricted.sh "$RUNNER_TEMP/fixtures"

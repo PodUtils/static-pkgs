@@ -1,0 +1,484 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 03:37:57 +0000
+Subject: [PATCH] derp: Write queued packets as complete frames in one batch
+ (P25)
+
+Each call to Send flushes one packet. A burst of 12 packets thus needs
+12 WebSocket messages. Send the packets that are ready in one write.
+Keep the rate check for each frame. Do not wait for a second packet.
+Keep the first frame that does not fit for the next write.
+
+Reproduce with BenchmarkRelayPatchP25 in ./derp. Run TestRelayPatchP25
+in ./derp, ./derp/derphttp and ./wgengine/magicsock on each upgrade.
+---
+ derp/derp_client.go                         |   7 +-
+ derp/derphttp/derphttp_client.go            |  12 ++
+ derp/derphttp/relaypatch_batch_test.go      |  24 ++++
+ derp/relaypatch_batch.go                    |  64 +++++++++
+ derp/relaypatch_batch_test.go               | 150 ++++++++++++++++++++
+ wgengine/magicsock/derp.go                  |  18 ++-
+ wgengine/magicsock/relaypatch_batch.go      |  61 ++++++++
+ wgengine/magicsock/relaypatch_batch_test.go |  49 +++++++
+ 8 files changed, 376 insertions(+), 9 deletions(-)
+ create mode 100644 derp/derphttp/relaypatch_batch_test.go
+ create mode 100644 derp/relaypatch_batch.go
+ create mode 100644 derp/relaypatch_batch_test.go
+ create mode 100644 wgengine/magicsock/relaypatch_batch.go
+ create mode 100644 wgengine/magicsock/relaypatch_batch_test.go
+
+diff --git a/derp/derp_client.go b/derp/derp_client.go
+index bfd89b8..536e0d3 100644
+--- a/derp/derp_client.go
++++ b/derp/derp_client.go
+@@ -54,9 +54,10 @@ type Client struct {
+ 	isProber    bool
+ 	appName     string
+ 
+-	wmu  sync.Mutex // hold while writing to bw
+-	bw   *bufio.Writer
+-	rate *rate.Limiter // if non-nil, rate limiter to use
++	wmu     sync.Mutex // hold while writing to bw
++	bw      *bufio.Writer
++	sendBuf []byte        // empty scratch buffer for SendBatch, protected by wmu
++	rate    *rate.Limiter // if non-nil, rate limiter to use
+ 
+ 	// fwd buffers forward packet frames and writes them through
+ 	// Client.flush; see [Client.ForwardPacket].
+diff --git a/derp/derphttp/derphttp_client.go b/derp/derphttp/derphttp_client.go
+index befc61e..b5d266b 100644
+--- a/derp/derphttp/derphttp_client.go
++++ b/derp/derphttp/derphttp_client.go
+@@ -1016,6 +1016,18 @@ func (c *Client) Send(dstKey key.NodePublic, b []byte) error {
+ 	return err
+ }
+ 
++// SendBatch sends one batch. A failed write can be partial. Never replay it.
++func (c *Client) SendBatch(packets []derp.SendPacket) error {
++	client, _, err := c.connect(c.newContext(), "derphttp.Client.SendBatch")
++	if err != nil {
++		return err
++	}
++	if err = client.SendBatch(packets); err != nil {
++		c.closeForReconnect(client)
++	}
++	return err
++}
++
+ func (c *Client) registerPing(m derp.PingMessage, ch chan<- bool) {
+ 	c.mu.Lock()
+ 	defer c.mu.Unlock()
+diff --git a/derp/derphttp/relaypatch_batch_test.go b/derp/derphttp/relaypatch_batch_test.go
+new file mode 100644
+index 0000000..d8f4986
+--- /dev/null
++++ b/derp/derphttp/relaypatch_batch_test.go
+@@ -0,0 +1,24 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package derphttp
++
++import (
++	"errors"
++	"testing"
++
++	"tailscale.com/derp"
++)
++
++func TestRelayPatchP25SendError(t *testing.T) {
++	// Reject the packet before any network write. The error must reach
++	// magicsock and the next send must use a new connection.
++	c := &Client{client: new(derp.Client)}
++	if err := c.SendBatch([]derp.SendPacket{{Data: make([]byte, derp.MaxPacketSize+1)}}); err == nil || c.client != nil {
++		t.Fatal("lost send error or kept the failed client")
++	}
++	c.closed = true
++	if err := c.SendBatch([]derp.SendPacket{{}}); !errors.Is(err, ErrClientClosed) {
++		t.Fatalf("send after close = %v", err)
++	}
++}
+diff --git a/derp/relaypatch_batch.go b/derp/relaypatch_batch.go
+new file mode 100644
+index 0000000..1141bb3
+--- /dev/null
++++ b/derp/relaypatch_batch.go
+@@ -0,0 +1,64 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package derp
++
++import (
++	"fmt"
++
++	"tailscale.com/types/key"
++)
++
++// MaxSendBatchBytes includes the headers and keys. Use Send for a
++// larger packet. Keep each batch in one WebSocket message.
++const MaxSendBatchBytes = 16 << 10
++
++// SendPacket is one frame in a client write.
++type SendPacket struct {
++	Dst  key.NodePublic
++	Data []byte
++}
++
++// FrameSize returns the size of the complete DERP frame.
++func (p SendPacket) FrameSize() int {
++	return FrameHeaderLen + key.NodePublicRawLen + len(p.Data)
++}
++
++// SendBatch writes complete frames in order. It does not retain the packets.
++// As in Send, the server rate limit applies separately to each frame.
++func (c *Client) SendBatch(packets []SendPacket) error {
++	size := 0
++	for _, p := range packets {
++		if len(p.Data) > MaxPacketSize {
++			return fmt.Errorf("derp.SendBatch: packet too big: %d", len(p.Data))
++		}
++		size += p.FrameSize()
++		if size > MaxSendBatchBytes {
++			return fmt.Errorf("derp.SendBatch: batch too big: %d", size)
++		}
++	}
++	c.wmu.Lock()
++	defer c.wmu.Unlock()
++	buf := c.bw.AvailableBuffer()
++	if size > cap(buf) {
++		if c.sendBuf == nil {
++			c.sendBuf = make([]byte, 0, MaxSendBatchBytes)
++		}
++		buf = c.sendBuf
++	}
++	for _, p := range packets {
++		if c.rate != nil && !c.rate.AllowN(c.clock.Now(), p.FrameSize()) {
++			continue
++		}
++		buf = appendFrameHeader(buf, FrameSendPacket, uint32(key.NodePublicRawLen+len(p.Data)))
++		buf = p.Dst.AppendTo(buf)
++		buf = append(buf, p.Data...)
++	}
++	if len(buf) == 0 {
++		return nil
++	}
++	if _, err := c.bw.Write(buf); err != nil {
++		return err
++	}
++	return c.bw.Flush()
++}
+diff --git a/derp/relaypatch_batch_test.go b/derp/relaypatch_batch_test.go
+new file mode 100644
+index 0000000..276ec10
+--- /dev/null
++++ b/derp/relaypatch_batch_test.go
+@@ -0,0 +1,150 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package derp
++
++import (
++	"bufio"
++	"bytes"
++	"errors"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++
++	"github.com/coder/websocket"
++	"tailscale.com/net/wsconn"
++	"tailscale.com/tstest"
++	"tailscale.com/types/key"
++)
++
++type batchSink struct {
++	bytes.Buffer
++	writes int
++}
++
++func (s *batchSink) Write(p []byte) (int, error) {
++	s.writes++
++	return s.Buffer.Write(p)
++}
++
++func TestRelayPatchP25Frames(t *testing.T) {
++	var sink batchSink
++	c := &Client{bw: bufio.NewWriter(&sink), clock: &tstest.Clock{}}
++	first := SendPacket{key.NewNode().Public(), bytes.Repeat([]byte{1}, 1200)}
++	second := SendPacket{key.NewNode().Public(), bytes.Repeat([]byte{2}, MaxSendBatchBytes-first.FrameSize()-(SendPacket{}).FrameSize())}
++	big := SendPacket{first.Dst, make([]byte, MaxPacketSize)}
++	for _, packets := range [][]SendPacket{{first}, {first, second}, {second, first}} {
++		sink.Reset()
++		sink.writes = 0
++		if err := c.SendBatch(packets); err != nil {
++			t.Fatal(err)
++		}
++		if sink.writes != 1 {
++			t.Fatalf("writes = %d", sink.writes)
++		}
++		// Parse all frames in this one message, as in the Worker contract.
++		r := bufio.NewReader(bytes.NewReader(sink.Bytes()))
++		for _, p := range packets {
++			typ, size, err := ReadFrameHeader(r)
++			if err != nil || typ != FrameSendPacket || int(size) != p.FrameSize()-FrameHeaderLen {
++				t.Fatal("bad frame header")
++			}
++			if _, err := r.Discard(int(size)); err != nil {
++				t.Fatal(err)
++			}
++		}
++		if _, err := r.ReadByte(); err != io.EOF {
++			t.Fatal("trailing bytes")
++		}
++		var want bytes.Buffer
++		ref := &Client{bw: bufio.NewWriter(&want)}
++		for _, p := range packets {
++			if err := ref.Send(p.Dst, p.Data); err != nil {
++				t.Fatal(err)
++			}
++		}
++		if !bytes.Equal(want.Bytes(), sink.Bytes()) {
++			t.Fatal("incorrect framing or order")
++		}
++	}
++	sink.Reset()
++	for _, invalid := range [][]SendPacket{{second, first, first}, {big}, {{Data: make([]byte, MaxPacketSize+1)}}} {
++		if c.SendBatch(invalid) == nil || sink.Len() != 0 {
++			t.Fatal("invalid batch")
++		}
++	}
++	c.setSendRateLimiter(ServerInfoMessage{TokenBucketBytesPerSecond: 1, TokenBucketBytesBurst: first.FrameSize()})
++	if err := c.SendBatch([]SendPacket{first, first}); err != nil || sink.Len() != first.FrameSize() {
++		t.Fatal("rate limit")
++	}
++	c = &Client{bw: bufio.NewWriter(errBatchSink{})}
++	if err := c.SendBatch([]SendPacket{first}); !errors.Is(err, io.ErrClosedPipe) {
++		t.Fatalf("write error = %v", err)
++	}
++}
++
++type errBatchSink struct{}
++
++func (errBatchSink) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
++
++// Measure a group of packets through a local TLS WebSocket. The receiver
++// sends one byte back after it reads all the frames of a group.
++// The single SendBatch case is a comparison only. Magicsock uses Send.
++func BenchmarkRelayPatchP25(b *testing.B) {
++	for name, n := range map[string]int{"single": 1, "burst": 12} {
++		b.Run(name, func(b *testing.B) {
++			for _, mode := range []string{"Send", "SendBatch"} {
++				b.Run(mode, func(b *testing.B) {
++					packets := make([]SendPacket, n)
++					for i := range packets {
++						packets[i].Data = make([]byte, 1200)
++					}
++					srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++						ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{"derp"}})
++						if err != nil {
++							b.Error(err)
++							return
++						}
++						defer ws.CloseNow()
++						conn := wsconn.NetConn(r.Context(), ws, websocket.MessageBinary, "")
++						group := make([]byte, n*packets[0].FrameSize())
++						for {
++							if _, err := io.ReadFull(conn, group); err != nil {
++								return
++							}
++							if _, err := conn.Write([]byte{1}); err != nil {
++								return
++							}
++						}
++					}))
++					defer srv.Close()
++					ws, _, err := websocket.Dial(b.Context(), "wss"+strings.TrimPrefix(srv.URL, "https"), &websocket.DialOptions{HTTPClient: srv.Client(), Subprotocols: []string{"derp"}})
++					if err != nil {
++						b.Fatal(err)
++					}
++					defer ws.CloseNow()
++					conn := wsconn.NetConn(b.Context(), ws, websocket.MessageBinary, "")
++					c := &Client{bw: bufio.NewWriter(conn)}
++					b.SetBytes(int64(n * 1200))
++					var ack [1]byte
++					for b.Loop() {
++						if mode == "Send" {
++							for _, p := range packets {
++								if err := c.Send(p.Dst, p.Data); err != nil {
++									b.Fatal(err)
++								}
++							}
++						} else if err := c.SendBatch(packets); err != nil {
++							b.Fatal(err)
++						}
++						if _, err := io.ReadFull(conn, ack[:]); err != nil {
++							b.Fatal(err)
++						}
++					}
++				})
++			}
++		})
++	}
++}
+diff --git a/wgengine/magicsock/derp.go b/wgengine/magicsock/derp.go
+index a96013d..6ce3210 100644
+--- a/wgengine/magicsock/derp.go
++++ b/wgengine/magicsock/derp.go
+@@ -690,12 +690,16 @@ func (c *Conn) runDerpWriter(ctx context.Context, dc *derphttp.Client, ch <-chan
+ 		return
+ 	}
+ 
+-	for {
+-		select {
+-		case <-ctx.Done():
+-			return
+-		case wr := <-ch:
+-			err := dc.Send(wr.pubKey, wr.b)
++	var batch derpWriteBatch
++	for batch.fill(ctx, ch) {
++		var err error
++		if batch.n == 1 {
++			wr := batch.requests[0]
++			err = dc.Send(wr.pubKey, wr.b)
++		} else {
++			err = dc.SendBatch(batch.packets[:batch.n])
++		}
++		for _, wr := range batch.requests[:batch.n] {
+ 			if err != nil {
+ 				c.logf("magicsock: derp.Send(%v): %v", wr.addr, err)
+ 				metricSendDERPError.Add(1)
+@@ -707,6 +711,8 @@ func (c *Conn) runDerpWriter(ctx context.Context, dc *derphttp.Client, ch <-chan
+ 				c.metrics.outboundBytesDERPTotal.Add(int64(len(wr.b)))
+ 			}
+ 		}
++		clear(batch.requests[:batch.n])
++		clear(batch.packets[:batch.n])
+ 	}
+ }
+ 
+diff --git a/wgengine/magicsock/relaypatch_batch.go b/wgengine/magicsock/relaypatch_batch.go
+new file mode 100644
+index 0000000..e2437c3
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_batch.go
+@@ -0,0 +1,61 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"context"
++
++	"tailscale.com/derp"
++)
++
++// Limit the work under the DERP write lock, also for small packets.
++type derpWriteBatch struct {
++	requests [16]derpWriteRequest
++	packets  [16]derp.SendPacket
++	n        int
++	carry    derpWriteRequest
++	pending  bool
++}
++
++// fill waits only for the first packet. Keep the first frame that
++// does not fit for the next write. Never put it behind later packets.
++func (b *derpWriteBatch) fill(ctx context.Context, ch <-chan derpWriteRequest) bool {
++	if ctx.Err() != nil {
++		return false
++	}
++	b.n = 0
++	size := 0
++	for b.n < len(b.requests) {
++		var wr derpWriteRequest
++		if b.pending {
++			wr = b.carry
++			b.carry = derpWriteRequest{}
++			b.pending = false
++		} else if b.n == 0 {
++			select {
++			case <-ctx.Done():
++				return false
++			case wr = <-ch:
++			}
++		} else {
++			select {
++			case wr = <-ch:
++			default:
++				return true
++			}
++		}
++		p := derp.SendPacket{Dst: wr.pubKey, Data: wr.b}
++		size += p.FrameSize()
++		if b.n > 0 && size > derp.MaxSendBatchBytes {
++			b.carry, b.pending = wr, true
++			break
++		}
++		b.requests[b.n], b.packets[b.n] = wr, p
++		b.n++
++		if size >= derp.MaxSendBatchBytes || wr.isDisco {
++			break
++		}
++	}
++	return true
++}
+diff --git a/wgengine/magicsock/relaypatch_batch_test.go b/wgengine/magicsock/relaypatch_batch_test.go
+new file mode 100644
+index 0000000..756f095
+--- /dev/null
++++ b/wgengine/magicsock/relaypatch_batch_test.go
+@@ -0,0 +1,49 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++package magicsock
++
++import (
++	"context"
++	"testing"
++
++	"tailscale.com/derp"
++)
++
++func TestRelayPatchP25Queue(t *testing.T) {
++	ch := make(chan derpWriteRequest, 32)
++	var batch derpWriteBatch
++	check := func(n int, first byte) {
++		t.Helper()
++		if !batch.fill(t.Context(), ch) || batch.n != n {
++			t.Fatalf("got %d, want %d", batch.n, n)
++		}
++		for i, p := range batch.packets[:n] {
++			if p.Data[0] != first+byte(i) {
++				t.Fatal("out of order")
++			}
++		}
++	}
++	ch <- derpWriteRequest{b: []byte{0}}
++	check(1, 0)
++	for i, size := range []int{1200, 16000, derp.MaxPacketSize, 100, 100, 100} {
++		data := make([]byte, size)
++		data[0] = byte(i)
++		ch <- derpWriteRequest{b: data, isDisco: i == 4}
++	}
++	check(1, 0)
++	check(1, 1)
++	check(1, 2)
++	check(2, 3)
++	check(1, 5)
++	for i := range 17 {
++		ch <- derpWriteRequest{b: []byte{byte(i)}}
++	}
++	check(16, 0)
++	ctx, cancel := context.WithCancel(t.Context())
++	cancel()
++	if batch.fill(ctx, ch) {
++		t.Fatal("continued after cancellation")
++	}
++	check(1, 16)
++}

@@ -79,11 +79,17 @@ jobs:
             0|10) printf '%s\n' "$out" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "not a version: $out"; exit 1; } ;;
             20|21) printf '%s\n' "$out" | grep -Eqx '[A-Za-z0-9._-]+\.patch v[0-9]+\.[0-9]+\.[0-9]+' ||
                      { echo "not a patch and a tag: $out"; exit 1; } ;;
+            22) printf '%s\n' "$out" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+' || { echo "invalid tag"; exit 1; } ;;
             *) echo "bump-tailscale-ws.py failed with exit $rc: no change"; exit 1 ;;
           esac
+          if [ "$rc" -ge 20 ]; then
+            cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$PACKAGE $out (exit $rc)" >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           echo "out=$out" >> "$GITHUB_OUTPUT"
-      - name: No new tag, or a patch that does not apply
+      - name: No new tag, a patch conflict or a changed pin
         if: steps.bump.outputs.rc != '' && steps.bump.outputs.rc != '0'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,9 +99,9 @@ jobs:
           set -eu
           # issue TITLE FILE: update the body of the open issue TITLE, or open it.
           issue() {
-            num=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
-              --jq '.[] | select(.pull_request == null) | [.number, .title] | @tsv' |
-              awk -F '\t' -v t="$1" '$2 == t { print $1; exit }')
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+              --jq '.[] | select(.pull_request == null) | [.number, .title] | @tsv' > "$RUNNER_TEMP/issues.tsv"
+            num=$(awk -F '\t' -v t="$1" '$2 == t { print $1; exit }' "$RUNNER_TEMP/issues.tsv")
             if [ -n "$num" ]; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -F "body=@$2" > /dev/null
               echo "::warning::updated #$num: $1"
@@ -105,22 +111,25 @@ jobs:
             fi
           }
           case $RC in
-            20|21)
+            20|21|22)
               patch=${OUT% *} tag=${OUT#* }
               if [ "$RC" = 20 ]; then title="$PACKAGE: patch $patch does not apply to $tag"
-              else title="$PACKAGE: upstream took $patch"; fi
+              elif [ "$RC" = 21 ]; then title="$PACKAGE: check possible upstream fix for $patch"
+              else title="$PACKAGE: check upstream tag $OUT"; fi
               printf '\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
                 >> "$RUNNER_TEMP/report.md"
               issue "$title" "$RUNNER_TEMP/report.md"
-              echo "$title: no change, no release" ;;
+              echo "$title: no change, no release"
+              [ "$RC" != 22 ] || exit 1 ;;
             10)
               # A bump of this workflow with no release and no run: the
               # release failed (or its dispatch). Tell it by one issue.
               msg=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&path=pkgs/$PACKAGE/pkg.toml&per_page=1" \
                 --jq '.[0].commit.message')
               case $msg in *"(scheduled publish)"*) ;; *) echo "no new tag of upstream: $PACKAGE $OUT stays"; exit 0 ;; esac
-              if gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName' |
-                grep -Eqx "$PACKAGE-$(printf '%s' "$OUT" | sed 's/\./\\./g')(\.[0-9]+)?"; then
+              gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName,isDraft,isPrerelease \
+                --jq '.[] | select(.isDraft == false and .isPrerelease == false) | .tagName' > "$RUNNER_TEMP/releases.txt"
+              if grep -Eqx "$PACKAGE-$(printf '%s' "$OUT" | sed 's/\./\\./g')(\.[0-9]+)?" "$RUNNER_TEMP/releases.txt"; then
                 echo "no new tag of upstream: the release of $PACKAGE $OUT exists"; exit 0
               fi
               printf '%s\n\n%s\n\nRun: %s/%s/actions/runs/%s\n' \

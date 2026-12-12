@@ -165,17 +165,23 @@ grep -h '^+++ b/' /recipe/patches/*.patch | sed 's|^+++ b/||; s|/[^/]*$||' | sor
 tarch=$garch tarm=$garm
 [ -z "${PKG_CROSS:-}" ] || tarch=amd64 tarm=
 # shellcheck disable=SC2046 # one word for each package.
-GOARCH=$tarch GOARM=$tarm go test -count=1 -tags ts_debug_websockets -run '^TestRelayPatch' -v \
+GOARCH=$tarch GOARM=$tarm GOFLAGS="$GOFLAGS -tags=ts_debug_websockets" go test -count=1 -run '^TestRelayPatch' -v \
     $(cat /work/testpkgs.txt) > /work/test.log 2>&1 || { tail -n 80 /work/test.log >&2; die "a test of the patches fails"; }
 grep -E '^(--- |ok |FAIL|PASS)' /work/test.log
-n=$(echo "$PKG_PATCHES" | tr , '\n' | grep -c .)
-i=1
-while [ "$i" -le "$n" ]; do
-    # P1 must not match TestRelayPatchP10: a letter follows the number.
+# A patch can have several parts. Require a passing test per logical
+# patch, also after removing an obsolete patch from the middle.
+python3 -I /scripts/tailscale-ws-patches.py --pkg-toml /recipe/pkg.toml ids > /work/patch-ids
+[ -s /work/patch-ids ] || die "empty patch queue"
+while read -r i; do
     grep -q "^--- PASS: TestRelayPatchP${i}[^0-9]" /work/test.log || die "no passing test of the patch P$i"
-    i=$((i + 1))
-done
-say "the tests of the $n patches pass ($tarch)"
+done < /work/patch-ids
+say "the tests of $(wc -l < /work/patch-ids) patches pass ($tarch)"
+if [ "${TS_CHECK_FIXTURES:-0}" = 1 ]; then
+    # Only the native checks mount /fixtures. No test binary enters a release.
+    go test -c -tags ts_debug_websockets -o /fixtures/ ./cmd/tailscaled ./ssh/tailssh
+    go build -o /fixtures/restrict /recipe/restrict.go
+    go build -o /fixtures/check-profile /recipe/testprofile/main.go
+fi
 if [ -n "${PKG_CROSS:-}" ]; then
     mkdir /work/crosstest
     # shellcheck disable=SC2046 # one word for each package.
@@ -221,6 +227,10 @@ GOARCH=$garch GOARM=$garm go build -trimpath -buildvcs=false -tags ts_debug_webs
     -o /work/stage/bin/ ./cmd/tailscaled ./cmd/tailscale ./cmd/derper
 cd /
 b=/work/stage/bin
+if [ "${TS_CHECK_FIXTURES:-0}" = 1 ]; then
+    mkdir -p /fixtures/bin
+    cp "$b/tailscaled" /fixtures/bin/
+fi
 for f in tailscaled tailscale derper; do
     file "$b/$f"
     go version -m "$b/$f" | grep -qx "	build	GOARCH=$garch" || die "$f is not for GOARCH $garch"

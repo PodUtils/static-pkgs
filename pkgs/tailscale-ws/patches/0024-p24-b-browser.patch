@@ -1,0 +1,424 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 03:35:01 +0000
+Subject: [PATCH] cmd/tailscaled: check approval and the live map (P24b)
+
+The existing tsnet logger can repeat the login URL. Send the URL
+only once through the private channel. Bound the wait and require
+a self entry in a fresh map. Keep logout and local cleanup separate.
+
+Apply with P24a. Run TestRelayPatchP24 in cmd/tailscaled on Linux.
+The loopback coordinator checks the actual ephemeral request, the
+follow-up and node removal. No production account is necessary.
+
+diff --git a/cmd/tailscaled/browser_linux.go b/cmd/tailscaled/browser_linux.go
+new file mode 100644
+index 0000000..317e236
+--- /dev/null
++++ b/cmd/tailscaled/browser_linux.go
+@@ -0,0 +1,170 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"io"
++	"net/url"
++	"strings"
++	"time"
++
++	"tailscale.com/client/local"
++	"tailscale.com/ipn"
++	"tailscale.com/ipn/ipnstate"
++	"tailscale.com/tsnet"
++)
++
++type browserLogin struct {
++	require    bool
++	origin     string
++	private    io.Writer
++	status     io.Writer
++	shown      string
++	registered bool
++}
++
++func (b *browserLogin) update(st *ipnstate.Status, fresh bool) error {
++	if st == nil || !st.EphemeralRequested {
++		return errors.New("registration: missing ephemeral request")
++	}
++	if st.Ephemeral != nil && !*st.Ephemeral {
++		return errors.New("registration: server reports a persistent node; check server policy")
++	}
++	if raw := st.AuthURL; raw != "" {
++		if b.shown != "" {
++			if raw != b.shown || b.registered {
++				return errors.New("approval: expired; restart for fresh approval")
++			}
++			return nil
++		}
++		u, err := url.Parse(raw)
++		if err != nil || len(raw) > 4095 || u.User != nil || u.Fragment != "" || u.Path == "" || u.Scheme+"://"+u.Host != b.origin || !strings.HasPrefix(raw, b.origin+"/") || strings.IndexFunc(raw, func(r rune) bool { return r <= 32 || r >= 127 || r == '\\' }) >= 0 {
++			return errors.New("approval: unexpected browser origin or invalid URL")
++		}
++		if n, err := io.WriteString(b.private, raw+"\n"); err != nil || n != len(raw)+1 {
++			return errors.New("approval: cannot write private output")
++		}
++		b.shown = raw
++		fmt.Fprintln(b.status, "approval=pending")
++		return nil
++	}
++	if st.BackendState == ipn.Stopped.String() || b.registered && st.BackendState == ipn.NeedsLogin.String() {
++		return errors.New("registration: stopped; check authorization before restarting")
++	}
++	// Starting can persist until the first peer or DERP connection.
++	// Do not use that connection as the proof of registration.
++	active := st.BackendState == ipn.Starting.String() || st.BackendState == ipn.Running.String()
++	if !active || st.Self == nil || !st.Self.InNetworkMap || len(st.TailscaleIPs) == 0 || !fresh {
++		return nil
++	}
++	if b.require && st.Ephemeral == nil {
++		return errors.New("registration: no server report for ephemeral mode")
++	}
++	if b.shown == "" {
++		return errors.New("approval: no browser challenge; check server policy")
++	}
++	if !b.registered {
++		b.registered = true
++		ephemeral := "unknown"
++		if st.Ephemeral != nil {
++			ephemeral = "confirmed"
++		}
++		fmt.Fprintf(b.status, "approval=accepted registration=confirmed ephemeral=%s\n", ephemeral)
++	}
++	return nil
++}
++
++func serveBrowser(parent context.Context, s *tsnet.Server, limit time.Duration, require bool, origin string, private, status io.Writer, run func(context.Context, *tsnet.Server, *local.Client) error) error {
++	if parent.Err() != nil {
++		return context.Cause(parent)
++	}
++	ctx, cancel := context.WithCancel(parent)
++	b := browserLogin{require: require, origin: origin, private: private, status: status}
++	fmt.Fprintln(status, "approval=required restart=fresh-approval")
++	lc, err := s.LocalClient()
++	defer func() {
++		cancel()
++		result := "unconfirmed"
++		if b.registered {
++			stop, done := context.WithTimeout(context.Background(), 5*time.Second)
++			if lc.Logout(stop) == nil {
++				result = "acknowledged"
++			}
++			done()
++		}
++		s.Close()
++		fmt.Fprintf(status, "cleanup=closed logout=%s\n", result)
++	}()
++	if err != nil {
++		if ctx.Err() != nil {
++			return context.Cause(ctx)
++		}
++		return errors.New("startup: check network profile and temporary storage")
++	}
++	until := time.Now().Add(limit)
++	poll := time.NewTimer(0)
++	defer poll.Stop()
++	var finished chan error
++	var announced, connected bool
++	for {
++		select {
++		case <-ctx.Done():
++			return context.Cause(ctx)
++		case err := <-finished:
++			return err
++		case <-poll.C:
++		}
++		if !until.IsZero() && time.Now().After(until) {
++			if b.registered {
++				return errors.New("map: reconnect timeout; check approved route")
++			}
++			if b.shown != "" {
++				return errors.New("approval: timeout; restart for fresh approval")
++			}
++			return errors.New("control: timeout; check approved route")
++		}
++		read, done := context.WithTimeout(ctx, 2*time.Second)
++		st, err := lc.StatusWithoutPeers(read)
++		done()
++		if ctx.Err() != nil {
++			return context.Cause(ctx)
++		}
++		if err != nil {
++			return errors.New("startup: in-process status unavailable")
++		}
++		fresh := s.MapFresh()
++		if err := b.update(st, fresh); err != nil {
++			return err
++		}
++		if !b.registered {
++			poll.Reset(100 * time.Millisecond)
++			continue
++		}
++		if !announced || fresh != connected {
++			connected = fresh
++			if fresh {
++				fmt.Fprintln(status, "map=fresh")
++				until = time.Time{}
++			} else {
++				fmt.Fprintln(status, "map=stale reconnect=pending")
++				until = time.Now().Add(limit)
++			}
++		}
++		if !announced {
++			announced = true
++			if run != nil {
++				finished = make(chan error, 1)
++				go func() { finished <- run(ctx, s, lc) }()
++			} else {
++				fmt.Fprintln(status, "peer=untested service=untested")
++			}
++		}
++		poll.Reset(time.Second)
++	}
++}
+diff --git a/cmd/tailscaled/userspace_linux_test.go b/cmd/tailscaled/userspace_linux_test.go
+new file mode 100644
+index 0000000..2fbfd22
+--- /dev/null
++++ b/cmd/tailscaled/userspace_linux_test.go
+@@ -0,0 +1,229 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"bytes"
++	"context"
++	"errors"
++	"io"
++	"log"
++	"net"
++	"net/http/httptest"
++	"net/netip"
++	"os"
++	"path/filepath"
++	"strings"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"golang.org/x/sys/unix"
++	"tailscale.com/client/local"
++	"tailscale.com/ipn"
++	"tailscale.com/ipn/ipnstate"
++	"tailscale.com/ipn/store/mem"
++	"tailscale.com/net/netmon"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tsnet"
++	"tailscale.com/tstest/integration/testcontrol"
++	"tailscale.com/types/logger"
++)
++
++type approvalSink func([]byte) (int, error)
++
++func (f approvalSink) Write(p []byte) (int, error) { return f(p) }
++
++func quietLogin(t *testing.T) {
++	old := log.Writer()
++	log.SetOutput(io.Discard)
++	t.Cleanup(func() { log.SetOutput(old) })
++}
++
++func TestRelayPatchP24Browser(t *testing.T) {
++	quietLogin(t)
++	t.Setenv("TS_AUTHKEY", "unused")
++	t.Setenv("TS_AUTH_KEY", "unused")
++	t.Setenv("TS_CLIENT_ID", "unused")
++	var followup atomic.Bool
++	control := &testcontrol.Server{RequireAuth: true, Ephemeral: new(true), DERPMap: &tailcfg.DERPMap{}, Logf: logger.Discard,
++		OnEphemeralRegister: func(requested, follow bool) {
++			if follow {
++				followup.Store(requested)
++			}
++		}}
++	control.HTTPTestServer = httptest.NewUnstartedServer(control)
++	control.HTTPTestServer.Start()
++	defer control.HTTPTestServer.Close()
++	origin := control.HTTPTestServer.URL
++	s := &tsnet.Server{BrowserOnly: true, Ephemeral: true, Store: new(mem.Store), ControlURL: origin, Dir: t.TempDir(), Logf: logger.Discard, UserLogf: logger.Discard}
++	var status bytes.Buffer
++	count := 0
++	private := approvalSink(func(p []byte) (int, error) {
++		count++
++		if !control.CompleteAuth(strings.TrimSpace(string(p))) {
++			return 0, errors.New("challenge rejected")
++		}
++		return len(p), nil
++	})
++	err := serveBrowser(t.Context(), s, 15*time.Second, true, origin, private, &status, func(ctx context.Context, s *tsnet.Server, lc *local.Client) error {
++		if control.NumNodes() != 1 || !followup.Load() {
++			return errors.New("missing ephemeral followup")
++		}
++		if _, err := s.DialPeer(ctx, netip.MustParseAddrPort("127.0.0.1:1")); err == nil {
++			return errors.New("unmapped peer accepted")
++		}
++		return nil
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if count != 1 || control.NumNodes() != 0 {
++		t.Fatal("approval count or logout failed")
++	}
++	for _, part := range []string{"registration=confirmed", "ephemeral=confirmed", "map=fresh", "logout=acknowledged"} {
++		if !strings.Contains(status.String(), part) {
++			t.Errorf("missing %s", part)
++		}
++	}
++	if strings.Contains(status.String(), origin) {
++		t.Fatal("approval URL in diagnostics")
++	}
++}
++
++func TestRelayPatchP24Approval(t *testing.T) {
++	const origin = "https://login.tailscale.com"
++	var output bytes.Buffer
++	b := browserLogin{origin: origin, private: &output, status: io.Discard}
++	st := &ipnstate.Status{EphemeralRequested: true}
++	for _, u := range []string{origin + ".example/a", origin + "@example.org/a", "http://login.tailscale.com/a", origin + "/a\n", origin + ":9443/a", origin + "/a#x"} {
++		st.AuthURL = u
++		if b.update(st, false) == nil || output.Len() != 0 {
++			t.Fatal("accepted invalid challenge")
++		}
++	}
++	st.AuthURL = origin + "/a"
++	for range 3 {
++		if err := b.update(st, false); err != nil {
++			t.Fatal(err)
++		}
++	}
++	st.AuthURL = origin + "/b"
++	if b.update(st, false) == nil || output.String() != origin+"/a\n" {
++		t.Fatal("challenge repeated or changed")
++	}
++	st.AuthURL = ""
++	st.BackendState = ipn.Running.String()
++	if err := b.update(st, true); err != nil || b.registered {
++		t.Fatal("Running alone is insufficient")
++	}
++	st.Self = &ipnstate.PeerStatus{InNetworkMap: true}
++	st.TailscaleIPs = []netip.Addr{netip.MustParseAddr("100.64.0.1")}
++	if err := b.update(st, false); err != nil || b.registered {
++		t.Fatal("accepted stale map")
++	}
++	b.require = true
++	if b.update(st, true) == nil || b.registered {
++		t.Fatal("accepted missing report")
++	}
++	st.Ephemeral = new(false)
++	if b.update(st, true) == nil || b.registered {
++		t.Fatal("accepted persistent identity")
++	}
++}
++
++func TestRelayPatchP24Profile(t *testing.T) {
++	dir := filepath.Join(t.TempDir(), "profile")
++	lock, err := lockProfile(dir)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err := lockProfile(dir); err == nil {
++		t.Fatal("duplicate lock")
++	}
++	lock.Close()
++	again, err := lockProfile(dir)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer again.Close()
++	if _, err := privateOutput(2); err == nil {
++		t.Fatal("accepted stderr")
++	}
++	if _, err := privateOutput(int(again.Fd())); err == nil {
++		t.Fatal("accepted invalid descriptor")
++	}
++	for _, args := range [][]string{nil, {"--profile=relay"}, {"--profile=standard", "--control-relay=wss://example.org"}, {"--profile=standard", "--timeout=0s"}} {
++		if userspace(t.Context(), args) == nil {
++			t.Fatal("accepted invalid profile")
++		}
++	}
++	if _, err := os.Stat(dir); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestRelayPatchP24Network(t *testing.T) {
++	var out bytes.Buffer
++	st := &netmon.State{}
++	if reportNetwork(&out, st, true, false) != nil || !strings.Contains(out.String(), "unavailable") || st.AnyInterfaceUp() {
++		t.Fatal("unknown snapshot")
++	}
++	st.Interface = map[string]netmon.Interface{"lo": {Interface: &net.Interface{Flags: net.FlagLoopback | net.FlagUp}}}
++	if reportNetwork(&out, st, true, false) == nil || !strings.Contains(out.String(), "loopback-only") {
++		t.Fatal("unusable route")
++	}
++	if reportNetwork(&out, st, true, true) != nil || st.AnyInterfaceUp() || st.DefaultRouteInterface != "" {
++		t.Fatal("proxy changed interface state")
++	}
++}
++
++func TestRelayPatchP24PrivatePipe(t *testing.T) {
++	r, w, err := os.Pipe()
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer r.Close()
++	defer w.Close()
++	fd, err := unix.Dup(int(w.Fd()))
++	if err != nil {
++		t.Fatal(err)
++	}
++	w.Close()
++	f, err := privateOutput(fd)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err := (privateChannel{f}).Write([]byte("test")); err != nil {
++		t.Fatal(err)
++	}
++	if data, err := io.ReadAll(r); err != nil || string(data) != "test" {
++		t.Fatal("bad pipe write")
++	}
++}
++
++func TestRelayPatchP24Cancel(t *testing.T) {
++	quietLogin(t)
++	ctx, cancel := context.WithCancel(t.Context())
++	cancel()
++	if err := serveBrowser(ctx, nil, time.Second, true, "", io.Discard, io.Discard, nil); !errors.Is(err, context.Canceled) {
++		t.Fatal("canceled startup")
++	}
++	control := &testcontrol.Server{RequireAuth: true, DERPMap: &tailcfg.DERPMap{}, Logf: logger.Discard}
++	control.HTTPTestServer = httptest.NewUnstartedServer(control)
++	control.HTTPTestServer.Start()
++	defer control.HTTPTestServer.Close()
++	origin := control.HTTPTestServer.URL
++	s := &tsnet.Server{BrowserOnly: true, Ephemeral: true, Store: new(mem.Store), ControlURL: origin, Dir: t.TempDir(), Logf: logger.Discard, UserLogf: logger.Discard}
++	ctx, stop := context.WithCancel(t.Context())
++	defer stop()
++	var status bytes.Buffer
++	private := approvalSink(func(p []byte) (int, error) { stop(); return len(p), nil })
++	err := serveBrowser(ctx, s, 15*time.Second, true, origin, private, &status, nil)
++	if !errors.Is(err, context.Canceled) || !strings.Contains(status.String(), "logout=unconfirmed") || strings.Contains(status.String(), "registration=confirmed") || strings.Contains(status.String(), origin) {
++		t.Fatal("cancel during approval failed")
++	}
++}

@@ -1,0 +1,188 @@
+This file covers the patched Tailscale package and its release checks. Run Go tests in the patched upstream tree.
+
+# T-045: Report kernel UDP receive drops in status JSON
+
+**Source:** Pull request #54
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** S
+**Status:** done
+
+## Problem
+
+Scripts cannot tell a known zero from a host with no kernel drop metric.
+
+## Premise
+
+P9 reads the process counter. The PR tests the same value through the CLI.
+
+## Approach
+
+Read the P9 snapshot. Check the builder, exact JSON integers and idle daemon metrics.
+
+## Prove
+
+`go test -tags ts_debug_websockets -run TestRelayPatchP20 ./wgengine/magicsock`
+
+## Done
+
+2026-12-12. P20 passed its JSON tests. The native amd64 daemon and
+CLI reported the same zero in both interfaces. The arm64 emulator had
+no socket counter. Both interfaces omitted the value.
+
+# T-046: Select a control transport for one approved destination (GitHub #55)
+
+**Source:** GitHub #55
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** partial
+
+## Problem
+
+An HTTPS proxy can permit key retrieval and reject the control upgrade. A DERP connection cannot perform login.
+
+## Premise
+
+The report used a separate supervisor and six proxy settings. The TCP forward and DERP endpoints have different protocols.
+
+## Approach
+
+Keep the provider proxy and trust roots. Scope the approved relay to the control origin. Bound attempts and stop at a denial. Test Noise through a local proxy.
+
+## Prove
+
+`go test -tags ts_debug_websockets -run TestRelayPatchP23 ./control/controlclient ./net/controlrelay`
+
+# T-047: Separate ephemeral enrollment from service state (GitHub #56)
+
+**Source:** GitHub #56
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** partial
+
+## Problem
+
+A service needs explicit ephemeral browser login, durable settings and truthful restart and removal status.
+
+## Premise
+
+The server can omit the ephemeral bit. A memory store needs fresh approval after a restart.
+
+## Approach
+
+Separate requested and reported state. Refuse file-backed identity in explicit ephemeral mode. Check approval, logout, abrupt stop and restart.
+
+## Prove
+
+`go test -tags ts_debug_websockets -run TestRelayPatchP22 ./cmd/tailscaled ./tstest/integration`
+
+# T-048: Reduce repeated SSH account lookups for an unknown UID (GitHub #57)
+
+**Source:** GitHub #57
+**Category:** defect
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** partial
+
+## Problem
+
+A successful SSH session can print four getent failures for one account that has no passwd entry.
+
+## Premise
+
+The report used a read-only root and UID 12345. The existing fallback can run a command.
+
+## Approach
+
+Preserve account and policy checks. Separate absent records from resolver errors. Test commands and PTY use.
+
+## Prove
+
+`go test -tags ts_debug_websockets -run TestRelayPatchP21 ./util/osuser ./ssh/tailssh`
+
+# T-049: Enroll and use a userspace node in one command (GitHub #58)
+
+**Source:** GitHub #58
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** L
+**Status:** partial
+
+## Problem
+
+A host can deny both Unix sockets and route netlink. The client needs private browser approval without a reusable key, an approved control route, fresh map and independent service proof.
+
+## Premise
+
+The report covers a test coordinator on loopback. That does not prove a live map or a mailbox reply.
+
+## Approach
+
+Use an in-process client. Lock the profile, protect the approval channel and bound startup. Check one pinned SSH command without replay. Test denial and cleanup. Record live service, recovery, release and rollback evidence separately.
+
+## Prove
+
+`go test -tags ts_debug_websockets -run "TestRelayPatchP(24|26)" ./cmd/tailscaled ./tsnet`
+
+# T-050: Reduce writes for queued DERP traffic
+
+**Source:** Owner request
+**Category:** feature
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** partial
+
+## Problem
+
+Each per-packet write increases work under load. A large WebSocket message can disconnect an older peer.
+
+## Premise
+
+The relay uses bounded batches of complete frames. Live path rates vary by route.
+
+## Approach
+
+Batch only queued sends. Bound work and preserve order. Test light and heavy traffic. Compare the same routes before and after the change.
+
+## Prove
+
+`go test -tags ts_debug_websockets -run TestRelayPatchP25 ./derp ./derp/derphttp ./wgengine/magicsock`
+
+# T-051: Check upstream drift and replay patch changes
+
+**Source:** Owner request
+**Category:** chore
+**Milestone:** M3
+**Priority:** P2
+**Effort:** M
+**Status:** done
+
+## Problem
+
+A clean patch application alone cannot verify the upstream pin or the tree that a replacement patch produces.
+
+## Premise
+
+The scheduled job reads a stable tag and tests patches before publication.
+
+## Approach
+
+Check source identity, queue coverage and stable tag drift. Reproduce a replacement from the pinned commit and verify its tree.
+
+## Prove
+
+`python3 -I scripts/bump_tailscale_ws_test.py`
+
+## Done
+
+2026-12-12. The offline tests passed. The live check matched v1.106.5
+and its commit. The preparation tool replayed the queue from that commit.
+See `docs/maintenance.md` for the checks on each update.

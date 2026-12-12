@@ -2,7 +2,7 @@
 
 Each GitHub issue of `PodUtils/static-pkgs`, with its kind and entries.
 `TODO/github.txt` lists the numbers. `TODO/RULES.md`, section 4, gives
-the rules. #45 are pull requests (the code of T-044, GitHub #43).
+the rules. #45, #53 and #54 are pull requests.
 
 | Issue | Kind | Subject | State | Entries |
 | --- | --- | --- | --- | --- |
@@ -57,3 +57,7 @@ the rules. #45 are pull requests (the code of T-044, GitHub #43).
 | #50 | request | [gh action] requested | closed | - |
 | #51 | request | [gh action] requested | closed | - |
 | #52 | request | [gh action] requested | closed | - |
+| #55 | report | Select a control transport for one approved destination | open | T-046 |
+| #56 | report | Separate ephemeral enrollment from service state | open | T-047 |
+| #57 | report | Reduce repeated SSH account lookups for an unknown UID | open | T-048 |
+| #58 | report | Enroll and use a userspace node in one command | open | T-049 |

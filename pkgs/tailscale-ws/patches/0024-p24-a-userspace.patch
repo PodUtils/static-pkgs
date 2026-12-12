@@ -1,0 +1,418 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 03:35:00 +0000
+Subject: [PATCH] cmd/tailscaled: add a private userspace session (P24a)
+
+Upstream needs a local daemon socket. The daemon stops before login
+when the host denies AF_UNIX and NETLINK_ROUTE (GitHub #58).
+Use tsnet and its in-process LocalAPI. Keep unknown network state
+separate from the permission to try the selected route. Do not open
+a local proxy. Give each session a private memory store and a lock.
+
+Apply with P24b. Run TestRelayPatchP24Browser under both socket
+restrictions. Remove both patches when the upstream client supports
+the same startup, private approval and lifecycle checks.
+
+diff --git a/cmd/tailscaled/userspace_linux.go b/cmd/tailscaled/userspace_linux.go
+new file mode 100644
+index 0000000..14bb03a
+--- /dev/null
++++ b/cmd/tailscaled/userspace_linux.go
+@@ -0,0 +1,215 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"cmp"
++	"context"
++	"errors"
++	"flag"
++	"fmt"
++	"io"
++	"log"
++	"net/url"
++	"os"
++	"os/signal"
++	"path/filepath"
++	"strings"
++	"syscall"
++	"time"
++
++	"golang.org/x/net/http/httpproxy"
++	"golang.org/x/sys/unix"
++	"tailscale.com/client/local"
++	"tailscale.com/envknob"
++	"tailscale.com/ipn"
++	"tailscale.com/ipn/store/mem"
++	"tailscale.com/net/controlrelay"
++	"tailscale.com/net/netmon"
++	"tailscale.com/tsnet"
++	"tailscale.com/types/logger"
++)
++
++var userspaceFlags func(*flag.FlagSet) func() (func(context.Context, *tsnet.Server, *local.Client) error, error)
++var userspaceCapabilities string
++var userspaceCommand = func(args []string) error {
++	// Standard log output can contain proxy credentials and upstream URLs.
++	log.SetOutput(io.Discard)
++	envknob.SetNoLogsNoSupport()
++	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
++	err := userspace(ctx, args)
++	stop()
++	if err != nil {
++		var result interface{ ExitCode() int }
++		if errors.As(err, &result) {
++			os.Exit(result.ExitCode())
++		}
++		fmt.Fprintln(os.Stderr, err)
++		os.Exit(1)
++	}
++	return nil
++}
++
++func init() { subCommands["userspace"] = &userspaceCommand }
++
++func userspace(ctx context.Context, args []string) error {
++	fs := flag.NewFlagSet("userspace", flag.ContinueOnError)
++	fs.SetOutput(io.Discard)
++	require := fs.Bool("require-ephemeral-report", false, "require an explicit ephemeral report in the map")
++	caps := fs.Bool("capabilities", false, "show capabilities without dialing")
++	profile := fs.String("profile", "", "approved control route (standard or relay)")
++	endpoint := fs.String("control-relay", "", "approved control relay origin (wss)")
++	token := fs.String("relay-token-file", "", "private control relay admission file")
++	fd := fs.Int("approval-fd", 0, "private pipe descriptor (default /dev/tty)")
++	timeout := fs.Duration("timeout", 5*time.Minute, "maximum wait for a fresh map")
++	var run func(context.Context, *tsnet.Server, *local.Client) error
++	var validate func() (func(context.Context, *tsnet.Server, *local.Client) error, error)
++	if userspaceFlags != nil {
++		validate = userspaceFlags(fs)
++	}
++	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
++		if errors.Is(err, flag.ErrHelp) {
++			fs.SetOutput(os.Stderr)
++			fs.PrintDefaults()
++			return nil
++		}
++		return errors.New("startup: check userspace --help")
++	}
++	if *caps {
++		fmt.Println("userspace-v1 browser ephemeral in-process standard relay", userspaceCapabilities)
++		return nil
++	}
++	if validate != nil {
++		var err error
++		run, err = validate()
++		if err != nil {
++			return err
++		}
++	}
++	if *timeout <= 0 || *timeout > 10*time.Minute {
++		return errors.New("startup: specify a positive timeout of at most 10 minutes")
++	}
++	s := &tsnet.Server{BrowserOnly: true, Ephemeral: true, Store: new(mem.Store), Hostname: "userspace", ControlURL: ipn.DefaultControlURL, Logf: logger.Discard, UserLogf: logger.Discard}
++	target := s.ControlURL
++	switch *profile {
++	case "standard":
++		if *endpoint != "" || *token != "" {
++			return errors.New("startup: standard profile forbids relay options")
++		}
++	case "relay":
++		route, err := controlrelay.New(s.ControlURL, *endpoint, *token)
++		if err != nil {
++			return errors.New("startup: check control relay origin and private admission file")
++		}
++		s.ControlRelay = route
++		target = "https" + strings.TrimPrefix(*endpoint, "wss")
++	default:
++		return errors.New("startup: select an approved profile")
++	}
++	proxy := httpproxy.FromEnvironment()
++	proxy.NoProxy = cmp.Or(os.Getenv("NO_PROXY"), proxy.NoProxy)
++	proxy.HTTPSProxy = cmp.Or(os.Getenv("HTTPS_PROXY"), proxy.HTTPSProxy, os.Getenv("ALL_PROXY"), os.Getenv("all_proxy"))
++	u, _ := url.Parse(target)
++	p, err := proxy.ProxyFunc()(u)
++	if err != nil {
++		return errors.New("startup: check provider proxy")
++	}
++	s.CheckNetwork = func(st *netmon.State, static bool) error {
++		return reportNetwork(os.Stderr, st, static, p != nil)
++	}
++	lock, err := lockProfile(filepath.Join(os.TempDir(), fmt.Sprintf("tailscaled-userspace-%d", os.Geteuid())))
++	if err != nil {
++		return err
++	}
++	defer lock.Close()
++	output, err := privateOutput(*fd)
++	if err != nil {
++		return err
++	}
++	defer output.Close()
++	s.Dir, err = os.MkdirTemp("", "tailscaled-session-")
++	if err != nil {
++		return errors.New("startup: provide writable temporary storage")
++	}
++	defer func() {
++		if os.RemoveAll(s.Dir) != nil {
++			fmt.Fprintln(os.Stderr, "cleanup=temporary-directory-retained")
++		}
++	}()
++	ctx, cancel := context.WithCancelCause(ctx)
++	defer cancel(nil)
++	s.ControlError = func(err error) { cancel(err) }
++	return serveBrowser(ctx, s, *timeout, *require, "https://login.tailscale.com", privateChannel{output}, os.Stderr, run)
++}
++
++func lockProfile(path string) (*os.File, error) {
++	failure := errors.New("startup: check the private profile directory and stop any active session")
++	if err := os.Mkdir(path, 0700); err != nil && !os.IsExist(err) {
++		return nil, failure
++	}
++	fd, err := unix.Open(path, unix.O_CLOEXEC|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_RDONLY, 0)
++	if err != nil {
++		return nil, failure
++	}
++	var st unix.Stat_t
++	if unix.Fstat(fd, &st) != nil || st.Uid != uint32(os.Geteuid()) || st.Mode&0777 != 0700 || unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB) != nil {
++		unix.Close(fd)
++		return nil, failure
++	}
++	return os.NewFile(uintptr(fd), "profile"), nil
++}
++
++type privateChannel struct{ file *os.File }
++
++func (p privateChannel) Write(data []byte) (int, error) {
++	defer p.file.Close()
++	fd := int(p.file.Fd())
++	if err := unix.SetNonblock(fd, true); err != nil {
++		return 0, err
++	}
++	return unix.Write(fd, data)
++}
++
++func privateOutput(fd int) (*os.File, error) {
++	if fd == 0 {
++		if f, err := os.OpenFile("/dev/tty", os.O_WRONLY, 0); err == nil {
++			if _, err := unix.IoctlGetTermios(int(f.Fd()), unix.TCGETS); err == nil {
++				return f, nil
++			}
++			f.Close()
++		}
++	} else if fd >= 3 {
++		name, _ := os.Readlink(fmt.Sprintf("/proc/self/fd/%d", fd))
++		out, _ := os.Readlink("/proc/self/fd/1")
++		diag, _ := os.Readlink("/proc/self/fd/2")
++		if strings.HasPrefix(name, "pipe:[") && name != out && name != diag {
++			flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
++			if err == nil && flags&unix.O_ACCMODE == unix.O_WRONLY {
++				return os.NewFile(uintptr(fd), "approval"), nil
++			}
++		}
++	}
++	return nil, errors.New("approval: supply a private terminal or writable anonymous pipe")
++}
++
++func reportNetwork(w io.Writer, st *netmon.State, static, proxy bool) error {
++	state := "unavailable"
++	if st.AnyInterfaceUp() {
++		state = "addressed"
++	} else if len(st.Interface) > 0 {
++		state = "loopback-only"
++		for _, i := range st.Interface {
++			if !i.IsLoopback() && i.IsUp() {
++				state = "no-external-address"
++			}
++		}
++	}
++	fmt.Fprintf(w, "startup=userspace interfaces=%s monitor=%t proxy-configured=%t\n", state, !static, proxy)
++	if !st.AnyInterfaceUp() && len(st.Interface) > 0 && !proxy {
++		return errors.New("startup: no external address or configured proxy")
++	}
++	return nil
++}
+diff --git a/health/health.go b/health/health.go
+index 30eb312..b2ddcf7 100644
+--- a/health/health.go
++++ b/health/health.go
+@@ -735,6 +735,13 @@ func (t *Tracker) SetOutOfPollNetMap() {
+ 	t.selfCheckLocked()
+ }
+ 
++// MapFresh reports whether a live stream delivered a recent response.
++func (t *Tracker) MapFresh(limit time.Duration) bool {
++	t.mu.Lock()
++	defer t.mu.Unlock()
++	return t.inMapPoll && !t.lastStreamedMapResponse.IsZero() && t.now().Sub(t.lastStreamedMapResponse) < limit
++}
++
+ // GetInPollNetMap reports whether the client has an open
+ // HTTP long poll open to the control plane.
+ func (t *Tracker) GetInPollNetMap() bool {
+diff --git a/ipn/ipnlocal/local.go b/ipn/ipnlocal/local.go
+index 57412e8..b0319c9 100644
+--- a/ipn/ipnlocal/local.go
++++ b/ipn/ipnlocal/local.go
+@@ -1187,7 +1187,7 @@ func (b *LocalBackend) shouldPauseControlClientLocked(prefs ipn.PrefsView) bool
+ 	}
+ 
+ 	networkUp := b.interfaceState.AnyInterfaceUp()
+-	pauseForNetwork := !networkUp && !testenv.InTest() && !envknob.AssumeNetworkUp()
++	pauseForNetwork := !networkUp && !testenv.InTest() && !envknob.AssumeNetworkUp() && !b.NetMon().Unmonitored()
+ 	if pauseForNetwork {
+ 		return true
+ 	}
+diff --git a/net/netmon/netmon.go b/net/netmon/netmon.go
+index f7e432d..bb8d2b1 100644
+--- a/net/netmon/netmon.go
++++ b/net/netmon/netmon.go
+@@ -76,10 +76,11 @@ type Monitor struct {
+ 	b       *eventbus.Client
+ 	changed *eventbus.Publisher[ChangeDelta]
+ 
+-	om     osMon         // nil means not supported on this platform; its methods must not be called with mu held
+-	change chan bool     // send false to wake poller, true to also force ChangeDeltas be sent
+-	stop   chan struct{} // closed on Stop
+-	static bool          // static Monitor that doesn't actually monitor
++	om          osMon         // nil means not supported on this platform; its methods must not be called with mu held
++	change      chan bool     // send false to wake poller, true to also force ChangeDeltas be sent
++	stop        chan struct{} // closed on Stop
++	unmonitored bool
++	static      bool // static Monitor that doesn't actually monitor
+ 
+ 	mu           syncs.Mutex // guards all following fields
+ 	cbs          set.HandleSet[ChangeFunc]
+@@ -421,6 +422,17 @@ func NewStatic() *Monitor {
+ 	return m
+ }
+ 
++// NewUnmonitored permits userspace dials without a live interface monitor.
++// Keep each interface and route field as reported by the system.
++func NewUnmonitored() *Monitor {
++	m := NewStatic()
++	m.unmonitored = true
++	return m
++}
++
++// Unmonitored reports whether interface data cannot gate a dial.
++func (m *Monitor) Unmonitored() bool { return m != nil && m.unmonitored }
++
+ // InterfaceState returns the latest snapshot of the machine's network
+ // interfaces.
+ //
+diff --git a/tsnet/tsnet.go b/tsnet/tsnet.go
+index 7582731..e16c241 100644
+--- a/tsnet/tsnet.go
++++ b/tsnet/tsnet.go
+@@ -260,6 +260,14 @@ type Server struct {
+ 	// If empty, the binary name is used.
+ 	Hostname string
+ 
++	// BrowserOnly uses a private approval channel and no log upload.
++	// The caller must supply an ephemeral memory store and read LocalAPI.
++	BrowserOnly bool
++
++	// CheckNetwork checks the initial snapshot before any control dial.
++	// The second parameter is true without a live monitor.
++	CheckNetwork func(*netmon.State, bool) error
++
+ 	// UserLogf, if non-nil, specifies the logger to use for logs generated by
+ 	// the Server itself intended to be seen by the user such as the AuthURL for
+ 	// login and status updates. If unset, log.Printf is used.
+@@ -473,6 +481,27 @@ func (s *Server) HTTPClient() *http.Client {
+ 	return &http.Client{Transport: tr}
+ }
+ 
++// MapFresh reports whether the control stream has recent data after Start.
++func (s *Server) MapFresh() bool {
++	return s.sys.HealthTracker.Get().MapFresh(2 * time.Minute)
++}
++
++// DialPeer connects through the netstack only. Never use a host route.
++func (s *Server) DialPeer(ctx context.Context, dst netip.AddrPort) (net.Conn, error) {
++	if !dst.IsValid() || dst.Port() == 0 || dst.Addr().Zone() != "" || s.lb == nil || !s.MapFresh() {
++		return nil, errors.New("invalid peer or stale map")
++	}
++	p, ok := s.lb.PeerForIP(dst.Addr())
++	if ok && !p.IsSelf {
++		for _, a := range p.Node.Addresses().All() {
++			if a.IsSingleIP() && a.Addr() == dst.Addr() {
++				return s.dialer.NetstackDialTCP(ctx, dst)
++			}
++		}
++	}
++	return nil, errors.New("no mapped peer")
++}
++
+ // LocalClient returns a LocalClient that speaks to s.
+ //
+ // It will start the server if it has not been started yet. If the server's
+@@ -914,15 +943,30 @@ func (s *Server) start() (reterr error) {
+ 
+ 	sys := tsd.NewSystem()
+ 	s.sys = sys
+-	if err := s.startLogger(&closePool, sys.HealthTracker.Get(), tsLogf); err != nil {
++	if s.BrowserOnly {
++		if _, ok := s.Store.(*mem.Store); !ok || !s.Ephemeral || s.ControlURL == "" {
++			return errors.New("browser login requires ephemeral memory state and a control URL")
++		}
++	} else if err := s.startLogger(&closePool, sys.HealthTracker.Get(), tsLogf); err != nil {
+ 		return err
+ 	}
+ 
+ 	s.netMon, err = netmon.New(sys.Bus.Get(), tsLogf)
++	if s.BrowserOnly && (err != nil || !s.netMon.InterfaceState().AnyInterfaceUp()) {
++		if s.netMon != nil {
++			s.netMon.Close()
++		}
++		s.netMon, err = netmon.NewUnmonitored(), nil
++	}
+ 	if err != nil {
+ 		return err
+ 	}
+ 	closePool.add(s.netMon)
++	if s.CheckNetwork != nil {
++		if err := s.CheckNetwork(s.netMon.InterfaceState(), s.netMon.Unmonitored()); err != nil {
++			return err
++		}
++	}
+ 
+ 	s.dialer = &tsdial.Dialer{Logf: tsLogf} // mutated below (before used)
+ 	s.dialer.SetBus(sys.Bus.Get())
+@@ -1058,7 +1102,9 @@ func (s *Server) start() (reterr error) {
+ 	} else if authKey != "" {
+ 		s.logf("Authkey is set; but state is %v. Ignoring authkey. Re-run with TSNET_FORCE_LOGIN=1 to force use of authkey.", st)
+ 	}
+-	go s.printAuthURLLoop()
++	if !s.BrowserOnly {
++		go s.printAuthURLLoop()
++	}
+ 
+ 	// Run the localapi handler, to allow fetching LetsEncrypt certs.
+ 	lah := localapi.NewHandler(localapi.HandlerConfig{
+@@ -1088,6 +1134,9 @@ func (s *Server) start() (reterr error) {
+ }
+ 
+ func (s *Server) resolveAuthKey() (string, error) {
++	if s.BrowserOnly {
++		return "", nil
++	}
+ 	authKey := s.getAuthKey()
+ 	var err error
+ 	// Try to use an OAuth secret to generate an auth key if that functionality
+diff --git a/wgengine/userspace.go b/wgengine/userspace.go
+index 107f4c8..33cfb8f 100644
+--- a/wgengine/userspace.go
++++ b/wgengine/userspace.go
+@@ -451,7 +451,7 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error)
+ 		return nil, fmt.Errorf("wgengine: %v", err)
+ 	}
+ 	closePool.add(e.magicConn)
+-	e.magicConn.SetNetworkUp(e.netMon.InterfaceState().AnyInterfaceUp())
++	e.magicConn.SetNetworkUp(e.netMon.Unmonitored() || e.netMon.InterfaceState().AnyInterfaceUp())
+ 
+ 	if newNetLogger, ok := HookNewNetLogger.GetOk(); ok {
+ 		e.netlogger = newNetLogger(NetLoggerDeps{

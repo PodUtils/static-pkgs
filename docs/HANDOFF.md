@@ -18,7 +18,7 @@ waits for a release, a mirror, or blocked. `python3 -I scripts/catalog.py
 check --releases` compares it with the releases; `render` writes the
 table of `README.md`. Read the catalog for the list of releases.
 
-State (2026-12-10):
+State (2026-12-12):
 
 * 124 of the 127 tools of `catalog/tools.toml` are published. Each
   current release has `release-index.json`, `SHA256SUMS.sigstore.json`
@@ -36,17 +36,24 @@ State (2026-12-10):
   `tailscale-ws-1.106.4.2`) are published
   (2026-12-10). `tailscale-ws-upstream.yml` (each 6 hours) publishes
   each new stable tag of upstream (`docs/maintenance.md`). Not measured:
-  the installer on a real Windows, and the first real bump.
+  the installer on a real Windows host.
 * GitHub #42: `uml-utilities-20070815`, `ntfs-3g-2026.11.30` and
   `libnbd-1.24.4` and `criu-4.3.1` are published (2026-12-11, `T-040`
   to `T-043`). GitHub #43 (`T-044`): `tailscale-ws-1.106.4.3` (P7 to
   P13, pull request #45) and `tailscale-ws-1.106.4.4` (P14 and P15, the
   fallback to the private WebSocket DERP region; P16 to P19, a reorder
   stage for the spread; both off by default) are published. Not
-  measured: P14 to P19 on Colab or on a path with delay. Pull request #45 stays open for the
-  owner: its code is on `main`. GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
+  measured: P14 to P19 on Colab or on a path with delay. Pull request #45 is closed. Its code is on `main`.
+  GitHub #34 (`T-033`, tailscale-ws; the rulings of 2026-12-10 in
   `docs/decisions.md`). GitHub #35 is the relay with the sibling
   projects (`T-034`). Ask the owner in the chat of the session.
+* The [scheduled update](https://github.com/PodUtils/static-pkgs/actions/runs/48901954310)
+  to v1.106.5 and the [release](https://github.com/PodUtils/static-pkgs/actions/runs/48903596415)
+  passed. That release has P1 to P19. P20 to P26 need a new release.
+  See [the acceptance record](../pkgs/tailscale-ws/acceptance.md)
+  and [T-045 to T-051](../TODO/tailscale.md). Keep GitHub #55 to #58
+  open for the remaining checks. The standard route returned HTTP 403
+  before approval. Do not retry it until the provider permits the upgrade.
 * `scripts/verify-release.sh` and `scripts/verify-catalog.sh` verify the
   published releases; `verify.yml` runs them each week (`T-021`).
   `scripts/guest-check.sh` runs the check of a foreign host in a TCG

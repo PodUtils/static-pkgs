@@ -31,6 +31,17 @@ case $long in "$version"-t[0-9a-f]*-g[0-9a-f]*) ;; *) die "tailscale --version g
 "$b/tailscale" --version | grep -q '^  other commit: [0-9a-f]\{40\}$' || die "tailscale --version has no patch queue"
 echo "check: long version $long"
 
+# The capability probe must work without an account or a network.
+caps=$("$b/tailscaled" userspace --capabilities)
+for feature in userspace-v1 browser ephemeral in-process standard relay pinned-tailscale-ssh; do
+    case " $caps " in *" $feature "*) ;; *) die "no capability $feature" ;; esac
+done
+if "$b/tailscaled" userspace > "$work/no-profile" 2>&1; then
+    die "userspace started without an approved profile"
+fi
+grep -q 'select an approved profile' "$work/no-profile" || die "wrong profile diagnostic"
+echo "check: $caps"
+
 # A start of tailscaled in userspace mode: no root and no login.
 mkdir "$work/state"
 "$b/tailscaled" --tun=userspace-networking --state=mem: --statedir="$work/state" \
@@ -45,8 +56,19 @@ while [ "$n" -lt 30 ]; do
     sleep 1
     n=$((n + 1))
 done
+rc=0
+if [ "$state" = NeedsLogin ]; then
+    if "$b/tailscale" --socket="$work/tailscaled.sock" status --json > "$work/status.json" &&
+        "$b/tailscale" --socket="$work/tailscaled.sock" debug metrics > "$work/metrics" &&
+        python3 -I "$here/check-rx-status.py" "$work/status.json" "$work/metrics"; then
+        :
+    else
+        rc=1
+    fi
+fi
 kill "$pid" 2> /dev/null || true
 wait "$pid" 2> /dev/null || true
+[ "$rc" -eq 0 ] || die "daemon status check failed"
 if [ "$state" != NeedsLogin ]; then
     tail -n 40 "$work/tailscaled.log" >&2
     die "tailscaled in userspace mode gives the state '$state', not NeedsLogin"

@@ -2,7 +2,7 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P19), fully static (the Go of
+with the patch queue of `patches/` (P1 to P26), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
@@ -13,7 +13,23 @@ receive buffer and of netstack TCP (T-044, GitHub #43). P14 and P15
 keep inbound traffic on a private WebSocket DERP region when the direct
 UDP path is shaped (T-044, PodUtils/static-pkgs#45). P16 to P19 put
 the datagrams of the spread of P11 back in WireGuard counter order
-before wireguard-go (T-044). `pkgs/tailscale` stays the stock binary of upstream.
+before wireguard-go (T-044). P20 adds a receive drop counter to status JSON.
+The stock mirror in `pkgs/tailscale` stays separate.
+
+## Choose a mode
+
+* Keep the usual daemon and CLI for a persistent device. See
+  [SSH for a UID without a passwd entry](ssh.md) for the Linux fallback.
+* For a temporary identity with a service directory, see
+  [ephemeral enrollment](ephemeral.md). A restart needs new approval.
+* For one Linux session without a TUN or a local socket, use
+  [userspace login](userspace.md). Select [one approved control
+  route](control.md). To run an application, add the [pinned SSH
+  options](peer-ssh.md). Check `tailscaled userspace --capabilities`
+  before selecting this mode. Older releases lack the command.
+* See [DERP write measurements](derp-performance.md) for the batch
+  limits and the test method. A single packet uses the original send.
+* See the [acceptance record](acceptance.md) for test results and open checks.
 
 The binaries hold no deployment configuration: no DERP region, no host
 name and no tailnet name. With no knob set, they behave as upstream plus
@@ -105,14 +121,17 @@ queue for each client is the knob of upstream
 
 ## Patches
 
-Each patch is one `git format-patch` file. Its message gives the file
+Each patch has one or more `git format-patch` files. Its message gives the file
 and the function of upstream that it changes, the reason, the evidence,
 the test that pins it, and when to drop it. The build applies the
 patches in order with `git apply` and stops when a patch does not
 apply. It then runs the test of each patch:
 
 ```sh
-go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./net/netcheck ./net/wsconn ./net/batching ./wgengine/magicsock ./wgengine/netstack
+go test -tags ts_debug_websockets -run '^TestRelayPatch' -v \
+  ./derp ./derp/derphttp ./net/netcheck ./net/wsconn ./net/batching \
+  ./wgengine/magicsock ./wgengine/netstack ./cmd/tailscaled ./tsnet \
+  ./ssh/tailssh ./util/osuser ./control/controlclient ./net/controlrelay ./tstest/integration
 ```
 
 | Patch | Upstream file | Default | Test | Drop when |
@@ -136,6 +155,13 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v ./derp/derphttp ./ne
 | P17 `0017-p17-spread-reorder-bound.patch` | none (the file of P16, new file) | off (with P11) | `TestRelayPatchP17ReorderBound` | with P16 |
 | P18 `0018-p18-spread-reorder-ring.patch` | none (the files of P7 and P12, new file) | off (with P11); 1000 us when the spread is on | `TestRelayPatchP18ReorderRing` | with P11 and P12 |
 | P19 `0019-p19-spread-reorder-proof.patch` | none (a test hook in the file of P8) | test only | `TestRelayPatchP19ReorderProof` | with P16 to P18 |
+| P20 `0020-p20-status-rx-drops.patch` | `ipn/ipnstate/ipnstate.go`, `wgengine/magicsock/magicsock.go` (`UpdateStatus`) | status JSON only | `TestRelayPatchP20StatusJSON` | upstream reports the counter in status JSON |
+| P21 [SSH](ssh.md) | `ssh/tailssh`, `util/osuser` | Linux synthetic user | `TestRelayPatchP21Lookup`, `TestRelayPatchP21Login` | upstream resolves a synthetic user once with fresh checks |
+| P22 [Ephemeral](ephemeral.md) | daemon, control client, status and node | off | `TestRelayPatchP22Ephemeral` | upstream preserves and reports ephemeral enrollment |
+| P23 [Control](control.md) | tsnet and the control transports | userspace only | `TestRelayPatchP23Control` | upstream supports a scoped control route |
+| P24 [Userspace](userspace.md) | daemon, tsnet and network monitor | opt-in on Linux | `TestRelayPatchP24Browser` | upstream has socket-free browser enrollment |
+| P25 [DERP](derp-performance.md) | DERP client and magicsock writer | queued packets | `TestRelayPatchP25Frames` | upstream batches complete frames within the limit |
+| P26 [Peer SSH](peer-ssh.md) | userspace command | off | `TestRelayPatchP26Peer` | upstream can run one pinned command through the netstack |
 
 PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
 at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)
@@ -144,6 +170,19 @@ sockets and the BPF program) and P12 (the shared ring and the sort). Its
 P8, P9 and P11 are P9, P10 and P13 here. Two changes of the review: P9
 logs no socket line on a GOOS other than Linux, and P10 keeps the
 upstream buffers on a GOOS other than Linux (the evidence is of Linux).
+
+### Read the Linux UDP drop counter
+
+Use `tailscale status --json` and read the top-level field
+`UDPReceiveQueueDrops`. It is the same process counter as
+`magicsock_udp_rxq_overflows` in `tailscale debug metrics`. A zero value
+means the counter is available and no drops were reported. The field
+is absent if no socket has registered a counter, also on non-Linux hosts.
+It counts drops that the kernel reports from full UDP receive queues;
+it does not count other packet loss or measure throughput. Use samples
+from the same daemon process for a delta. A restart resets the counter.
+`TS_DEBUG_UDP_RX_STATS=false` turns off the log, not this counter.
+Both the daemon and the CLI must include P20 to print the field.
 
 ### P7 to P13: the receive path of a capped UDP socket (GitHub #43)
 

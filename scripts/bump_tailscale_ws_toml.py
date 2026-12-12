@@ -100,12 +100,25 @@ def go_dep(p: dict) -> dict:
 def verify(old: dict, got: dict, new: dict, swaps) -> None:
     """Fail unless got is old with the versions swapped and only the
     values of new changed."""
-    want = subst(old, swaps)
+    # Version text can also occur in an image tag or an unrelated dependency.
+    # Only these fields may follow the Tailscale and Go versions.
+    want = dict(old)
+    for field in ("version", "summary", "licence-note"):
+        if field in old:
+            want[field] = subst(old[field], swaps)
+    want["source"] = dict(old["source"])
+    for field in ("ref", "tarball", "extra-sources"):
+        if field in old["source"]:
+            want["source"][field] = subst(old["source"][field], swaps)
+    want["dep"] = [dict(dep) for dep in old["dep"]]
     want["source"]["commit"] = new["commit"]
     want["source"]["tarball-sha256"] = new["sha256"]
     want["source"]["note"] = new["note"]
     if new["go"]:
-        go_dep(want)["tarball-sha256"] = new["go_sha256"]
+        go = go_dep(want)
+        for field in ("version", "tarball", "signature"):
+            go[field] = subst(go[field], swaps)
+        go["tarball-sha256"] = new["go_sha256"]
     if got != want:
         diff = sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k))
         raise Fault(f"the new pkg.toml is not the expected one (keys {diff})")

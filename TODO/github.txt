@@ -43,7 +43,7 @@
 42 issue closed
 43 issue closed
 44 issue closed
-45 pull open
+45 pull closed
 46 issue closed
 47 issue closed
 48 issue closed
@@ -51,3 +51,9 @@
 50 issue closed
 51 issue closed
 52 issue closed
+53 pull open
+54 pull open
+55 issue open
+56 issue open
+57 issue open
+58 issue open

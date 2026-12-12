@@ -1,6 +1,6 @@
 # Progress
 
-`TODO/INDEX.md` holds 44 entries: 0 open, 1 partial, 0 blocked, 43 done.
+`TODO/INDEX.md` holds 51 entries: 0 open, 6 partial, 0 blocked, 45 done.
 
 ## State
 
@@ -26,6 +26,8 @@
   `criu-4.3.1` (GitHub #42) are published (2026-12-11).
   `tailscale-ws-1.106.4.2` (the fix of the installer, `T-039`) is
   published (2026-12-10).
+- The scheduled release `tailscale-ws-1.106.5` has P1 to P19. The new
+  queue adds P20 to P26. No release of that queue exists yet.
 - The done entries stay in `TODO/INDEX.md` and in their area files.
 
 ## Work order
@@ -33,10 +35,13 @@
 1. `T-034` (partial): The relay with the sibling projects (GitHub #35).
    Amend its body when a release or an ask changes.
 
-Each other entry is done. Read the watchers and the issues of PodUtils
-for new asks. Open measurements (no entry): P14 to P19 of tailscale-ws
-on Colab or on a path with delay; then decide if the spread with the
-reorder is on by default.
+2. `T-046` to `T-050` (partial). Run live checks on approved routes.
+   See `TODO/tailscale.md` and `pkgs/tailscale-ws/acceptance.md`.
+   Keep the usual daemon and the stock mirror.
+
+Read the watchers and the issues of PodUtils for new requests. Measure
+P14 to P19 on Colab or on a path with delay before a change to the
+default for spread and reorder.
 
 ## Questions for the owner
 

@@ -1,0 +1,408 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 03:37:00 +0000
+Subject: [PATCH P23] Add a scoped HTTPS control policy and a WSS forwarder
+
+Test with both parts of P23 in the patched source tree.
+go test -tags ts_debug_websockets -run '^TestRelayPatchP23' ./net/controlrelay ./control/controlclient
+
+diff --git a/net/controlrelay/route.go b/net/controlrelay/route.go
+new file mode 100644
+index 0000000..c8de822
+--- /dev/null
++++ b/net/controlrelay/route.go
+@@ -0,0 +1,295 @@
++// SPDX-License-Identifier: 0BSD
++
++// Package controlrelay selects one HTTPS route for control traffic.
++package controlrelay
++
++import (
++	"cmp"
++	"context"
++	"crypto/tls"
++	"crypto/x509"
++	"errors"
++	"fmt"
++	"io"
++	"net"
++	"net/http"
++	"net/netip"
++	"net/url"
++	"os"
++	"strconv"
++	"strings"
++	"sync"
++	"time"
++
++	"github.com/coder/websocket"
++	"golang.org/x/net/http/httpproxy"
++)
++
++// Route binds one control origin to one authenticated TCP forwarder.
++type Route struct {
++	target, endpoint, file string
++}
++
++func origin(raw, scheme string) (string, error) {
++	u, err := url.Parse(raw)
++	invalid := fmt.Errorf("control requires a %s origin", scheme)
++	if err != nil || u.Scheme != scheme || u.User != nil || u.Hostname() == "" || strings.HasSuffix(u.Host, ":") {
++		return "", invalid
++	}
++	if raw != scheme+"://"+u.Host && raw != scheme+"://"+u.Host+"/" {
++		return "", invalid
++	}
++	port := cmp.Or(u.Port(), "443")
++	if n, e := strconv.ParseUint(port, 10, 16); e != nil || n == 0 || strconv.Itoa(int(n)) != port {
++		return "", invalid
++	}
++	host := strings.ToLower(u.Hostname())
++	if ip, e := netip.ParseAddr(host); e != nil {
++		if len(host) > 253 || strings.ContainsAny(u.Host, "[]") {
++			return "", invalid
++		}
++		for _, part := range strings.Split(host, ".") {
++			if len(part) == 0 || len(part) > 63 || part[0] == '-' || part[len(part)-1] == '-' || strings.Trim(part, "abcdefghijklmnopqrstuvwxyz0123456789-") != "" {
++				return "", invalid
++			}
++		}
++	} else if ip.Zone() != "" {
++		return "", invalid
++	}
++	return net.JoinHostPort(host, port), nil
++}
++
++// New validates the route. Read the token again for each connection.
++func New(controlURL, relayURL, tokenFile string) (*Route, error) {
++	dst, err := origin(controlURL, "https")
++	if err != nil {
++		return nil, err
++	}
++	host, err := origin(relayURL, "wss")
++	if err != nil {
++		return nil, err
++	}
++	if host == dst {
++		return nil, errors.New("control and relay origins must differ")
++	}
++	h, p, _ := net.SplitHostPort(dst)
++	r := &Route{dst, "wss://" + host + "/connect/" + h + "/" + p, tokenFile}
++	if _, err = r.token(); err != nil {
++		return nil, err
++	}
++	return r, nil
++}
++
++func (r *Route) token() (string, error) {
++	invalid := errors.New("control relay requires a private token file")
++	info, err := os.Lstat(r.file)
++	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 {
++		return "", invalid
++	}
++	f, err := os.Open(r.file)
++	if err != nil {
++		return "", invalid
++	}
++	defer f.Close()
++	fi, err := f.Stat()
++	if err != nil || !os.SameFile(info, fi) || fi.Mode().Perm()&0077 != 0 {
++		return "", invalid
++	}
++	b, err := io.ReadAll(io.LimitReader(f, 8193))
++	s := strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
++	if err != nil || len(b) > 8192 || s == "" || strings.IndexFunc(s, func(c rune) bool { return c < 33 || c > 126 }) >= 0 {
++		return "", invalid
++	}
++	return s, nil
++}
++
++// Policy holds the first permanent failure for one server.
++type Policy struct {
++	route   *Route
++	report  func(error)
++	mu      sync.Mutex
++	stopped error
++	target  string
++}
++
++func Select(r *Route, report func(error)) *Policy {
++	if r == nil && report == nil {
++		return nil
++	}
++	return &Policy{route: r, report: report}
++}
++
++func (p *Policy) Stop(err error) error {
++	p.mu.Lock()
++	if p.stopped != nil {
++		defer p.mu.Unlock()
++		return p.stopped
++	}
++	p.stopped = err
++	p.mu.Unlock()
++	if p.report != nil {
++		p.report(err)
++	}
++	return err
++}
++
++// Check binds the first HTTPS origin to this server.
++func (p *Policy) Check(raw string) error {
++	dst, e := origin(raw, "https")
++	p.mu.Lock()
++	if p.target == "" {
++		p.target = dst
++	}
++	target, err := p.target, p.stopped
++	p.mu.Unlock()
++	if err != nil {
++		return err
++	}
++	if e != nil || dst != target || p.route != nil && p.route.target != dst {
++		return p.Stop(errors.New("unapproved control destination"))
++	}
++	return nil
++}
++
++func (p *Policy) Status(stage string, code int) error {
++	err := fmt.Errorf("%s returned HTTP %d", stage, code)
++	if code < 500 && code != 408 && code != 429 {
++		return p.Stop(err)
++	}
++	return err
++}
++
++func (p *Policy) failure(stage string, err error) error {
++	p.mu.Lock()
++	stopped := p.stopped
++	p.mu.Unlock()
++	if stopped != nil {
++		return stopped
++	}
++	if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
++		return p.Stop(errors.New(stage + " certificate verification failed"))
++	}
++	return errors.New(stage + " connection failed")
++}
++
++func (p *Policy) provider() *http.Transport {
++	cfg := httpproxy.FromEnvironment()
++	cfg.NoProxy = cmp.Or(os.Getenv("NO_PROXY"), cfg.NoProxy)
++	cfg.HTTPSProxy = cmp.Or(os.Getenv("HTTPS_PROXY"), cfg.HTTPSProxy, os.Getenv("ALL_PROXY"), os.Getenv("all_proxy"))
++	proxy := cfg.ProxyFunc()
++	return &http.Transport{
++		Proxy: func(req *http.Request) (*url.URL, error) {
++			if s := cfg.HTTPSProxy; s != "" {
++				if !strings.Contains(s, "://") {
++					s = "http://" + s
++				}
++				u, err := url.Parse(s)
++				if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "socks5" && u.Scheme != "socks5h") {
++					return nil, p.Stop(errors.New("invalid control proxy"))
++				}
++			}
++			return proxy(req.URL)
++		},
++		OnProxyConnectResponse: func(_ context.Context, _ *url.URL, _ *http.Request, res *http.Response) error {
++			if res.StatusCode != 200 {
++				return p.Status("control proxy", res.StatusCode)
++			}
++			return nil
++		},
++		DialContext:           (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
++		TLSHandshakeTimeout:   10 * time.Second,
++		ResponseHeaderTimeout: 15 * time.Second,
++		DisableKeepAlives:     true,
++	}
++}
++
++func (p *Policy) dial(ctx context.Context, network, addr string) (net.Conn, error) {
++	r := p.route
++	if !strings.EqualFold(addr, r.target) || network != "tcp" {
++		return nil, p.Stop(errors.New("unapproved control address"))
++	}
++	token, err := r.token()
++	if err != nil {
++		return nil, p.Stop(err)
++	}
++	tr := p.provider()
++	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
++	defer cancel()
++	ws, res, err := websocket.Dial(ctx, r.endpoint, &websocket.DialOptions{
++		HTTPClient: &http.Client{Transport: tr, CheckRedirect: noRedirect},
++		HTTPHeader: http.Header{"X-Relay-Token": {token}},
++	})
++	if err != nil {
++		if res != nil {
++			return nil, p.Status("control relay", res.StatusCode)
++		}
++		return nil, p.failure("control relay", err)
++	}
++	return &stream{websocket.NetConn(context.Background(), ws, websocket.MessageBinary), p}, nil
++}
++
++func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
++
++// Client verifies the coordinator certificate on both routes.
++func (p *Policy) Client(roots *x509.CertPool) *http.Client {
++	tr := p.provider()
++	if p.route != nil {
++		tr.Proxy = nil
++		tr.DialContext = p.dial
++	}
++	tr.TLSClientConfig = &tls.Config{RootCAs: roots}
++	return &http.Client{Transport: &transport{tr, p}, CheckRedirect: noRedirect, Timeout: 30 * time.Second}
++}
++
++type transport struct {
++	*http.Transport
++	p *Policy
++}
++
++func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
++	if req.URL.Path != "/key" && req.URL.Path != "/ts2021" {
++		return nil, t.p.Stop(errors.New("unapproved control path"))
++	}
++	if err := t.p.Check(req.URL.Scheme + "://" + req.URL.Host); err != nil {
++		return nil, err
++	}
++	stage := "control key"
++	if req.URL.Path == "/ts2021" {
++		stage = "control Noise upgrade"
++	}
++	res, err := t.Transport.RoundTrip(req)
++	if err != nil {
++		return nil, t.p.failure(stage, err)
++	}
++	if res.StatusCode >= 300 {
++		res.Body.Close()
++		return nil, t.p.Status(stage, res.StatusCode)
++	}
++	return res, nil
++}
++
++// Do not copy a relay close reason into control errors.
++type stream struct {
++	net.Conn
++	policy *Policy
++}
++
++func (s *stream) fault(err error) error {
++	if err == nil || err == io.EOF {
++		return err
++	}
++	if websocket.CloseStatus(err) == websocket.StatusPolicyViolation {
++		return s.policy.Stop(errors.New("control relay denied access"))
++	}
++	return errors.New("control relay stream failed")
++}
++
++func (s *stream) Read(b []byte) (int, error) {
++	n, err := s.Conn.Read(b)
++	return n, s.fault(err)
++}
++
++func (s *stream) Write(b []byte) (int, error) {
++	n, err := s.Conn.Write(b)
++	return n, s.fault(err)
++}
+diff --git a/net/controlrelay/route_test.go b/net/controlrelay/route_test.go
+new file mode 100644
+index 0000000..a4b1b15
+--- /dev/null
++++ b/net/controlrelay/route_test.go
+@@ -0,0 +1,93 @@
++// SPDX-License-Identifier: 0BSD
++
++package controlrelay
++
++import (
++	"crypto/rand"
++	"net/http"
++	"os"
++	"strings"
++	"testing"
++)
++
++func TestRelayPatchP23Policy(t *testing.T) {
++	if Select(nil, nil) != nil {
++		t.Fatal("unexpected policy")
++	}
++	file := t.TempDir() + "/token"
++	token := rand.Text()
++	if err := os.WriteFile(file, []byte(token), 0600); err != nil {
++		t.Fatal(err)
++	}
++	const dest = "https://control.example"
++	const forward = "wss://relay.example"
++	for _, u := range []string{"", "http://control.example", "https://user@control.example", "https://control.example?x", "https://control.example#", "https://control.example/path", "https://control.example:0", "https://control.example:65536", "https://..", "https://bad%20host"} {
++		if _, err := New(u, forward, file); err == nil {
++			t.Errorf("accepted %q", u)
++		}
++	}
++	for _, u := range []string{"ws://relay.example", "wss://control.example", "wss://relay.example/" + token, "wss://" + token + "@relay.example", "wss://relay.example?" + token} {
++		if _, err := New(dest, u, file); err == nil || strings.Contains(err.Error(), token) {
++			t.Fatal("unsafe relay configuration")
++		}
++	}
++	r, err := New(dest, forward, file)
++	if err != nil {
++		t.Fatal(err)
++	}
++	standard := Select(nil, func(error) {})
++	if standard.Check(dest) != nil || standard.Check("https://other.example") == nil {
++		t.Fatal("standard destination change")
++	}
++	p := Select(r, nil)
++	if p.Check(dest) != nil || p.Check(dest+":444") == nil || p.Check(dest) == nil {
++		t.Fatal("destination change")
++	}
++	if err := os.Chmod(file, 0644); err != nil {
++		t.Fatal(err)
++	}
++	if _, err := r.token(); err == nil {
++		t.Fatal("public file")
++	}
++	if err := os.Chmod(file, 0600); err != nil {
++		t.Fatal(err)
++	}
++	for _, value := range []string{"", token + "\nsecond", strings.Repeat("a", 8193)} {
++		if err := os.WriteFile(file, []byte(value), 0600); err != nil {
++			t.Fatal(err)
++		}
++		if _, err := r.token(); err == nil {
++			t.Fatal("invalid token")
++		}
++	}
++}
++
++func TestRelayPatchP23Provider(t *testing.T) {
++	p := Select(nil, func(err error) { t.Error(err) })
++	req, err := http.NewRequest("GET", "https://relay.example", nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, k := range []string{"NO_PROXY", "no_proxy", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "HTTP_PROXY", "http_proxy"} {
++		t.Setenv(k, "")
++	}
++	for _, k := range []string{"http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY", "https_proxy", "HTTPS_PROXY"} {
++		v := "http://" + strings.ReplaceAll(k, "_", "-") + ".example:8080"
++		t.Setenv(k, v)
++		proxy, err := p.provider().Proxy(req)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if strings.HasPrefix(strings.ToLower(k), "http_") {
++			if proxy != nil {
++				t.Fatal("HTTP proxy applied to HTTPS")
++			}
++		} else if proxy == nil || proxy.String() != v {
++			t.Fatalf("wrong precedence for %s", k)
++		}
++	}
++	t.Setenv("no_proxy", "relay.example")
++	if proxy, err := p.provider().Proxy(req); err != nil || proxy != nil {
++		t.Fatal("ignored no_proxy")
++	}
++}

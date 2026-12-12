@@ -1,0 +1,473 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 03:34:23 +0000
+Subject: [PATCH] tailscaled: request ephemeral enrollment with local SSH files
+ (P22)
+
+The browser approval follow-up lost LoginEphemeral. Keep this flag.
+Use a memory identity store. Reject a persistent store in this mode.
+Report the request separately from an optional server response.
+
+Reproducer and upgrade check on Linux amd64 with test control:
+GOFLAGS=-tags=ts_debug_websockets go test -run TestRelayPatchP22 ./cmd/tailscaled ./tstest/integration
+
+diff --git a/cmd/tailscaled/tailscaled.go b/cmd/tailscaled/tailscaled.go
+index 2df7ed8..2fb1501 100644
+--- a/cmd/tailscaled/tailscaled.go
++++ b/cmd/tailscaled/tailscaled.go
+@@ -131,6 +131,7 @@ func defaultPort() uint16 {
+ 	confFile            string // empty, file path, or "vm:user-data"
+ 	debug               string
+ 	port                uint16
++	ephemeral           bool
+ 	statepath           string
+ 	encryptState        boolFlag
+ 	statedir            string
+@@ -215,6 +216,7 @@ func main() {
+ 	}
+ 	flag.StringVar(&args.tunname, "tun", defaultTunName(), `tunnel interface name; use "userspace-networking" (beta) to not use TUN`)
+ 	flag.Var(flagtype.PortValue(&args.port, defaultPort()), "port", "UDP port to listen on for WireGuard and peer-to-peer traffic; 0 means automatically select")
++	flag.BoolVar(&args.ephemeral, "ephemeral", false, "request ephemeral enrollment with identity in memory only. Restart requires a new login. Use --statedir for local files")
+ 	flag.StringVar(&args.statepath, "state", "", "absolute path of state file; use 'kube:<secret-name>' to use Kubernetes secrets or 'arn:aws:ssm:...' to store in AWS SSM; use 'mem:' to not store state and register as an ephemeral node. If empty and --statedir is provided, the default is <statedir>/tailscaled.state. Default: "+paths.DefaultTailscaledStateFile())
+ 	if buildfeatures.HasTPM {
+ 		flag.Var(&args.encryptState, "encrypt-state", `encrypt the state file on disk; when not set encryption will be enabled if supported on this platform; uses TPM on Linux and Windows, on all other platforms this flag is not supported`)
+@@ -307,6 +309,10 @@ func main() {
+ 		log.Fatalf("--bird-socket is not supported on %s", runtime.GOOS)
+ 	}
+ 
++	if err := applyEphemeralMode(); err != nil {
++		log.Fatal(err)
++	}
++
+ 	// Only apply a default statepath when neither have been provided, so that a
+ 	// user may specify only --statedir if they wish.
+ 	if args.statepath == "" && args.statedir == "" {
+@@ -385,7 +391,21 @@ func applyWindowsMode() error {
+ 	return nil
+ }
+ 
++func applyEphemeralMode() error {
++	if !args.ephemeral {
++		return nil
++	}
++	if args.statepath != "" && !strings.HasPrefix(args.statepath, "mem:") {
++		return errors.New("--ephemeral requires identity in memory. Omit --state. Use --statedir for local files")
++	}
++	args.statepath = "mem:"
++	return nil
++}
++
+ func trySynologyMigration(p string) error {
++	if strings.HasPrefix(p, "mem:") {
++		return nil
++	}
+ 	if runtime.GOOS != "linux" || distro.Get() != distro.Synology {
+ 		return nil
+ 	}
+diff --git a/cmd/tailscaled/tailscaled_test.go b/cmd/tailscaled/tailscaled_test.go
+index ab64822..ddef659 100644
+--- a/cmd/tailscaled/tailscaled_test.go
++++ b/cmd/tailscaled/tailscaled_test.go
+@@ -8,6 +8,7 @@
+ 	"strings"
+ 	"testing"
+ 
++	"tailscale.com/control/controlclient"
+ 	"tailscale.com/envknob"
+ 	"tailscale.com/ipn"
+ 	"tailscale.com/net/netmon"
+@@ -17,6 +18,34 @@
+ 	"tailscale.com/util/must"
+ )
+ 
++func TestRelayPatchP22EphemeralMode(t *testing.T) {
++	old := args
++	defer func() { args = old }()
++	args.statedir = t.TempDir()
++	args.ephemeral = true
++	for _, path := range []string{"tailscaled.state", "kube:state", "arn:aws:ssm:state"} {
++		args.statepath = path
++		if applyEphemeralMode() == nil || args.statepath != path {
++			t.Fatal("accepted a persistent store")
++		}
++	}
++	for _, path := range []string{"", "mem:"} {
++		args.statepath = path
++		if err := applyEphemeralMode(); err != nil {
++			t.Fatal(err)
++		}
++		o := ipnServerOpts()
++		if statePathOrDefault() != "mem:" || o.VarRoot != args.statedir || o.LoginFlags&controlclient.LoginEphemeral == 0 {
++			t.Fatal("wrong store, local directory or login flags")
++		}
++	}
++	args.ephemeral = false
++	args.statepath = "tailscaled.state"
++	if err := applyEphemeralMode(); err != nil || args.statepath != "tailscaled.state" {
++		t.Fatal("changed the default mode")
++	}
++}
++
+ func TestNothing(t *testing.T) {
+ 	// This test does nothing on purpose, so we can run
+ 	// GODEBUG=memprofilerate=1 go test -v -run=Nothing -memprofile=prof.mem
+diff --git a/control/controlclient/auto.go b/control/controlclient/auto.go
+index 8f41724..be00b1e 100644
+--- a/control/controlclient/auto.go
++++ b/control/controlclient/auto.go
+@@ -357,7 +357,7 @@ func (c *Auto) authRoutine() {
+ 		var err error
+ 		var f string
+ 		if goal.url != "" {
+-			url, err = c.direct.WaitLoginURL(ctx, goal.url)
++			url, err = c.direct.doLoginOrRegen(ctx, loginOpt{URL: goal.url, Flags: goal.flags})
+ 			f = "WaitLoginURL"
+ 		} else {
+ 			url, err = c.direct.TryLogin(ctx, goal.flags)
+@@ -390,7 +390,8 @@ func (c *Auto) authRoutine() {
+ 			// lost.
+ 			if c.loginGoal == goal {
+ 				c.loginGoal = &LoginGoal{
+-					flags: LoginDefault,
++					// Keep the request. LoginInteractive would replace the node key.
++					flags: goal.flags & LoginEphemeral,
+ 					url:   url,
+ 				}
+ 			}
+diff --git a/control/controlclient/map.go b/control/controlclient/map.go
+index 1d8b76a..967e5ed 100644
+--- a/control/controlclient/map.go
++++ b/control/controlclient/map.go
+@@ -906,6 +906,11 @@ func peerChangeDiff(was tailcfg.NodeView, n *tailcfg.Node, onFalse func(string))
+ 			if wasSeen, ok := was.LastSeen().GetOk(); ok && n.LastSeen != nil && !wasSeen.Equal(*n.LastSeen) {
+ 				pc().LastSeen = new(*n.LastSeen)
+ 			}
++		case "Ephemeral":
++			if v, ok := was.Ephemeral().GetOk(); ok != (n.Ephemeral != nil) || ok && v != *n.Ephemeral {
++				onFalse(field)
++				return nil, false
++			}
+ 		case "MachineAuthorized":
+ 			if was.MachineAuthorized() != n.MachineAuthorized {
+ 				onFalse(field)
+diff --git a/ipn/ipnlocal/local.go b/ipn/ipnlocal/local.go
+index 2f6e1cd..874070d 100644
+--- a/ipn/ipnlocal/local.go
++++ b/ipn/ipnlocal/local.go
+@@ -1392,7 +1392,7 @@ func (b *LocalBackend) shutdown() {
+ 
+ 	b.stopReconnectTimerLocked()
+ 
+-	if b.loginFlags&controlclient.LoginEphemeral != 0 {
++	if b.loginFlags&controlclient.LoginEphemeral != 0 && b.hasNodeKeyLocked() {
+ 		b.mu.Unlock()
+ 		ctx, cancel := context.WithTimeout(b.ctx, 5*time.Second)
+ 		defer cancel()
+@@ -1400,9 +1400,9 @@ func (b *LocalBackend) shutdown() {
+ 		err := b.Logout(ctx, ipnauth.Self) // best effort
+ 		td := time.Since(t0).Round(time.Millisecond)
+ 		if err != nil {
+-			b.logf("failed to log out ephemeral node on shutdown after %v: %v", td, err)
++			b.logf("ephemeral mode logout failed on shutdown after %v", td)
+ 		} else {
+-			b.logf("logged out ephemeral node on shutdown")
++			b.logf("ephemeral mode logout complete. Check removal on the server")
+ 		}
+ 		b.mu.Lock()
+ 	}
+@@ -1569,6 +1569,10 @@ func (b *LocalBackend) updateStatusLocked(sb *ipnstate.StatusBuilder) {
+ 		}
+ 		s.Health = b.health.Strings()
+ 		s.HaveNodeKey = b.hasNodeKeyLocked()
++		s.EphemeralRequested = b.loginFlags&controlclient.LoginEphemeral != 0
++		if nm != nil && !nm.Cached && nm.SelfNode.Valid() {
++			s.Ephemeral = nm.SelfNode.Ephemeral().Clone()
++		}
+ 
+ 		// TODO(bradfitz): move this health check into a health.Warnable
+ 		// and remove from here.
+diff --git a/ipn/ipnstate/ipnstate.go b/ipn/ipnstate/ipnstate.go
+index 8c43c60..1f59ade 100644
+--- a/ipn/ipnstate/ipnstate.go
++++ b/ipn/ipnstate/ipnstate.go
+@@ -50,6 +50,12 @@ type Status struct {
+ 	TailscaleIPs []netip.Addr // Tailscale IP(s) assigned to this node
+ 	Self         *PeerStatus
+ 
++	// EphemeralRequested reports the local enrollment mode.
++	EphemeralRequested bool
++
++	// Ephemeral is the control server's report. Nil means unknown.
++	Ephemeral *bool
++
+ 	// ExitNodeStatus describes the current exit node.
+ 	// If nil, an exit node is not in use.
+ 	ExitNodeStatus *ExitNodeStatus `json:"ExitNodeStatus,omitempty"`
+diff --git a/tailcfg/tailcfg.go b/tailcfg/tailcfg.go
+index de68732..9fc25e4 100644
+--- a/tailcfg/tailcfg.go
++++ b/tailcfg/tailcfg.go
+@@ -467,6 +467,9 @@ type Node struct {
+ 	// current node doesn't have permission to know.
+ 	Online *bool `json:",omitempty"`
+ 
++	// Ephemeral is optional. Only a control server can confirm enrollment.
++	Ephemeral *bool `json:",omitempty"`
++
+ 	MachineAuthorized bool `json:",omitempty"` // TODO(crawshaw): replace with MachineStatus
+ 
+ 	// Capabilities are capabilities that the node has.
+@@ -2437,6 +2440,7 @@ func (n *Node) Equal(n2 *Node) bool {
+ 		n.Machine == n2.Machine &&
+ 		n.DiscoKey == n2.DiscoKey &&
+ 		eqPtr(n.Online, n2.Online) &&
++		eqPtr(n.Ephemeral, n2.Ephemeral) &&
+ 		slicesx.EqualSameNil(n.Addresses, n2.Addresses) &&
+ 		slicesx.EqualSameNil(n.AllowedIPs, n2.AllowedIPs) &&
+ 		slicesx.EqualSameNil(n.PrimaryRoutes, n2.PrimaryRoutes) &&
+diff --git a/tailcfg/tailcfg_clone.go b/tailcfg/tailcfg_clone.go
+index 12272ae..6e747bb 100644
+--- a/tailcfg/tailcfg_clone.go
++++ b/tailcfg/tailcfg_clone.go
+@@ -58,6 +58,9 @@ func (src *Node) Clone() *Node {
+ 	if dst.Online != nil {
+ 		dst.Online = new(*src.Online)
+ 	}
++	if dst.Ephemeral != nil {
++		dst.Ephemeral = new(*src.Ephemeral)
++	}
+ 	dst.Capabilities = append(src.Capabilities[:0:0], src.Capabilities...)
+ 	if dst.CapMap != nil {
+ 		dst.CapMap = map[nodecap.Cap][]RawMessage{}
+@@ -108,6 +111,7 @@ func (src *Node) Clone() *Node {
+ 	PrimaryRoutes                 []netip.Prefix
+ 	LastSeen                      *time.Time
+ 	Online                        *bool
++	Ephemeral                     *bool
+ 	MachineAuthorized             bool
+ 	Capabilities                  []nodecap.Cap
+ 	CapMap                        NodeCapMap
+diff --git a/tailcfg/tailcfg_test.go b/tailcfg/tailcfg_test.go
+index ddb502b..7161e1e 100644
+--- a/tailcfg/tailcfg_test.go
++++ b/tailcfg/tailcfg_test.go
+@@ -344,7 +344,7 @@ func TestNodeEqual(t *testing.T) {
+ 		"Key", "KeyExpiry", "KeySignature", "Machine", "DiscoKey",
+ 		"Addresses", "AllowedIPs", "Endpoints", "LegacyDERPString", "HomeDERP", "Hostinfo",
+ 		"Created", "Cap", "Tags", "PrimaryRoutes",
+-		"LastSeen", "Online", "MachineAuthorized",
++		"LastSeen", "Online", "Ephemeral", "MachineAuthorized",
+ 		"Capabilities", "CapMap",
+ 		"UnsignedPeerAPIOnly",
+ 		"ComputedName", "computedHostIfDifferent", "ComputedNameWithHost",
+diff --git a/tailcfg/tailcfg_view.go b/tailcfg/tailcfg_view.go
+index 519933c..735a355 100644
+--- a/tailcfg/tailcfg_view.go
++++ b/tailcfg/tailcfg_view.go
+@@ -267,6 +267,9 @@ func (v NodeView) LastSeen() views.ValuePointer[time.Time] {
+ // current node doesn't have permission to know.
+ func (v NodeView) Online() views.ValuePointer[bool] { return views.ValuePointerOf(v.ж.Online) }
+ 
++// Ephemeral is optional. Only a control server can confirm enrollment.
++func (v NodeView) Ephemeral() views.ValuePointer[bool] { return views.ValuePointerOf(v.ж.Ephemeral) }
++
+ // TODO(crawshaw): replace with MachineStatus
+ func (v NodeView) MachineAuthorized() bool { return v.ж.MachineAuthorized }
+ 
+@@ -409,6 +412,7 @@ func (v NodeView) Equal(v2 NodeView) bool           { return v.ж.Equal(v2.ж) }
+ 	PrimaryRoutes                 []netip.Prefix
+ 	LastSeen                      *time.Time
+ 	Online                        *bool
++	Ephemeral                     *bool
+ 	MachineAuthorized             bool
+ 	Capabilities                  []nodecap.Cap
+ 	CapMap                        NodeCapMap
+diff --git a/tstest/integration/integration.go b/tstest/integration/integration.go
+index 50a9273..9009653 100644
+--- a/tstest/integration/integration.go
++++ b/tstest/integration/integration.go
+@@ -664,6 +664,7 @@ type TestNode struct {
+ 	upFlagGOOS   string // if non-empty, sets TS_DEBUG_UP_FLAG_GOOS for cmd/tailscale CLI
+ 	logTarget    string // if non-empty, sets TS_LOG_TARGET instead of the log catcher's URL
+ 	encryptState bool
++	ephemeral    bool
+ 	allowUpdates bool
+ 	tunMode      bool // TUN rather than userspace networking
+ 
+@@ -1099,6 +1100,9 @@ func (n *TestNode) StartDaemonAsIPNGOOS(ipnGOOS string) *Daemon {
+ 	}
+ 	// An empty --syspolicy-file stops tailscaled from reading the machine-wide policy file.
+ 	cmd.Args = append(cmd.Args, "--syspolicy-file="+syspolicyFile)
++	if n.ephemeral {
++		cmd.Args = append(cmd.Args, "--ephemeral")
++	}
+ 	if n.encryptState {
+ 		cmd.Args = append(cmd.Args, "--encrypt-state")
+ 	}
+diff --git a/tstest/integration/relaypatch_ephemeral_test.go b/tstest/integration/relaypatch_ephemeral_test.go
+new file mode 100644
+index 0000000..fcca581
+--- /dev/null
++++ b/tstest/integration/relaypatch_ephemeral_test.go
+@@ -0,0 +1,114 @@
++// SPDX-License-Identifier: 0BSD
++
++package integration
++
++import (
++	"os"
++	"reflect"
++	"runtime"
++	"sync/atomic"
++	"testing"
++
++	"tailscale.com/tstest/integration/testcontrol"
++)
++
++func TestRelayPatchP22Ephemeral(t *testing.T) {
++	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
++		t.Skip("build and run the test daemons on Linux amd64")
++	}
++	for _, tc := range []struct {
++		name   string
++		report *bool
++	}{{"unknown", nil}, {"persistent", new(false)}, {"ephemeral", new(true)}} {
++		t.Run(tc.name, func(t *testing.T) {
++			var initial, followup atomic.Int32
++			env := NewTestEnv(t, ConfigureControl(func(c *testcontrol.Server) {
++				c.RequireAuth = true
++				c.Ephemeral = tc.report
++				c.OnEphemeralRegister = func(requested, follow bool) {
++					if !requested {
++						t.Error("missing ephemeral request")
++					}
++					if follow {
++						followup.Add(1)
++					} else {
++						initial.Add(1)
++					}
++				}
++			}))
++			n := NewTestNode(t, env)
++			n.ephemeral = true
++			state := n.stateFile
++			// The daemon must ignore a previous persistent identity.
++			if err := os.WriteFile(state, []byte("untouched"), 0600); err != nil {
++				t.Fatal(err)
++			}
++			checkState := func() {
++				if b, err := os.ReadFile(state); err != nil || string(b) != "untouched" {
++					t.Fatal("persistent state changed")
++				}
++			}
++			start := func() *Daemon {
++				d := n.StartDaemon()
++				n.AwaitNeedsLogin()
++				if st := n.MustStatus(); !st.EphemeralRequested || st.Ephemeral != nil || st.HaveNodeKey {
++					t.Fatal("invalid status before login")
++				}
++				checkState()
++				return d
++			}
++			up := func(want int32) {
++				var approvals atomic.Int32
++				handler := &authURLParserWriter{t: t, authURLFn: completeLogin(t, env.Control, &approvals)}
++				cmd := n.Tailscale("up", "--login-server="+env.ControlURL(), "--timeout=20s")
++				cmd.Stdout, cmd.Stderr = handler, handler
++				if err := cmd.Run(); err != nil {
++					t.Fatal(err)
++				}
++				if approvals.Load() != want {
++					t.Fatalf("approvals = %d, want %d", approvals.Load(), want)
++				}
++				st := n.MustStatus()
++				if st.BackendState != "Running" || !st.EphemeralRequested || !reflect.DeepEqual(st.Ephemeral, tc.report) {
++					t.Fatal("wrong enrollment status")
++				}
++			}
++			d := start()
++			up(1)
++			if initial.Load() == 0 || followup.Load() == 0 {
++				t.Fatal("incomplete browser login")
++			}
++			first := n.MustStatus().Self.PublicKey
++			up(0)
++			if n.MustStatus().Self.PublicKey != first {
++				t.Fatal("rerun changed identity")
++			}
++			if tc.report == nil || !*tc.report {
++				d.MustCleanShutdown(t)
++				checkState()
++				return
++			}
++			if err := d.Process.Kill(); err != nil {
++				t.Fatal(err)
++			}
++			if _, err := d.Process.Wait(); err != nil {
++				t.Fatal(err)
++			}
++			if env.Control.Node(first) == nil {
++				t.Fatal("unexpected logout on kill")
++			}
++			d = start()
++			up(1)
++			second := n.MustStatus().Self.PublicKey
++			if first == second {
++				t.Fatal("identity survived restart")
++			}
++			d.MustCleanShutdown(t)
++			if env.Control.Node(second) != nil || env.Control.Node(first) == nil {
++				t.Fatal("wrong removal on shutdown")
++			}
++			start().MustCleanShutdown(t)
++			checkState()
++		})
++	}
++}
+diff --git a/tstest/integration/testcontrol/testcontrol.go b/tstest/integration/testcontrol/testcontrol.go
+index 16afe64..58a7adc 100644
+--- a/tstest/integration/testcontrol/testcontrol.go
++++ b/tstest/integration/testcontrol/testcontrol.go
+@@ -65,6 +65,11 @@ type Server struct {
+ 	C2NResponses       syncs.Map[string, func(*http.Response)] // token => onResponse func
+ 	OnSetDNS           func(*tailcfg.SetDNSRequest) error
+ 
++	// Ephemeral specifies the server report independently of the request.
++	// If true, remove the test node on logout.
++	Ephemeral           *bool
++	OnEphemeralRegister func(requested, followup bool)
++
+ 	// PeerRelayGrants, if true, inserts relay capabilities into the wildcard
+ 	// grants rules.
+ 	PeerRelayGrants bool
+@@ -1053,6 +1058,9 @@ func (s *Server) serveRegister(w http.ResponseWriter, r *http.Request, mkey key.
+ 
+ 	// If this is a followup request, wait until interactive followup URL visit complete.
+ 	isFollowup := req.Followup != ""
++	if s.OnEphemeralRegister != nil && req.Expiry.IsZero() {
++		s.OnEphemeralRegister(req.Ephemeral, isFollowup)
++	}
+ 	if isFollowup {
+ 		followupURL, err := url.Parse(req.Followup)
+ 		if err != nil {
+@@ -1131,6 +1139,7 @@ func (s *Server) serveRegister(w http.ResponseWriter, r *http.Request, mkey key.
+ 			Machine:           mkey,
+ 			Key:               req.NodeKey,
+ 			MachineAuthorized: machineAuthorized,
++			Ephemeral:         s.Ephemeral,
+ 			Addresses:         allowedIPs,
+ 			AllowedIPs:        allowedIPs,
+ 			Hostinfo:          req.Hostinfo.View(),
+@@ -1162,6 +1171,12 @@ func (s *Server) serveRegister(w http.ResponseWriter, r *http.Request, mkey key.
+ 	if requireAuth && s.nodeKeyAuthed.Contains(nk) && !nodeKeyExpired {
+ 		requireAuth = false
+ 	}
++	if s.Ephemeral != nil && *s.Ephemeral && !req.Expiry.IsZero() && req.Expiry.Before(time.Now()) {
++		delete(s.nodes, nk)
++		delete(s.users, nk)
++		delete(s.logins, nk)
++		s.nodeKeyAuthed.Delete(nk)
++	}
+ 	s.mu.Unlock()
+ 
+ 	authURL := ""

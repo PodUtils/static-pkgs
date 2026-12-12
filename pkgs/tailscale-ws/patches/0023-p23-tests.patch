@@ -1,0 +1,460 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 03:37:00 +0000
+Subject: [PATCH P23] Apply the policy to key and Noise requests and test enrollment
+
+Test with both parts of P23 in the patched source tree.
+go test -tags ts_debug_websockets -run '^TestRelayPatchP23' ./net/controlrelay ./control/controlclient
+
+diff --git a/control/controlclient/controlrelay_test.go b/control/controlclient/controlrelay_test.go
+new file mode 100644
+index 0000000..ff336bc
+--- /dev/null
++++ b/control/controlclient/controlrelay_test.go
+@@ -0,0 +1,203 @@
++// SPDX-License-Identifier: 0BSD
++
++//go:build linux
++
++package controlclient
++
++import (
++	"context"
++	"crypto/rand"
++	"crypto/x509"
++	"encoding/pem"
++	"io"
++	"net"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"os/exec"
++	"strings"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"github.com/coder/websocket"
++	"tailscale.com/health"
++	"tailscale.com/net/connectproxy"
++	"tailscale.com/net/controlrelay"
++	"tailscale.com/net/netmon"
++	"tailscale.com/net/tsdial"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tstest/integration/testcontrol"
++	"tailscale.com/types/key"
++	"tailscale.com/types/logger"
++	"tailscale.com/util/eventbus/eventbustest"
++)
++
++func TestRelayPatchP23Control(t *testing.T) {
++	// Load the fixture CA before the first system root lookup.
++	if os.Getenv("TS_TEST_CONTROL_CHILD") == "" {
++		srv := httptest.NewTLSServer(http.NotFoundHandler())
++		defer srv.Close()
++		file := t.TempDir() + "/ca.pem"
++		if err := os.WriteFile(file, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}), 0600); err != nil {
++			t.Fatal(err)
++		}
++		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestRelayPatchP23Control$", "-test.timeout=45s", "-test.v")
++		cmd.Env = append(os.Environ(), "TS_TEST_CONTROL_CHILD=1", "SSL_CERT_FILE="+file)
++		if b, err := cmd.CombinedOutput(); err != nil {
++			t.Fatalf("fixture: %v\n%s", err, b)
++		}
++		return
++	}
++	tc := &testcontrol.Server{Logf: logger.Discard}
++	var wrongKey, redirect atomic.Bool
++	other := &testcontrol.Server{Logf: logger.Discard}
++	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if wrongKey.Load() && r.URL.Path == "/key" {
++			other.ServeHTTP(w, r)
++			return
++		}
++		tc.ServeHTTP(w, r)
++	}))
++	defer server.Close()
++	var blocked, forwarded, admitted atomic.Int64
++	ordinary := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.URL.Path == "/key" {
++			tc.ServeHTTP(w, r)
++			return
++		}
++		blocked.Add(1)
++		w.WriteHeader(403)
++	}))
++	defer ordinary.Close()
++	token := rand.Text()
++	file := t.TempDir() + "/forward"
++	if err := os.WriteFile(file, []byte(token), 0600); err != nil {
++		t.Fatal(err)
++	}
++	relay := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.URL.RequestURI() != "/connect/example.com/444" || r.Header.Get("X-Relay-Token") != token {
++			w.WriteHeader(401)
++			return
++		}
++		if redirect.Load() {
++			http.Redirect(w, r, "https://example.com:444/", 302)
++			return
++		}
++		ws, err := websocket.Accept(w, r, nil)
++		if err != nil {
++			t.Error(err)
++			return
++		}
++		defer ws.CloseNow()
++		c := websocket.NetConn(context.Background(), ws, websocket.MessageBinary)
++		dst, err := net.Dial("tcp", server.Listener.Addr().String())
++		if err != nil {
++			t.Error(err)
++			return
++		}
++		defer dst.Close()
++		admitted.Add(1)
++		go func() { io.Copy(dst, c); dst.Close() }()
++		io.Copy(c, dst)
++	}))
++	defer relay.Close()
++	proxy := httptest.NewTLSServer(&connectproxy.Handler{
++		Logf: logger.Discard,
++		Dial: func(ctx context.Context, network, addr string) (net.Conn, error) {
++			switch addr {
++			case "example.com:443":
++				addr = relay.Listener.Addr().String()
++				forwarded.Add(1)
++			case "example.com:444":
++				addr = ordinary.Listener.Addr().String()
++			default:
++				t.Error("unexpected proxy target")
++				return nil, net.ErrClosed
++			}
++			return (&net.Dialer{}).DialContext(ctx, network, addr)
++		},
++	})
++	defer proxy.Close()
++	t.Setenv("NO_PROXY", "")
++	t.Setenv("no_proxy", "")
++	t.Setenv("HTTPS_PROXY", proxy.URL)
++	t.Setenv("https_proxy", "http://127.0.0.1:1")
++	const origin = "https://example.com:444"
++	route, err := controlrelay.New(origin, "wss://example.com", file)
++	if err != nil {
++		t.Fatal(err)
++	}
++	run := func(t *testing.T, r *controlrelay.Route, roots *x509.CertPool, want string) {
++		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
++		defer cancel()
++		bus := eventbustest.NewBus(t)
++		denied := make(chan error, 1)
++		d := &tsdial.Dialer{ControlPolicy: controlrelay.Select(r, func(e error) { denied <- e })}
++		d.SetNetMon(netmon.NewStatic())
++		d.SetBus(bus)
++		defer d.Close()
++		machine := key.NewMachine()
++		cc, err := NewDirect(Options{ServerURL: origin, Dialer: d, ExtraRootCAs: roots, Bus: bus, HealthTracker: health.NewTracker(bus), Logf: logger.Discard,
++			GetMachinePrivateKey: func() (key.MachinePrivate, error) { return machine, nil },
++			Hostinfo:             &tailcfg.Hostinfo{BackendLogID: "fixture"}, DiscoPublicKey: key.NewDisco().Public(),
++		})
++		if err != nil {
++			t.Fatal(err)
++		}
++		defer cc.Close()
++		u, err := cc.TryLogin(ctx, LoginEphemeral)
++		if want != "" {
++			if err == nil || strings.Contains(err.Error(), token) {
++				t.Fatal("expected a safe error")
++			}
++			select {
++			case e := <-denied:
++				if !strings.Contains(e.Error(), want) {
++					t.Fatal(e)
++				}
++			default:
++				t.Fatalf("missing terminal error: %v", err)
++			}
++			if _, err := cc.TryLogin(ctx, LoginEphemeral); err == nil {
++				t.Fatal("second login succeeded")
++			}
++			return
++		}
++		if err != nil || u != "" || tc.NumNodes() != 1 {
++			t.Fatalf("registration failed: %v", err)
++		}
++		nm, err := cc.FetchNetMapForTest(ctx)
++		if err != nil || nm == nil || !nm.SelfNode.Valid() {
++			t.Fatalf("map failed: %v", err)
++		}
++		cc.mu.Lock()
++		old := cc.noiseClient
++		cc.noiseClient = nil
++		cc.mu.Unlock()
++		old.Close()
++		nm, err = cc.FetchNetMapForTest(ctx)
++		if err != nil || nm == nil || !nm.SelfNode.Valid() {
++			t.Fatalf("reconnect failed: %v", err)
++		}
++	}
++	t.Run("ordinary", func(t *testing.T) { run(t, nil, nil, "control Noise upgrade returned HTTP 403") })
++	t.Run("forward", func(t *testing.T) { run(t, route, nil, "") })
++	if blocked.Load() != 1 || admitted.Load() != 3 || forwarded.Load() != 3 {
++		t.Fatalf("blocked=%d admitted=%d forwarded=%d", blocked.Load(), admitted.Load(), forwarded.Load())
++	}
++	wrongKey.Store(true)
++	t.Run("wrongNoiseKey", func(t *testing.T) { run(t, route, nil, "control Noise handshake failed") })
++	wrongKey.Store(false)
++	redirect.Store(true)
++	t.Run("redirect", func(t *testing.T) { run(t, route, nil, "control relay returned HTTP 302") })
++	redirect.Store(false)
++	t.Run("badCA", func(t *testing.T) { run(t, route, x509.NewCertPool(), "certificate verification failed") })
++	if err := os.WriteFile(file, []byte(rand.Text()), 0600); err != nil {
++		t.Fatal(err)
++	}
++	t.Run("revoked", func(t *testing.T) { run(t, route, nil, "control relay returned HTTP 401") })
++	if blocked.Load() != 1 || forwarded.Load() != 8 {
++		t.Fatal("unexpected retry or route change")
++	}
++}
+diff --git a/control/controlclient/direct.go b/control/controlclient/direct.go
+index a6ef105..1e07469 100644
+--- a/control/controlclient/direct.go
++++ b/control/controlclient/direct.go
+@@ -331,6 +331,12 @@ func NewDirect(opts Options) (*Direct, error) {
+ 	}
+
+ 	httpc := opts.HTTPTestClient
++	if policy := opts.Dialer.ControlPolicy; policy != nil {
++		if err := policy.Check(opts.ServerURL); err != nil {
++			return nil, err
++		}
++		httpc = policy.Client(opts.ExtraRootCAs)
++	}
+ 	if httpc == nil && runtime.GOOS == "js" {
+ 		// In js/wasm, net/http.Transport (as of Go 1.18) will
+ 		// only use the browser's Fetch API if you're using
+@@ -798,7 +804,7 @@ func (c *Direct) doLogin(ctx context.Context, opt loginOpt) (mustRegen bool, new
+ 			c.logf("RegisterReq sign error: %v", err)
+ 		}
+ 	}
+-	if DevKnob.DumpRegister() {
++	if c.dialer.ControlPolicy == nil && DevKnob.DumpRegister() {
+ 		j, _ := json.MarshalIndent(request, "", "\t")
+ 		c.logf("RegisterRequest: %s", j)
+ 	}
+@@ -835,6 +841,10 @@ func (c *Direct) doLogin(ctx context.Context, opt loginOpt) (mustRegen bool, new
+ 		return false, "", nil, vizerror.WrapWithMessage(rle, msg)
+ 	}
+ 	if res.StatusCode != 200 {
++		if p := c.dialer.ControlPolicy; p != nil {
++			res.Body.Close()
++			return false, "", nil, p.Status("control registration", res.StatusCode)
++		}
+ 		msg, _ := io.ReadAll(res.Body)
+ 		res.Body.Close()
+ 		return regen, opt.URL, nil, fmt.Errorf("register request: http %d: %.200s",
+@@ -845,7 +855,7 @@ func (c *Direct) doLogin(ctx context.Context, opt loginOpt) (mustRegen bool, new
+ 		c.logf("error decoding RegisterResponse with server key %s and machine key %s: %v", serverKey, machinePrivKey.Public(), err)
+ 		return regen, opt.URL, nil, fmt.Errorf("register request: %v", err)
+ 	}
+-	if DevKnob.DumpRegister() {
++	if c.dialer.ControlPolicy == nil && DevKnob.DumpRegister() {
+ 		j, _ := json.MarshalIndent(resp, "", "\t")
+ 		c.logf("RegisterResponse: %s", j)
+ 	}
+@@ -855,6 +865,9 @@ func (c *Direct) doLogin(ctx context.Context, opt loginOpt) (mustRegen bool, new
+ 		resp.NodeKeyExpired, resp.MachineAuthorized, resp.AuthURL != "")
+
+ 	if resp.Error != "" {
++		if p := c.dialer.ControlPolicy; p != nil {
++			return false, "", nil, p.Stop(errors.New("control registration failed"))
++		}
+ 		return false, "", nil, vizerror.New(resp.Error)
+ 	}
+ 	if len(resp.NodeKeySignature) > 0 {
+@@ -883,7 +896,9 @@ func (c *Direct) doLogin(ctx context.Context, opt loginOpt) (mustRegen bool, new
+ 	//	- user is disabled
+
+ 	if resp.AuthURL != "" {
+-		c.logf("AuthURL is %v", resp.AuthURL)
++		if c.dialer.ControlPolicy == nil {
++			c.logf("AuthURL is %v", resp.AuthURL)
++		}
+ 	} else {
+ 		c.logf("[v1] No AuthURL")
+ 	}
+@@ -1207,6 +1222,10 @@ func (c *Direct) sendMapRequest(ctx context.Context, isStreaming bool, nu Netmap
+ 	}
+ 	vlogf("netmap: Do = %v after %v", res.StatusCode, time.Since(t0).Round(time.Millisecond))
+ 	if res.StatusCode != 200 {
++		if p := c.dialer.ControlPolicy; p != nil && !isRateLimitedResponse(res) {
++			res.Body.Close()
++			return p.Status("control map", res.StatusCode)
++		}
+ 		// The body is an error message rather than a message stream, so
+ 		// cap it: the map body itself is uncapped per the comment above.
+ 		httpbody.LimitSizeTo(res, httpbody.DefaultMaxSize)
+diff --git a/control/controlhttp/client.go b/control/controlhttp/client.go
+index a63b1ce..ed0ce09 100644
+--- a/control/controlhttp/client.go
++++ b/control/controlhttp/client.go
+@@ -110,6 +110,14 @@ func (a *Dialer) fallbackDelay() time.Duration {
+
+ func (a *Dialer) dial(ctx context.Context) (*ClientConn, error) {
+
++	if policy := a.ControlPolicy; policy != nil {
++		u := &url.URL{Scheme: "https", Host: net.JoinHostPort(a.Hostname, strDef(a.HTTPSPort, "443")), Path: serverUpgradePath}
++		if err := policy.Check("https://" + u.Host); err != nil {
++			return nil, err
++		}
++		c, _, err := a.dialURL(ctx, u, netip.Addr{}, "", tlsModeDefault)
++		return c, err
++	}
+ 	a.logPort80Failure.Store(true)
+
+ 	// If we don't have a dial plan, just fall back to dialing the single
+@@ -468,6 +476,9 @@ func (a *Dialer) dialURL(ctx context.Context, u *url.URL, optAddr netip.Addr, op
+ 	cbConn, err := cont(ctx, netConn)
+ 	if err != nil {
+ 		netConn.Close()
++		if p := a.ControlPolicy; p != nil && ctx.Err() == nil {
++			return nil, 0, p.Stop(errors.New("control Noise handshake failed"))
++		}
+ 		return nil, 0, err
+ 	}
+ 	return &ClientConn{
+@@ -671,13 +682,20 @@ func (a *Dialer) tryURLUpgrade(ctx context.Context, u *url.URL, optAddr netip.Ad
+ 	}
+ 	req = req.WithContext(ctx)
+
+-	resp, err := tr.RoundTrip(req)
++	var rt http.RoundTripper = tr
++	if p := a.ControlPolicy; p != nil {
++		rt = p.Client(a.ExtraRootCAs).Transport
++	}
++	resp, err := rt.RoundTrip(req)
+ 	if err != nil {
+ 		return nil, 0, err
+ 	}
+
+ 	if resp.StatusCode != http.StatusSwitchingProtocols {
+ 		resp.Body.Close()
++		if p := a.ControlPolicy; p != nil {
++			return nil, 0, p.Status("control Noise upgrade", resp.StatusCode)
++		}
+ 		return nil, 0, fmt.Errorf("unexpected HTTP response: %s", resp.Status)
+ 	}
+
+diff --git a/control/controlhttp/constants.go b/control/controlhttp/constants.go
+index efa8d84..4408802 100644
+--- a/control/controlhttp/constants.go
++++ b/control/controlhttp/constants.go
+@@ -11,6 +11,7 @@
+ 	"time"
+
+ 	"tailscale.com/health"
++	"tailscale.com/net/controlrelay"
+ 	"tailscale.com/net/dnscache"
+ 	"tailscale.com/net/netmon"
+ 	"tailscale.com/net/netx"
+@@ -33,6 +34,8 @@
+
+ // Dialer contains configuration on how to dial the Tailscale control server.
+ type Dialer struct {
++	ControlPolicy *controlrelay.Policy
++
+ 	// Hostname is the hostname to connect to, with no port number.
+ 	//
+ 	// This field is required.
+diff --git a/control/ts2021/client.go b/control/ts2021/client.go
+index 89938aa..4cba33a 100644
+--- a/control/ts2021/client.go
++++ b/control/ts2021/client.go
+@@ -195,6 +195,9 @@ func NewClient(opts ClientOpts) (*Client, error) {
+ 	}
+
+ 	np.Client = &http.Client{Transport: tr}
++	if opts.Dialer.ControlPolicy != nil {
++		np.Client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
++	}
+ 	return np, nil
+ }
+
+@@ -264,6 +267,7 @@ func (nc *Client) dial(ctx context.Context) (*Conn, error) {
+ 	defer cancel()
+
+ 	chd := &controlhttp.Dialer{
++		ControlPolicy:   nc.opts.Dialer.ControlPolicy,
+ 		Hostname:        nc.host,
+ 		HTTPPort:        nc.httpPort,
+ 		HTTPSPort:       cmp.Or(nc.httpsPort, controlhttp.NoPort),
+@@ -347,6 +351,11 @@ func AddLBHeader(req *http.Request, nodeKey key.NodePublic) {
+ // including those made with [Client.Post] and [Client.DoWithBody], get the
+ // cap.
+ func (nc *Client) Do(req *http.Request) (*http.Response, error) {
++	if p := nc.opts.Dialer.ControlPolicy; p != nil {
++		if err := p.Check(nc.opts.ServerURL); err != nil {
++			return nil, err
++		}
++	}
+ 	res, err := nc.Client.Do(req)
+ 	if err != nil {
+ 		return nil, err
+diff --git a/net/tsdial/tsdial.go b/net/tsdial/tsdial.go
+index 76a9fb2..9b7d45a 100644
+--- a/net/tsdial/tsdial.go
++++ b/net/tsdial/tsdial.go
+@@ -23,6 +23,7 @@
+ 	"tailscale.com/envknob"
+ 	"tailscale.com/feature"
+ 	"tailscale.com/feature/buildfeatures"
++	"tailscale.com/net/controlrelay"
+ 	"tailscale.com/net/dnscache"
+ 	"tailscale.com/net/netknob"
+ 	"tailscale.com/net/netmon"
+@@ -65,6 +66,8 @@ func NewFromFuncForDebug(logf logger.Logf, dial netx.DialFunc) *Dialer {
+ //
+ // Before use, SetNetMon should be called with a netmon.Monitor.
+ type Dialer struct {
++	ControlPolicy *controlrelay.Policy
++
+ 	Logf logger.Logf
+ 	// UseNetstackForIP if non-nil is whether NetstackDialTCP (if
+ 	// it's non-nil) should be used to dial the provided IP.
+diff --git a/tsnet/tsnet.go b/tsnet/tsnet.go
+index f0ed92f..2454c35 100644
+--- a/tsnet/tsnet.go
++++ b/tsnet/tsnet.go
+@@ -206,6 +206,7 @@
+ 	"tailscale.com/logpolicy"
+ 	"tailscale.com/logtail"
+ 	"tailscale.com/logtail/filch"
++	"tailscale.com/net/controlrelay"
+ 	"tailscale.com/net/memnet"
+ 	"tailscale.com/net/netmon"
+ 	"tailscale.com/net/netx"
+@@ -326,6 +327,12 @@ type Server struct {
+ 	// If that is also empty, the Tailscale default is used.
+ 	ControlURL string
+
++	// ControlRelay selects an authenticated TCP relay for control only.
++	ControlRelay *controlrelay.Route
++
++	// ControlError enables strict HTTPS control and reports the first permanent error.
++	ControlError func(error)
++
+ 	// SystemDial, if non-nil, replaces the default dialer for
+ 	// connections that go over the host network rather than the
+ 	// tailnet, such as those to the control server. It is not used for
+@@ -920,6 +927,12 @@ func (s *Server) start() (reterr error) {
+ 	s.dialer = &tsdial.Dialer{Logf: tsLogf} // mutated below (before used)
+ 	s.dialer.SetBus(sys.Bus.Get())
+ 	s.dialer.SetSystemDialer(s.SystemDial)
++	s.dialer.ControlPolicy = controlrelay.Select(s.ControlRelay, s.ControlError)
++	if p := s.dialer.ControlPolicy; p != nil {
++		if err := p.Check(s.ControlURL); err != nil {
++			return err
++		}
++	}
+ 	// LookupIP handles names not resolved by the MagicDNS hook.
+ 	if buildfeatures.HasDNS {
+ 		s.dialer.SetUserDialResolver(s.userDialResolve)

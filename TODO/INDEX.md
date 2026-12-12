@@ -27,15 +27,15 @@ entries.
 
 ## Entries
 
-**44 entries: 0 open, 1 partial, 0 blocked, 43 done.**
+**51 entries: 0 open, 6 partial, 0 blocked, 45 done.**
 
 | Priority | open | partial | blocked | done | total |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 0 | 0 | 0 | 0 | 0 |
 | P1 | 0 | 0 | 0 | 10 | 10 |
-| P2 | 0 | 0 | 0 | 21 | 21 |
+| P2 | 0 | 5 | 0 | 23 | 28 |
 | P3 | 0 | 1 | 0 | 12 | 13 |
-| **All** | 0 | 1 | 0 | 43 | 44 |
+| **All** | 0 | 6 | 0 | 45 | 51 |
 
 | ID | Priority | Effort | Milestone | Category | Status | Item |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -83,3 +83,10 @@ entries.
 | [T-042](tools.md) | P3 | M | M3 | feature | done | A static nbdfuse, nbdinfo and nbdcopy of libnbd (GitHub #42) |
 | [T-043](tools.md) | P3 | M | M3 | feature | done | A static criu, if feasible (GitHub #42) |
 | [T-044](tools.md) | P2 | L | M3 | feature | done | tailscale-ws P7 to P19: a UDP receive path that keeps up with a capped SO_RCVBUF (GitHub #43) |
+| [T-045](tailscale.md) | P2 | S | M3 | feature | done | Report kernel UDP receive drops in status JSON |
+| [T-046](tailscale.md) | P2 | M | M3 | feature | partial | Select a control transport for one approved destination (GitHub #55) |
+| [T-047](tailscale.md) | P2 | M | M3 | feature | partial | Separate ephemeral enrollment from service state (GitHub #56) |
+| [T-048](tailscale.md) | P2 | M | M3 | defect | partial | Reduce repeated SSH account lookups for an unknown UID (GitHub #57) |
+| [T-049](tailscale.md) | P2 | L | M3 | feature | partial | Enroll and use a userspace node in one command (GitHub #58) |
+| [T-050](tailscale.md) | P2 | M | M3 | feature | partial | Reduce writes for queued DERP traffic |
+| [T-051](tailscale.md) | P2 | M | M3 | chore | done | Check upstream drift and replay patch changes |

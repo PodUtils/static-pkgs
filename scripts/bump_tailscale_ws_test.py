@@ -10,7 +10,11 @@ gpgv, the rewrite of pkg.toml and of the catalog, the patch check (exit
 Exit 0 when each case passes, else 1.
 """
 
+import contextlib
+import hashlib
 import importlib.util
+import subprocess
+from unittest import mock
 import io
 import sys
 import tarfile
@@ -155,6 +159,8 @@ def test_rewrite() -> None:
          (False, False))
     case("the image stays", p["build"]["image"], f"docker.io/library/alpine:3@sha256:{S1}")
     fault("a commit line of another form", b.rewrite, PKG.replace(f'commit = "{C1}"', f'commit = "{C1}" # x'), new())
+    fault("do not change an unrelated pin", b.rewrite,
+          PKG.replace("alpine:3@", "alpine:1.2.3@"), new())
     fault("no go dep", b.rewrite, PKG.replace('name = "go"', 'name = "zig"'), new())
     fault("a tarball of another host", b.rewrite, PKG.replace("https://github.com/tailscale/tailscale/archive",
                                                               "https://example.org/archive"), new())
@@ -191,11 +197,8 @@ def test_created() -> None:
     body = "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n--- /dev/null\n-+++ b/z\n"
     case("a body line is not a header", b.created(body), ([], 1))
     case("a glob path", b.created(NEWFILE.format(path="a*.go")), None)
-    real = sorted((HERE.parent / "pkgs" / "tailscale-ws" / "patches").glob("*.patch"))
-    for p in real:
-        news, count = b.created(p.read_text(encoding="utf-8"))
-        case(f"{p.name}: it creates its test and changes a file",
-             (any(n.endswith("_test.go") for n in news), len(news) < count), (True, True))
+    real = b.source.queue(b.PKG_TOML, tomllib.loads(b.PKG_TOML.read_text()))
+    case("the manifest has a test for each P number", bool(b.source.ids(real)), True)
 
 
 def test_patches(d: Path) -> None:
@@ -203,6 +206,17 @@ def test_patches(d: Path) -> None:
     for i, (o, n) in enumerate([("one", "two"), ("two", "three")]):
         patches.append(d / f"000{i}.patch")
         patches[-1].write_text(diff(o, n))
+    part1, part2 = d / "0001-p1-a.patch", d / "0001-p1-b.patch"
+    part1.write_text(diff("one", "two"))
+    part2.write_text(diff("two", "func TestRelayPatchP10Other() {}"))
+    try:
+        b.source.ids([part1, part2])
+    except ValueError:
+        case("P10 is not a test of P1", True, True)
+    else:
+        case("P10 is not a test of P1", False, True)
+    part2.write_text(diff("two", "func TestRelayPatchP1Example() {}"))
+    case("one test for both parts", b.source.ids([part1, part2]), ["1"])
     bad = d / "bad.patch"
     bad.write_text(diff("zero", "nine"))
     withtest = d / "withtest.patch"
@@ -259,6 +273,119 @@ def test_write(d: Path) -> None:
     case("a work directory that is not empty", b.main(["--pkg-toml", str(a), "--work", str(d / "w")]), 1)
 
 
+def test_scheduled(d: Path) -> None:
+    repo = d / "upstream"
+    repo.mkdir()
+
+    def git(*args, cwd=repo):
+        return subprocess.check_output(["git", *args], cwd=cwd).decode().strip()
+
+    git("init", "-q")
+    git("config", "user.name", "Azathothas")
+    git("config", "user.email", "ajamx101@gmail.com")
+    (repo / "go.mod").write_text("go 1.30.1\n")
+    (repo / "a.txt").write_text("one\n")
+    (repo / "link").symlink_to("a.txt")
+    for v in ("1.2.3", "1.4.0"):
+        (repo / "VERSION.txt").write_text(v + "\n")
+        git("add", ".")
+        git("commit", "--no-gpg-sign", "-qm", v)
+        git("tag", "-a", "-m", v, "v" + v)
+    old = git("rev-parse", "v1.2.3^{commit}")
+    new = git("rev-parse", "HEAD")
+    manifest, report, catalog = d / "pkg.toml", d / "report.md", d / "catalog.toml"
+    patches = d / "patches"
+    patches.mkdir()
+    first, second = patches / "0001-a.patch", patches / "0001-b.patch"
+    first.write_text(diff("one", "two"))
+    second.write_text(diff("two", "three"))
+    text = PKG.replace(C1, old).replace(b.REPO, str(repo)).replace('a.patch"]', 'a.patch", "patches/0001-b.patch"]')
+    manifest.write_text(text)
+    cat = CATALOG.replace("STATE", "published").replace("RELEASE", 'release = "tailscale-ws-1.2.3.1"')
+    catalog.write_text(cat)
+
+    class Fixture:
+        releases = [rel("v1.2.3")]
+        target = "v1.4.0"
+
+        def json(self, url):
+            if "/tags/" in url:
+                return self.releases[0]
+            return self.releases
+
+        def file(self, url, path):
+            git("archive", "--format=tar.gz", "--prefix=tailscale-1.4.0/", "-o", str(path), self.target)
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    net = Fixture()
+    argv = ["--pkg-toml", str(manifest), "--catalog", str(catalog), "--report", str(report)]
+
+    def check(name, rc, output, *args):
+        stdout = io.StringIO()
+        with mock.patch.object(b, "REPO", str(repo)), mock.patch.object(b, "Net", return_value=net), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+            result = b.main(argv + list(args))
+        case(name, (result, stdout.getvalue()), (rc, output + "\n" if output else ""))
+        if rc or "--dry-run" in args:
+            case(f"{name} keeps the pins", (manifest.read_text(), catalog.read_text()), (text, cat))
+
+    check("current tag", 10, "1.2.3")
+    net.releases.append({"tag_name": "v1.4.0"})
+    check("invalid release metadata", 1, "")
+    net.releases.pop()
+    check("tag selection mismatch", 1, "", "--tag", "v1.4.0")
+    net.releases.extend([rel("v1.5.0"), rel("v1.6.0", draft=True), rel("v1.4.0"), rel("v1.8.0", prerelease=True)])
+    net.target = "v1.2.3"
+    check("wrong archive", 1, "")
+    net.target = "v1.4.0"
+    check("newest stable tag", 0, "1.4.0", "--dry-run")
+    second.write_text(diff("other", "three"))
+    check("second part fails", 20, "0001-b.patch v1.4.0")
+    case("report has replay command", "Patch 2 of 2" in report.read_text() and
+         "--dry-run --tag v1.4.0" in report.read_text(), True)
+    second.write_text(diff("other", "two"))
+    check("reverse applies", 21, "0001-b.patch v1.4.0")
+    second.write_text(diff("two", "three"))
+    tool = [sys.executable, "-I", str(HERE / "tailscale-ws-patches.py"), "--pkg-toml", str(manifest)]
+
+    def helper(name, rc, *args):
+        r = subprocess.run(tool + list(args), capture_output=True, text=True)
+        case(name, r.returncode, rc)
+        if r.returncode != rc:
+            print(r.stderr)
+
+    tree = d / "edit"
+    helper("prepare to replace a part", 0, "prepare", repo, tree, "--before", second.name)
+    case("first part applied", (tree / "a.txt").read_text(), "two\n")
+    (tree / "a.txt").write_text("fixed\n")
+    git("commit", "--no-gpg-sign", "-qam", "Fix the second part", cwd=tree)
+    helper("export the replacement", 0, "export", tree, d / second.name)
+    helper("reject overwrite", 1, "export", tree, d / second.name)
+    helper("reject wrong base", 1, "export", tree, d / "0002.patch")
+    second.write_bytes((d / second.name).read_bytes())
+    helper("replay the new queue", 0, "prepare", repo, d / "replay")
+    case("replacement took effect", (d / "replay/a.txt").read_text(), "fixed\n")
+    extra = patches / "0003.patch"
+    extra.write_text(diff("fixed", "other"))
+    check("unlisted patch", 1, "")
+    extra.unlink()
+    tree = d / "replay"
+    (tree / "a.txt").write_text("new patch\n")
+    git("commit", "--no-gpg-sign", "-qam", "Add another patch", cwd=tree)
+    helper("export an addition", 0, "export", tree, d / "0003.patch")
+    check("publish candidate", 0, "1.4.0")
+    pkg = tomllib.loads(manifest.read_text())
+    case("new pin", pkg["source"]["commit"], new)
+    case("catalog update", "tailscale-ws-1.4.0" in catalog.read_text(), True)
+    manifest.write_text(text)
+    catalog.write_text(cat)
+    git("tag", "-f", "v1.2.3", "HEAD")
+    check("moved tag", 22, "v1.2.3")
+    case("report names both commits", all(c in report.read_text() for c in (old, new)), True)
+    git("tag", "-d", "v1.2.3")
+    check("missing tag", 22, "v1.2.3")
+
+
 def main() -> int:
     test_tags()
     test_go()
@@ -269,6 +396,7 @@ def main() -> int:
         (Path(d) / "p").mkdir()
         (Path(d) / "w").mkdir()
         (Path(d) / "x").mkdir()
+        test_scheduled(Path(d))
         test_extract(Path(d) / "x")
         test_patches(Path(d) / "p")
         test_write(Path(d) / "w")
