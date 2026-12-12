@@ -2,7 +2,7 @@
 
 `tailscaled`, `tailscale` and `derper` of Tailscale at the version of
 `pkg.toml` (`version`), built from the release tag `vVERSION` of upstream
-with the patch queue of `patches/` (P1 to P26), fully static (the Go of
+with the patch queue of `patches/` (P1 to P30), fully static (the Go of
 the `[[dep]]` go of `pkg.toml`, `CGO_ENABLED=0`),
 for a Linux host (each of `hosts` in `pkg.toml`), and `tailscaled.exe`
 and `tailscale.exe` for Windows amd64 with an overlay installer. The patches add DERP
@@ -26,7 +26,8 @@ The stock mirror in `pkgs/tailscale` stays separate.
   [userspace login](userspace.md). Select [one approved control
   route](control.md). To run an application, add the [pinned SSH
   options](peer-ssh.md). Check `tailscaled userspace --capabilities`
-  before selecting this mode. Older releases lack the command.
+  before selecting this mode. Use [a trial](userspace.md#trial-and-timing)
+  to check a replacement before activation. Older releases lack the command.
 * See [DERP write measurements](derp-performance.md) for the batch
   limits and the test method. A single packet uses the original send.
 * See the [acceptance record](acceptance.md) for test results and open checks.
@@ -35,7 +36,9 @@ The binaries hold no deployment configuration: no DERP region, no host
 name and no tailnet name. With no knob set, they behave as upstream plus
 P3 (the rebind fix), P4 (a write queue of 256), P6 (no WebSocket read
 limit), P7 and P8 (a receive ring of 32 MiB on Linux), P9 and P13 (log
-lines), and P10 (a larger netstack TCP receive buffer). The spread of
+lines), and P10 (a larger netstack TCP receive buffer). P20 exposes the drop
+counter where available. P21 handles a missing SSH account on Linux.
+P25 groups queued DERP writes without an extra wait. The spread of
 P11 and P12 is off, and with it the reorder stage of P16 to P19. The
 fallback of P14 and P15 is off. On Windows and on each GOOS other than
 Linux, P7 to P12 and P16 to P19 change nothing; only the log line of P13
@@ -128,10 +131,13 @@ patches in order with `git apply` and stops when a patch does not
 apply. It then runs the test of each patch:
 
 ```sh
-go test -tags ts_debug_websockets -run '^TestRelayPatch' -v \
-  ./derp ./derp/derphttp ./net/netcheck ./net/wsconn ./net/batching \
-  ./wgengine/magicsock ./wgengine/netstack ./cmd/tailscaled ./tsnet \
-  ./ssh/tailssh ./util/osuser ./control/controlclient ./net/controlrelay ./tstest/integration
+TS_DISABLE_FEATURE=captiveportal,portmapper TS_PANIC_IF_HIT_MAIN_CONTROL=1 \
+  GOFLAGS=-tags=ts_debug_websockets CGO_ENABLED=0 go test -count=1 -run '^TestRelayPatch' -v \
+  ./cmd/tailscaled ./control/controlclient ./control/controlhttp ./control/ts2021 \
+  ./derp ./derp/derphttp ./derp/derpserver ./health ./ipn/ipnlocal ./ipn/ipnstate \
+  ./net/batching ./net/controlrelay ./net/netcheck ./net/netmon ./net/tsdial ./net/wsconn \
+  ./ssh/tailssh ./tailcfg ./tsnet ./tstest/integration ./tstest/integration/testcontrol \
+  ./util/osuser ./wgengine ./wgengine/magicsock ./wgengine/netstack
 ```
 
 | Patch | Upstream file | Default | Test | Drop when |
@@ -162,6 +168,10 @@ go test -tags ts_debug_websockets -run '^TestRelayPatch' -v \
 | P24 [Userspace](userspace.md) | daemon, tsnet and network monitor | opt-in on Linux | `TestRelayPatchP24Browser` | upstream has socket-free browser enrollment |
 | P25 [DERP](derp-performance.md) | DERP client and magicsock writer | queued packets | `TestRelayPatchP25Frames` | upstream batches complete frames within the limit |
 | P26 [Peer SSH](peer-ssh.md) | userspace command | off | `TestRelayPatchP26Peer` | upstream can run one pinned command through the netstack |
+| P27 [Map recovery](userspace.md) | control client and health tracker | userspace | `TestRelayPatchP27MapFresh`, `TestRelayPatchP27Recovery` | upstream waits for the current stream to deliver a map |
+| P28 [Transfer](peer-ssh.md) | userspace tests | test only | `TestRelayPatchP28Transfer` | with P26 |
+| P29 [DERP server](derp-performance.md) | DERP server tests | test only | `TestRelayPatchP29` | with P25 |
+| P30 [Trial and timing](userspace.md#trial-and-timing) | userspace client | off | `TestRelayPatchP30Trial`, `TestRelayPatchP30Output` | upstream supports isolated trials, timing and exit reporting |
 
 PodUtils/static-pkgs#45 gave the queue as P7 to P11. A source file has
 at most 500 lines (`AGENTS.md`), thus its P7 (the ring) is P7 (the ring)

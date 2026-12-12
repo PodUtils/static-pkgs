@@ -131,7 +131,11 @@ Use an in-process client. Lock the profile, protect the approval channel and bou
 
 ## Prove
 
-`go test -tags ts_debug_websockets -run "TestRelayPatchP(24|26)" ./cmd/tailscaled ./tsnet`
+`go test -tags ts_debug_websockets -run "TestRelayPatchP(24|26|27|28|30)" ./cmd/tailscaled ./tsnet ./health`
+
+Check the replacement map after an interruption. Run the pinned command
+between two local nodes. Check a receipt and exit status. A trial must
+log out without a peer command. Keep public service checks separate.
 
 # T-050: Reduce writes for queued DERP traffic
 
@@ -156,7 +160,11 @@ Batch only queued sends. Bound work and preserve order. Test light and heavy tra
 
 ## Prove
 
-`go test -tags ts_debug_websockets -run TestRelayPatchP25 ./derp ./derp/derphttp ./wgengine/magicsock`
+`go test -tags ts_debug_websockets -run "TestRelayPatchP(25|29)" ./derp ./derp/derphttp ./derp/derpserver ./wgengine/magicsock`
+
+P29 adds a local server comparison with one and four client pairs.
+See `pkgs/tailscale-ws/derp-performance.md` for the measured ranges.
+The approved public route comparison remains open.
 
 # T-051: Check upstream drift and replay patch changes
 

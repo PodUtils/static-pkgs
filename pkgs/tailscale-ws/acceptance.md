@@ -1,4 +1,33 @@
-# Acceptance record for P20 to P26
+# Acceptance record for tailscale-ws
+
+## P27 to P30 on v1.106.5
+
+The [patch tool](../../docs/maintenance.md) and a separate application
+gave the same source tree for P1 to P30.
+
+| Input | Git object |
+| --- | --- |
+| Tailscale v1.106.5 | `9427c4b5d01e9f0374794cfa58dd3afd987f617a` |
+| Tree of `patches/` | `f7cd888cfb4be70731ddaec84b4e5b7b64676343` |
+| Source tree after application | `409c06fa41e03635478c52834309d380fd2488c4` |
+
+* In the local 40-second interruption test, the client reported a fresh
+  map 354 ms after the test coordinator released the next stream.
+  It kept the same node. It ran the application once. This measures
+  [map recovery](userspace.md#regression-test) only.
+* The [two-node test](peer-ssh.md) passed on Linux amd64 with Unix
+  sockets denied, route netlink denied and both denied. The container
+  had no external network. The client sent 1,100,000 bytes. It
+  verified the SHA-256 receipt and returned 37. Both nodes logged out.
+* Each container also ran two [trials](userspace.md#trial-and-timing).
+  Each trial required new approval and left no node on the local
+  coordinator. A separate proxy test returned HTTP 403 once for a
+  regular session and once for a trial. Neither process produced
+  approval output or left a session directory.
+* See [DERP tests](derp-performance.md#derp-server-round-trips-p29)
+  for the TLS WebSocket measurements. Live route checks remain open.
+
+## Earlier candidate with P20 to P26
 
 These checks cover the candidate of 2026-12-12. The previous
 [release job](https://github.com/PodUtils/static-pkgs/actions/runs/48903596415)
@@ -11,7 +40,7 @@ built P1 to P19. It gives no release evidence for this candidate.
 | Tree of `patches/` | `0246805898f535d4f40c019a8633ea10bb75c798` |
 | Source tree after application | `84f5a5d4033d5358b1e97250078a71a80524a2ad` |
 
-## Build and test jobs
+### Build and test jobs
 
 The [dry run for 1.106.5.1](https://github.com/PodUtils/static-pkgs/actions/runs/48934527736)
 used [commit aecfb86](https://github.com/PodUtils/static-pkgs/commit/aecfb868a9b53cbef862795568e69a751156e882).
@@ -38,7 +67,7 @@ expires on 2026-12-26. GitHub reports the SHA-256 digest
 for the artifact ZIP. Use the SHA256SUMS file in the archive to check
 the individual assets. Wait for a verified signature before deployment.
 
-## Local checks
+### Local checks
 
 * The [patch tool](../../docs/maintenance.md) and a separate application
   with `git apply --whitespace=error` gave the same tree. The stable tag
@@ -79,7 +108,7 @@ the individual assets. Wait for a verified signature before deployment.
 * See the [DERP measurements](derp-performance.md) for the local
   comparison. No public route result is available.
 
-## Local build digests
+### Local build digests
 
 The table gives SHA-256 digests of a local Linux amd64 package and
 cross-builds for local tests. The cross-builds use local paths. No

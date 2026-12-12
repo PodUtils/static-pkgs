@@ -1,0 +1,237 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 05:59:46 +0000
+Subject: [PATCH] cmd/tailscaled: test one pinned transfer across two nodes
+ (P28)
+
+The two P26 tests use separate connections. TestRelayPatchP28Transfer
+checks one binary request, its digest, stderr and process exit 37
+after local browser approval. Verify both logouts. Use only the test
+coordinator, DERP and STUN on loopback. Drop with P26.
+---
+ .../tailscaled/userspace_transfer_linux_test.go    | 216 +++++++++++++++++++++
+ 1 file changed, 216 insertions(+)
+ create mode 100644 cmd/tailscaled/userspace_transfer_linux_test.go
+
+diff --git a/cmd/tailscaled/userspace_transfer_linux_test.go b/cmd/tailscaled/userspace_transfer_linux_test.go
+new file mode 100644
+index 0000000..6ffcb38
+--- /dev/null
++++ b/cmd/tailscaled/userspace_transfer_linux_test.go
+@@ -0,0 +1,216 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"bytes"
++	"context"
++	"crypto/ed25519"
++	"crypto/sha256"
++	"errors"
++	"flag"
++	"fmt"
++	"io"
++	"net"
++	"net/http/httptest"
++	"os"
++	"os/exec"
++	"strings"
++	"testing"
++	"time"
++
++	"golang.org/x/crypto/ssh"
++	"tailscale.com/client/local"
++	"tailscale.com/ipn/store/mem"
++	"tailscale.com/net/netcheck"
++	"tailscale.com/net/netns"
++	"tailscale.com/tsnet"
++	"tailscale.com/tstest/integration"
++	"tailscale.com/tstest/integration/testcontrol"
++	"tailscale.com/types/logger"
++)
++
++// Run in a child to exercise the real stdin, stdout and stderr of peerSSH.run.
++// Finish both logouts and all fixture cleanup before returning the remote exit.
++func TestRelayPatchP28Transfer(t *testing.T) {
++	if os.Getenv("TS_TEST_P28_CHILD") == "1" {
++		var result peerExit
++		if t.Run("transfer", func(t *testing.T) { result = transferFixture(t) }) {
++			os.Exit(result.ExitCode())
++		}
++		return
++	}
++	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
++	defer cancel()
++	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestRelayPatchP28Transfer$")
++	cmd.Env = []string{"TS_TEST_P28_CHILD=1", "TMPDIR=" + t.TempDir(), "GOMAXPROCS=2",
++		"IN_TS_TEST=1", "TS_PANIC_IF_HIT_MAIN_CONTROL=1", "TS_DISABLE_FEATURE=captiveportal,portmapper"}
++	payload := bytes.Repeat([]byte{0, 1, '\r', '\n', 255}, 220000)
++	cmd.Stdin = bytes.NewReader(payload)
++	var reply, diag bytes.Buffer
++	cmd.Stdout, cmd.Stderr = &reply, &diag
++	err := cmd.Run()
++	var exit *exec.ExitError
++	if !errors.As(err, &exit) || exit.ExitCode() != 37 {
++		t.Fatalf("transfer failed: %v, %d diagnostic bytes", err, diag.Len())
++	}
++	want := sha256.Sum256(payload)
++	if !bytes.Equal(reply.Bytes(), want[:]) {
++		t.Fatalf("bad binary receipt (%d bytes)", reply.Len())
++	}
++	for _, marker := range []string{"receipt sent\n", "peer path: ", "SSH: remote exit status received\n"} {
++		if strings.Count(diag.String(), marker) != 1 {
++			t.Errorf("expected one %q", marker)
++		}
++	}
++}
++
++func transferFixture(t *testing.T) peerExit {
++	quietLogin(t)
++	if netcheck.HookStartCaptivePortalDetection.IsSet() {
++		t.Fatal("captive portal checks enabled")
++	}
++	// Match the tsnet test control. STUN uses loopback in this process.
++	netns.SetEnabled(false)
++	t.Cleanup(func() { netns.SetEnabled(true) })
++	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
++	defer cancel()
++	control := &testcontrol.Server{
++		RequireAuth: true, Ephemeral: new(true), Logf: logger.Discard,
++		DERPMap: integration.RunDERPAndSTUN(t, logger.Discard, "127.0.0.1"),
++	}
++	control.HTTPTestServer = httptest.NewUnstartedServer(control)
++	control.HTTPTestServer.Start()
++	defer control.HTTPTestServer.Close()
++	origin := control.HTTPTestServer.URL
++	node := func(name string) *tsnet.Server {
++		return &tsnet.Server{
++			Hostname: name, Dir: t.TempDir(), ControlURL: origin,
++			BrowserOnly: true, Ephemeral: true, Store: new(mem.Store),
++			Logf: logger.Discard, UserLogf: logger.Discard,
++		}
++	}
++	peer, client := node("receiver"), node("sender")
++	approve := approvalSink(func(p []byte) (int, error) {
++		if !control.CompleteAuth(strings.TrimSpace(string(p))) {
++			return 0, errors.New("test approval failed")
++		}
++		return len(p), nil
++	})
++	_, key, err := ed25519.GenerateKey(nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	signer, err := ssh.NewSignerFromKey(key)
++	if err != nil {
++		t.Fatal(err)
++	}
++	dir := t.TempDir()
++	if err := os.WriteFile(dir+"/pin", []byte(ssh.FingerprintSHA256(signer.PublicKey())), 0600); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(dir+"/cmd", []byte("receipt-test\n"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	var receiver, sender bytes.Buffer
++	err = serveBrowser(ctx, peer, 15*time.Second, true, origin, approve, &receiver, func(ctx context.Context, s *tsnet.Server, lc *local.Client) error {
++		addr, _ := s.TailscaleIPs()
++		listener, err := s.Listen("tcp", ":22")
++		if err != nil {
++			return err
++		}
++		defer listener.Close()
++		fs := flag.NewFlagSet("transfer", flag.ContinueOnError)
++		validate := userspaceFlags(fs)
++		if err := fs.Parse([]string{"--ssh-peer=" + addr.String(), "--ssh-user=receiver",
++			"--ssh-pin-file=" + dir + "/pin", "--ssh-command-file=" + dir + "/cmd", "--ssh-timeout=20s"}); err != nil {
++			return err
++		}
++		run, err := validate()
++		if err != nil || run == nil {
++			return errors.New("invalid peer command")
++		}
++		done := make(chan error, 1)
++		go func() { done <- serveReceipt(ctx, listener, signer) }()
++		err = serveBrowser(ctx, client, 15*time.Second, true, origin, approve, &sender, run)
++		if _, ok := err.(peerExit); !ok {
++			return fmt.Errorf("client did not return a remote exit: %v", err)
++		}
++		if e := <-done; e != nil {
++			return e
++		}
++		return err
++	})
++	result, ok := err.(peerExit)
++	if !ok {
++		fmt.Fprintln(os.Stderr, err)
++		t.Fatal("missing remote exit")
++	}
++	for _, status := range []string{sender.String(), receiver.String()} {
++		for _, marker := range []string{"approval=accepted", "ephemeral=confirmed", "map=fresh", "logout=acknowledged"} {
++			if !strings.Contains(status, marker) {
++				t.Fatalf("missing %s", marker)
++			}
++		}
++	}
++	if control.NumNodes() != 0 {
++		t.Fatal("nodes remain after logout")
++	}
++	return result
++}
++
++// Accept only a synthetic request. No shell or external mailbox is involved.
++func serveReceipt(ctx context.Context, listener net.Listener, signer ssh.Signer) error {
++	conn, err := listener.Accept()
++	if err != nil {
++		return err
++	}
++	defer conn.Close()
++	stop := context.AfterFunc(ctx, func() { conn.Close() })
++	defer stop()
++	cfg := &ssh.ServerConfig{NoClientAuth: true}
++	cfg.AddHostKey(signer)
++	sc, channels, reqs, err := ssh.NewServerConn(conn, cfg)
++	if err != nil {
++		return err
++	}
++	defer sc.Close()
++	go ssh.DiscardRequests(reqs)
++	c := <-channels
++	if sc.User() != "receiver" || c == nil || c.ChannelType() != "session" {
++		return errors.New("expected receiver session")
++	}
++	ch, requests, err := c.Accept()
++	if err != nil {
++		return err
++	}
++	r := <-requests
++	var request struct{ Command string }
++	if r == nil || r.Type != "exec" || ssh.Unmarshal(r.Payload, &request) != nil || request.Command != "receipt-test" {
++		return errors.New("unexpected request")
++	}
++	if err := r.Reply(true, nil); err != nil {
++		return err
++	}
++	hash := sha256.New()
++	if _, err := io.Copy(hash, ch); err != nil {
++		return err
++	}
++	if _, err := ch.Write(hash.Sum(nil)); err != nil {
++		return err
++	}
++	if _, err := io.WriteString(ch.Stderr(), "receipt sent\n"); err != nil {
++		return err
++	}
++	if _, err := ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{37})); err != nil {
++		return err
++	}
++	if err := ch.Close(); err != nil {
++		return err
++	}
++	sc.Wait()
++	return nil
++}

@@ -1,4 +1,4 @@
-# One command over Tailscale SSH (P26)
+# One command over Tailscale SSH (P26 and P28)
 
 Use the Linux [userspace client](userspace.md) to connect to a mapped
 peer on TCP port 22. The peer must run Tailscale SSH. Its policy must
@@ -41,12 +41,26 @@ A byte comparison alone cannot prove mailbox delivery.
   remote exit. Check the status report to distinguish these cases.
   After a timeout or a lost connection, verify completion before
   another attempt. The client never repeats the command on reconnect.
+  The route query has a separate 250 ms limit. A late route report
+  cannot replace a confirmed remote exit code with a timeout.
 
-Run this test in the patched tree. It checks a host key change, a binary
-round trip, separate diagnostics and a remote exit status of 37. It uses
-a loopback SSH fixture. It does not test a live tailnet or mailbox.
+## Local checks
+
+Run these tests in the patched tree. P26 checks a changed host key,
+binary streams and rejected destinations. P28 starts two ephemeral
+tsnet nodes. It uses a test coordinator, DERP and STUN on loopback.
+The coordinator approves both browser requests.
+
+The client sends 1,100,000 bytes to a test SSH service on the mapped
+peer at port 22. The service checks the account and command. It sends
+the SHA-256 digest of the input on standard output and a diagnostic on
+standard error. The test checks the digest, the diagnostic, process
+exit status 37 and both logouts.
+
+The service has no shell. This test gives no evidence of live approval,
+Tailscale SSH policy or mailbox delivery.
 
 ```sh
 CGO_ENABLED=0 go test -tags ts_debug_websockets -count=3 \
-    -run '^TestRelayPatchP26' ./cmd/tailscaled
+    -run '^TestRelayPatchP(26|28)' ./cmd/tailscaled ./tsnet
 ```

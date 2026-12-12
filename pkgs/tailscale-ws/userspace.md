@@ -82,7 +82,7 @@ settings outside it.
 | `registration=confirmed` | The server supplied a self entry and a tailnet address. The peer engine can still be starting. |
 | `ephemeral=unknown` | The request specified ephemeral mode. The server omitted its report. |
 | `ephemeral=confirmed` | The server explicitly reported an ephemeral node. An explicit persistent report stops the session. |
-| `map=fresh` | A live map stream delivered data in the last two minutes. |
+| `map=fresh` | The client accepted the first map on this stream and received a response in the last two minutes. |
 | `map=stale` | The stream closed or the last response is too old. The client waits for recovery up to the timeout. |
 | `peer=untested service=untested` | No application test ran. Registration alone gives no evidence of message delivery. |
 | `logout=acknowledged` | LocalAPI completed the logout request after registration. Check the server separately for deletion. |
@@ -94,13 +94,57 @@ Do not infer server deletion from local cleanup. Keep the last verified
 binary until the replacement passes its probe and a separate live
 acceptance test. The session does not install upgrades.
 
+## Trial and timing
+
+Keep the previous release and the replacement in separate directories.
+Check the release signature and digests before starting either binary.
+Use the absolute path of the verified replacement. Keep the service
+settings, SSH keys and current service path unchanged during this test.
+Select only an approved route. This example uses the standard profile.
+
+```sh
+"$CANDIDATE/bin/tailscaled" userspace --capabilities
+"$CANDIDATE/bin/tailscaled" userspace --profile=standard --trial --timings
+```
+
+Check for `trial` and `timings` in the capability output. A trial needs
+browser approval. It waits for registration and a fresh map, issues no
+peer command, logs out and exits. It returns a failure on an unconfirmed
+logout or incomplete local cleanup. It rejects a peer command or a
+capability probe in the same call. Add `--require-ephemeral-report` if
+the server must confirm the ephemeral bit. A trial cannot confirm server
+deletion, prove a peer service or change the installed release.
+
+Keep the previous path on failure. Check the pinned peer and the service
+in a separate session before changing the service path. To roll back,
+stop the new session and select the previous verified path. Each new
+ephemeral process requires fresh approval.
+
+`--timings` writes elapsed milliseconds from command entry to standard
+error. The events contain no peer or account identifiers. The clock
+includes time spent waiting for the operator. The client cannot observe
+the instant of a browser click.
+
+| Event | Measurement |
+| --- | --- |
+| `approval-url` | The private channel accepted the approval URL. |
+| `map-fresh` | The client observed a fresh map. A later event can show recovery. |
+| `map-stale` | The client detected loss of freshness. |
+| `peer-connected` | The TCP connection to the peer opened. SSH authentication still has to complete. |
+| `first-stdout` | The client wrote the first nonempty SSH output. Check the application reply separately. |
+| `cleanup` | The node closed. Read the logout result separately. |
+
+Subtract the first `map-fresh` time from `first-stdout` for the observed
+time from map to output. A silent command has no output event. The
+client does not replay a command on a new map.
+
 ## Regression test
 
 On the patched Go tree, run this command.
 
 ```sh
 CGO_ENABLED=0 go test -tags ts_debug_websockets -count=1 \
-  -run '^TestRelayPatchP24' ./cmd/tailscaled
+  -run '^TestRelayPatchP(24|27|30)' ./cmd/tailscaled ./health
 ```
 
 The browser fixture uses the local test coordinator and its own
@@ -108,3 +152,21 @@ approval origin. It checks the registration follow-up, map, logout
 and node removal. It needs no live account. Repeat the test on each
 upgrade. Keep the patches until upstream provides the same isolation
 and approval checks.
+
+The recovery fixture ends the map stream after the application starts.
+It holds the next map until the client reports a stale map. It checks
+for one new stream, the same node, one approval and one application call.
+A keepalive can refresh the current map only after the client accepts a
+map on that stream. The health test checks this rule and the idle limit
+with a test clock.
+
+For a 40-second interruption, run the longer check.
+
+```sh
+TS_TEST_RECOVERY_40S=1 CGO_ENABLED=0 go test -tags ts_debug_websockets \
+  -count=1 -v -run '^TestRelayPatchP27Recovery$' ./cmd/tailscaled
+```
+
+The interval starts when the fixture releases the replacement stream.
+It ends when the client reports a fresh map. It includes the status
+poll interval. This local test gives no live peer or service timing.

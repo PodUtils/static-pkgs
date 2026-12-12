@@ -1,0 +1,357 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 05:56:41 +0000
+Subject: [PATCH] cmd/tailscaled: Trial an ephemeral session and time its
+ stages (P30)
+
+Check a candidate before activation without running a peer command.
+Report elapsed times only on request. Keep the application exit code
+when the optional path query reaches its deadline.
+
+Run TestRelayPatchP30Trial and TestRelayPatchP30Output with
+-tags ts_debug_websockets in ./cmd/tailscaled. Repeat on each
+upgrade. Drop when upstream offers equivalent trial and reporting.
+---
+ cmd/tailscaled/browser_linux.go              | 22 ++++-
+ cmd/tailscaled/userspace_linux.go            | 21 ++++-
+ cmd/tailscaled/userspace_ssh_linux.go        | 22 ++++-
+ cmd/tailscaled/userspace_timings_linux.go    | 46 ++++++++++
+ cmd/tailscaled/userspace_trial_linux_test.go | 96 ++++++++++++++++++++
+ 5 files changed, 198 insertions(+), 9 deletions(-)
+ create mode 100644 cmd/tailscaled/userspace_timings_linux.go
+ create mode 100644 cmd/tailscaled/userspace_trial_linux_test.go
+
+diff --git a/cmd/tailscaled/browser_linux.go b/cmd/tailscaled/browser_linux.go
+index 317e236..b78896a 100644
+--- a/cmd/tailscaled/browser_linux.go
++++ b/cmd/tailscaled/browser_linux.go
+@@ -81,6 +81,13 @@ func (b *browserLogin) update(st *ipnstate.Status, fresh bool) error {
+ }
+ 
+ func serveBrowser(parent context.Context, s *tsnet.Server, limit time.Duration, require bool, origin string, private, status io.Writer, run func(context.Context, *tsnet.Server, *local.Client) error) error {
++	return serveSession(false, parent, s, limit, require, origin, private, status, run)
++}
++
++func serveSession(trial bool, parent context.Context, s *tsnet.Server, limit time.Duration, require bool, origin string, private, status io.Writer, run func(context.Context, *tsnet.Server, *local.Client) error) (outcome error) {
++	if trial && run != nil {
++		return errors.New("trial: peer command disabled")
++	}
+ 	if parent.Err() != nil {
+ 		return context.Cause(parent)
+ 	}
+@@ -98,8 +105,12 @@ func serveBrowser(parent context.Context, s *tsnet.Server, limit time.Duration,
+ 			}
+ 			done()
+ 		}
+-		s.Close()
++		closeErr := s.Close()
+ 		fmt.Fprintf(status, "cleanup=closed logout=%s\n", result)
++		measureSession(ctx, "cleanup")
++		if trial && outcome == nil && (result != "acknowledged" || closeErr != nil) {
++			outcome = errors.New("trial: logout or local close unconfirmed")
++		}
+ 	}()
+ 	if err != nil {
+ 		if ctx.Err() != nil {
+@@ -139,9 +150,13 @@ func serveBrowser(parent context.Context, s *tsnet.Server, limit time.Duration,
+ 			return errors.New("startup: in-process status unavailable")
+ 		}
+ 		fresh := s.MapFresh()
++		firstChallenge := b.shown == ""
+ 		if err := b.update(st, fresh); err != nil {
+ 			return err
+ 		}
++		if firstChallenge && b.shown != "" {
++			measureSession(ctx, "approval-url")
++		}
+ 		if !b.registered {
+ 			poll.Reset(100 * time.Millisecond)
+ 			continue
+@@ -150,9 +165,11 @@ func serveBrowser(parent context.Context, s *tsnet.Server, limit time.Duration,
+ 			connected = fresh
+ 			if fresh {
+ 				fmt.Fprintln(status, "map=fresh")
++				measureSession(ctx, "map-fresh")
+ 				until = time.Time{}
+ 			} else {
+ 				fmt.Fprintln(status, "map=stale reconnect=pending")
++				measureSession(ctx, "map-stale")
+ 				until = time.Now().Add(limit)
+ 			}
+ 		}
+@@ -163,6 +180,9 @@ func serveBrowser(parent context.Context, s *tsnet.Server, limit time.Duration,
+ 				go func() { finished <- run(ctx, s, lc) }()
+ 			} else {
+ 				fmt.Fprintln(status, "peer=untested service=untested")
++				if trial {
++					return context.Cause(ctx)
++				}
+ 			}
+ 		}
+ 		poll.Reset(time.Second)
+diff --git a/cmd/tailscaled/userspace_linux.go b/cmd/tailscaled/userspace_linux.go
+index 14bb03a..333912e 100644
+--- a/cmd/tailscaled/userspace_linux.go
++++ b/cmd/tailscaled/userspace_linux.go
+@@ -55,10 +55,13 @@
+ 
+ func init() { subCommands["userspace"] = &userspaceCommand }
+ 
+-func userspace(ctx context.Context, args []string) error {
++func userspace(ctx context.Context, args []string) (result error) {
++	started := time.Now()
+ 	fs := flag.NewFlagSet("userspace", flag.ContinueOnError)
+ 	fs.SetOutput(io.Discard)
+ 	require := fs.Bool("require-ephemeral-report", false, "require an explicit ephemeral report in the map")
++	trial := fs.Bool("trial", false, "check enrollment and a fresh map, then log out without a peer command")
++	timings := fs.Bool("timings", false, "report elapsed milliseconds at session events on stderr")
+ 	caps := fs.Bool("capabilities", false, "show capabilities without dialing")
+ 	profile := fs.String("profile", "", "approved control route (standard or relay)")
+ 	endpoint := fs.String("control-relay", "", "approved control relay origin (wss)")
+@@ -79,7 +82,10 @@ func userspace(ctx context.Context, args []string) error {
+ 		return errors.New("startup: check userspace --help")
+ 	}
+ 	if *caps {
+-		fmt.Println("userspace-v1 browser ephemeral in-process standard relay", userspaceCapabilities)
++		if *trial {
++			return errors.New("trial: run the capability check separately")
++		}
++		fmt.Println("userspace-v1 browser ephemeral in-process standard relay", userspaceCapabilities, "trial timings")
+ 		return nil
+ 	}
+ 	if validate != nil {
+@@ -89,6 +95,12 @@ func userspace(ctx context.Context, args []string) error {
+ 			return err
+ 		}
+ 	}
++	if *trial && run != nil {
++		return errors.New("trial: run the peer command separately")
++	}
++	if *timings {
++		ctx = context.WithValue(ctx, sessionTimeKey{}, &sessionTime{started, os.Stderr})
++	}
+ 	if *timeout <= 0 || *timeout > 10*time.Minute {
+ 		return errors.New("startup: specify a positive timeout of at most 10 minutes")
+ 	}
+@@ -137,12 +149,15 @@ func userspace(ctx context.Context, args []string) error {
+ 	defer func() {
+ 		if os.RemoveAll(s.Dir) != nil {
+ 			fmt.Fprintln(os.Stderr, "cleanup=temporary-directory-retained")
++			if *trial && result == nil {
++				result = errors.New("trial: incomplete local cleanup")
++			}
+ 		}
+ 	}()
+ 	ctx, cancel := context.WithCancelCause(ctx)
+ 	defer cancel(nil)
+ 	s.ControlError = func(err error) { cancel(err) }
+-	return serveBrowser(ctx, s, *timeout, *require, "https://login.tailscale.com", privateChannel{output}, os.Stderr, run)
++	return serveSession(*trial, ctx, s, *timeout, *require, "https://login.tailscale.com", privateChannel{output}, os.Stderr, run)
+ }
+ 
+ func lockProfile(path string) (*os.File, error) {
+diff --git a/cmd/tailscaled/userspace_ssh_linux.go b/cmd/tailscaled/userspace_ssh_linux.go
+index b80b8f0..8dcc02c 100644
+--- a/cmd/tailscaled/userspace_ssh_linux.go
++++ b/cmd/tailscaled/userspace_ssh_linux.go
+@@ -93,9 +93,14 @@ func (p peerSSH) run(parent context.Context, s *tsnet.Server, lc *local.Client)
+ 	if err != nil {
+ 		return errors.New("SSH: cannot reach the mapped peer on port 22")
+ 	}
++	measureSession(ctx, "peer-connected")
+ 	err = p.exchange(ctx, conn, os.Stdin, os.Stdout, os.Stderr)
++	// An optional status query must not change a confirmed remote result.
++	outcome := peerOutcome(ctx, err)
++	report, done := context.WithTimeout(parent, 250*time.Millisecond)
++	defer done()
+ 	path := "unknown"
+-	if st, e := lc.Status(ctx); e == nil {
++	if st, e := lc.Status(report); e == nil {
+ 		for _, peer := range st.Peer {
+ 			if !slices.Contains(peer.TailscaleIPs, p.peer) || !peer.Active {
+ 				continue
+@@ -111,12 +116,16 @@ func (p peerSSH) run(parent context.Context, s *tsnet.Server, lc *local.Client)
+ 		}
+ 	}
+ 	fmt.Fprintln(os.Stderr, "peer path:", path)
+-	if ctx.Err() != nil {
+-		return errors.New("SSH canceled or timed out; check completion before retrying")
+-	}
+-	if err == nil || errors.As(err, new(peerExit)) {
++	if outcome == nil || errors.As(outcome, new(peerExit)) {
+ 		fmt.Fprintln(os.Stderr, "SSH: remote exit status received")
+ 	}
++	return outcome
++}
++
++func peerOutcome(ctx context.Context, err error) error {
++	if err != nil && !errors.As(err, new(peerExit)) && ctx.Err() != nil {
++		return errors.New("SSH canceled or timed out; check completion before retrying")
++	}
+ 	return err
+ }
+ 
+@@ -153,6 +162,9 @@ func (p peerSSH) exchange(ctx context.Context, conn net.Conn, in io.Reader, out,
+ 		return errors.New("SSH: session refused")
+ 	}
+ 	defer session.Close()
++	if t, ok := ctx.Value(sessionTimeKey{}).(*sessionTime); ok {
++		out = &firstOutput{out, t}
++	}
+ 	session.Stdin, session.Stdout, session.Stderr = in, out, stderr
+ 	if err := session.Run(p.command); err != nil {
+ 		var exit *ssh.ExitError
+diff --git a/cmd/tailscaled/userspace_timings_linux.go b/cmd/tailscaled/userspace_timings_linux.go
+new file mode 100644
+index 0000000..98d37c1
+--- /dev/null
++++ b/cmd/tailscaled/userspace_timings_linux.go
+@@ -0,0 +1,46 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"context"
++	"fmt"
++	"io"
++	"time"
++)
++
++type sessionTimeKey struct{}
++
++type sessionTime struct {
++	start       time.Time
++	diagnostics io.Writer
++}
++
++func (t *sessionTime) mark(event string) {
++	fmt.Fprintf(t.diagnostics, "timing event=%s elapsed_ms=%d\n", event, time.Since(t.start).Milliseconds())
++}
++
++func measureSession(ctx context.Context, event string) {
++	if t, ok := ctx.Value(sessionTimeKey{}).(*sessionTime); ok {
++		t.mark(event)
++	}
++}
++
++// firstOutput has one writer, the SSH stdout copy loop. It never copies the
++// payload to diagnostics or counts remote stderr as an application reply.
++type firstOutput struct {
++	w     io.Writer
++	timer *sessionTime
++}
++
++func (o *firstOutput) Write(p []byte) (n int, err error) {
++	n, err = o.w.Write(p)
++	if n > 0 && o.timer != nil {
++		o.timer.mark("first-stdout")
++		o.timer = nil
++	}
++	return n, err
++}
+diff --git a/cmd/tailscaled/userspace_trial_linux_test.go b/cmd/tailscaled/userspace_trial_linux_test.go
+new file mode 100644
+index 0000000..f43e16f
+--- /dev/null
++++ b/cmd/tailscaled/userspace_trial_linux_test.go
+@@ -0,0 +1,96 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"bytes"
++	"context"
++	"errors"
++	"io"
++	"net/http/httptest"
++	"strings"
++	"testing"
++	"time"
++
++	"tailscale.com/client/local"
++	"tailscale.com/ipn/store/mem"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tsnet"
++	"tailscale.com/tstest/integration/testcontrol"
++	"tailscale.com/types/logger"
++)
++
++func TestRelayPatchP30Trial(t *testing.T) {
++	quietLogin(t)
++	control := &testcontrol.Server{RequireAuth: true, Ephemeral: new(true), DERPMap: &tailcfg.DERPMap{}, Logf: logger.Discard}
++	control.HTTPTestServer = httptest.NewServer(control)
++	defer control.HTTPTestServer.Close()
++	origin := control.HTTPTestServer.URL
++	var diagnostics bytes.Buffer
++	var approvals int
++	sink := approvalSink(func(p []byte) (int, error) {
++		approvals++
++		if !control.CompleteAuth(strings.TrimSpace(string(p))) {
++			return 0, errors.New("approval rejected")
++		}
++		return len(p), nil
++	})
++	for launch := 1; launch <= 2; launch++ {
++		diagnostics.Reset()
++		s := &tsnet.Server{BrowserOnly: true, Ephemeral: true, Store: new(mem.Store), ControlURL: origin, Dir: t.TempDir(), Logf: logger.Discard, UserLogf: logger.Discard}
++		ctx := context.WithValue(t.Context(), sessionTimeKey{}, &sessionTime{time.Now(), &diagnostics})
++		if err := serveSession(true, ctx, s, 15*time.Second, true, origin, sink, &diagnostics, nil); err != nil {
++			t.Fatal(err)
++		}
++		if control.NumNodes() != 0 || approvals != launch {
++			t.Fatal("trial retained a node or reused approval")
++		}
++		if strings.Contains(diagnostics.String(), origin) {
++			t.Fatal("approval in diagnostics")
++		}
++		for _, want := range []string{"registration=confirmed", "peer=untested service=untested", "logout=acknowledged", "event=approval-url elapsed_ms=", "event=map-fresh elapsed_ms=", "event=cleanup elapsed_ms="} {
++			if strings.Count(diagnostics.String(), want) != 1 {
++				t.Errorf("expected one %q", want)
++			}
++		}
++	}
++	if err := userspace(t.Context(), []string{"--trial", "--capabilities"}); err == nil {
++		t.Fatal("capability check mistaken for a trial")
++	}
++	if err := userspace(t.Context(), []string{"--trial"}); err == nil || !strings.Contains(err.Error(), "approved profile") {
++		t.Fatal("trial without a profile")
++	}
++	run := func(context.Context, *tsnet.Server, *local.Client) error { t.Fatal("trial ran command"); return nil }
++	if err := serveSession(true, t.Context(), nil, time.Second, true, origin, nil, io.Discard, run); err == nil {
++		t.Fatal("trial accepted command")
++	}
++}
++
++func TestRelayPatchP30Output(t *testing.T) {
++	ctx, cancel := context.WithCancel(t.Context())
++	cancel()
++	for _, result := range []error{nil, peerExit(37)} {
++		if peerOutcome(ctx, result) != result {
++			t.Fatal("lost confirmed peer status")
++		}
++	}
++	if err := peerOutcome(ctx, io.EOF); err == nil || !strings.Contains(err.Error(), "timed out") {
++		t.Fatal("missed timeout")
++	}
++	var data, diag bytes.Buffer
++	w := &firstOutput{&data, &sessionTime{time.Now(), &diag}}
++	if _, err := w.Write(nil); err != nil || diag.Len() != 0 {
++		t.Fatal("empty write reported")
++	}
++	for range 2 {
++		if _, err := io.WriteString(w, "payload"); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if data.String() != "payloadpayload" || strings.Contains(diag.String(), "payload") || strings.Count(diag.String(), "event=first-stdout elapsed_ms=") != 1 {
++		t.Fatal("invalid stdout timing")
++	}
++}

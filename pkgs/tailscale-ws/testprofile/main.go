@@ -48,6 +48,17 @@ func main() {
 		w.WriteHeader(http.StatusForbidden)
 	}))
 	defer proxy.Close()
+	for _, trial := range []bool{false, true} {
+		attempts.Store(0)
+		checkDenial(proxy.URL, trial)
+		if attempts.Load() != 1 || unexpected.Load() {
+			log.Fatal("unexpected listener, destination or attempt count")
+		}
+	}
+	log.Print("single control proxy denial per run, no approval, no extra TCP listener")
+}
+
+func checkDenial(proxyURL string, trial bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	private, output, err := os.Pipe()
@@ -56,7 +67,10 @@ func main() {
 	}
 	defer private.Close()
 	cmd := exec.CommandContext(ctx, "/fixtures/bin/tailscaled", "userspace", "--profile=standard", "--approval-fd=3", "--timeout=10s")
-	cmd.Env = []string{"HOME=/tmp/home", "USER=agent12345", "HTTPS_PROXY=" + proxy.URL}
+	if trial {
+		cmd.Args = append(cmd.Args, "--trial", "--timings")
+	}
+	cmd.Env = []string{"HOME=/tmp/home", "USER=agent12345", "HTTPS_PROXY=" + proxyURL}
 	cmd.ExtraFiles = []*os.File{output}
 	var stderr, stdout bytes.Buffer
 	cmd.Stderr, cmd.Stdout = &stderr, &stdout
@@ -67,12 +81,22 @@ func main() {
 		!strings.Contains(stderr.String(), "cleanup=closed") {
 		log.Fatal("expected one control proxy denial and cleanup")
 	}
-	if attempts.Load() != 1 || unexpected.Load() {
-		log.Fatal("unexpected listener, destination or attempt count")
+	if trial != strings.Contains(stderr.String(), "timing event=cleanup elapsed_ms=") ||
+		strings.Contains(stderr.String(), "event=approval-url") ||
+		strings.Contains(stderr.String(), "event=map-fresh") {
+		log.Fatal("unexpected session timing after denial")
+	}
+	dirs, err := os.ReadDir("/tmp")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, d := range dirs {
+		if strings.HasPrefix(d.Name(), "tailscaled-session-") {
+			log.Fatal("session directory retained")
+		}
 	}
 	data, err := io.ReadAll(private)
 	if err != nil || len(data) > 0 || stdout.Len() != 0 || strings.Contains(stderr.String(), "://") {
 		log.Fatal("unexpected output on denial")
 	}
-	log.Print("single control proxy denial, no approval, no extra TCP listener")
 }

@@ -1,0 +1,209 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 05:54:22 +0000
+Subject: [PATCH] derpserver: Measure group delivery and replies on loopback
+ (P29)
+
+Run TestRelayPatchP29 and BenchmarkRelayPatchP29 in ./derp/derpserver
+on each upgrade. Use -benchtime=500x. Check packet order, source and
+data through the DERP server with one or four pairs of clients.
+---
+ derp/derpserver/relaypatch_roundtrip_test.go | 189 +++++++++++++++++++
+ 1 file changed, 189 insertions(+)
+ create mode 100644 derp/derpserver/relaypatch_roundtrip_test.go
+
+diff --git a/derp/derpserver/relaypatch_roundtrip_test.go b/derp/derpserver/relaypatch_roundtrip_test.go
+new file mode 100644
+index 0000000..6f6c163
+--- /dev/null
++++ b/derp/derpserver/relaypatch_roundtrip_test.go
+@@ -0,0 +1,189 @@
++// SPDX-License-Identifier: 0BSD
++
++package derpserver
++
++import (
++	"bufio"
++	"bytes"
++	"context"
++	"encoding/binary"
++	"fmt"
++	"net/http/httptest"
++	"slices"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/coder/websocket"
++	"tailscale.com/derp"
++	"tailscale.com/net/wsconn"
++	"tailscale.com/types/key"
++	"tailscale.com/types/logger"
++)
++
++func relayPeer(t testing.TB, ctx context.Context, srv *httptest.Server) *derp.Client {
++	t.Helper()
++	ws, _, err := websocket.Dial(ctx, "wss"+strings.TrimPrefix(srv.URL, "https")+"/derp", &websocket.DialOptions{
++		HTTPClient: srv.Client(), Subprotocols: []string{"derp"},
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { ws.CloseNow() })
++	if ws.Subprotocol() != "derp" {
++		t.Fatal("missing DERP subprotocol")
++	}
++	conn := wsconn.NetConn(ctx, ws, websocket.MessageBinary, "")
++	rw := bufio.NewReadWriter(bufio.NewReader(conn), bufio.NewWriter(conn))
++	c, err := derp.NewClient(key.NewNode(), conn, rw, logger.Discard)
++	if err != nil {
++		t.Fatal(err)
++	}
++	m, err := c.Recv()
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, ok := m.(derp.ServerInfoMessage); !ok {
++		t.Fatalf("first message is %T", m)
++	}
++	return c
++}
++
++const relayPayload = 1200
++
++type relayPair struct {
++	a, b    *derp.Client
++	packets []derp.SendPacket
++}
++
++func newRelayPairs(t testing.TB, n, size int) []relayPair {
++	t.Helper()
++	s := New(key.NewNode(), logger.Discard)
++	t.Cleanup(func() { s.Close() })
++	srv := httptest.NewTLSServer(AddWebSocketSupport(s, Handler(s)))
++	t.Cleanup(srv.Close)
++	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
++	t.Cleanup(cancel)
++	pairs := make([]relayPair, n)
++	for i := range pairs {
++		p := &pairs[i]
++		p.a, p.b = relayPeer(t, ctx, srv), relayPeer(t, ctx, srv)
++		p.packets = make([]derp.SendPacket, size)
++		for j := range p.packets {
++			p.packets[j].Data = bytes.Repeat([]byte{byte(j + 1)}, relayPayload)
++		}
++	}
++	return pairs
++}
++
++func relayReceive(dst, src *derp.Client, data []byte) error {
++	for {
++		m, err := dst.Recv()
++		if err != nil {
++			return err
++		}
++		switch p := m.(type) {
++		case derp.KeepAliveMessage:
++			continue
++		case derp.ReceivedPacket:
++			if p.Source != src.PublicKey() || !bytes.Equal(p.Data, data) {
++				return fmt.Errorf("wrong source, sequence or payload")
++			}
++			return nil
++		default:
++			return fmt.Errorf("unexpected message %T", m)
++		}
++	}
++}
++
++// Alternate the direction. Return the sequence number only after the
++// receiver has checked all packets. Each pair has one group in flight.
++func (p *relayPair) exchange(seq int, batch bool) error {
++	src, dst := p.a, p.b
++	if seq%2 != 0 {
++		src, dst = dst, src
++	}
++	for i := range p.packets {
++		p.packets[i].Dst = dst.PublicKey()
++		binary.BigEndian.PutUint64(p.packets[i].Data, uint64(seq))
++	}
++	if batch && len(p.packets) > 1 {
++		if err := src.SendBatch(p.packets); err != nil {
++			return err
++		}
++	} else {
++		for _, pkt := range p.packets {
++			if err := src.Send(pkt.Dst, pkt.Data); err != nil {
++				return err
++			}
++		}
++	}
++	for _, pkt := range p.packets {
++		if err := relayReceive(dst, src, pkt.Data); err != nil {
++			return err
++		}
++	}
++	ack := p.packets[0].Data[:8]
++	if err := dst.Send(src.PublicKey(), ack); err != nil {
++		return err
++	}
++	return relayReceive(src, dst, ack)
++}
++
++func TestRelayPatchP29(t *testing.T) {
++	pairs := newRelayPairs(t, 2, 12)
++	for i := range 4 {
++		for j := range pairs {
++			if err := pairs[j].exchange(i, i >= 2); err != nil {
++				t.Fatal(err)
++			}
++		}
++	}
++}
++
++func BenchmarkRelayPatchP29(b *testing.B) {
++	for _, n := range []int{1, 4} {
++		for _, mode := range []string{"single", "Send", "SendBatch"} {
++			b.Run(fmt.Sprintf("pairs=%d/%s", n, mode), func(b *testing.B) {
++				if b.N > 100000 {
++					b.Fatal("use at most -benchtime=100000x")
++				}
++				size := 12
++				if mode == "single" {
++					size = 1
++				}
++				pairs := newRelayPairs(b, n, size)
++				samples := make([]time.Duration, n*b.N)
++				b.SetBytes(int64(n * size * relayPayload))
++				start := make(chan struct{})
++				var wg sync.WaitGroup
++				for i := range pairs {
++					wg.Go(func() {
++						<-start
++						for j := range b.N {
++							before := time.Now()
++							if err := pairs[i].exchange(j, mode == "SendBatch"); err != nil {
++								b.Error(err)
++								return
++							}
++							samples[i*b.N+j] = time.Since(before)
++						}
++					})
++				}
++				b.ResetTimer()
++				close(start)
++				wg.Wait()
++				b.StopTimer()
++				if b.Failed() {
++					return
++				}
++				slices.Sort(samples)
++				for _, pct := range []int{50, 95} {
++					rank := (len(samples)*pct + 99) / 100
++					b.ReportMetric(float64(samples[rank-1])/1e3, fmt.Sprintf("p%d-us", pct))
++				}
++			})
++		}
++	}
++}

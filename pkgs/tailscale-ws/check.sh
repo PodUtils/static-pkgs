@@ -33,7 +33,7 @@ echo "check: long version $long"
 
 # The capability probe must work without an account or a network.
 caps=$("$b/tailscaled" userspace --capabilities)
-for feature in userspace-v1 browser ephemeral in-process standard relay pinned-tailscale-ssh; do
+for feature in userspace-v1 browser ephemeral in-process standard relay pinned-tailscale-ssh trial timings; do
     case " $caps " in *" $feature "*) ;; *) die "no capability $feature" ;; esac
 done
 if "$b/tailscaled" userspace > "$work/no-profile" 2>&1; then

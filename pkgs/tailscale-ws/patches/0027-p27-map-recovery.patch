@@ -1,0 +1,274 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Azathothas <ajamx101@gmail.com>
+Date: Sat, 12 Dec 2026 05:10:00 +0000
+Subject: [PATCH] health: require an initial map on each stream (P27)
+
+After a disconnect, a keepalive on a new stream could mark the last
+map of the old stream fresh. Wait for the first map on this stream.
+Keep the health checks for control traffic independent of map data.
+
+Run TestRelayPatchP27MapFresh in ./health and TestRelayPatchP27Recovery
+in ./cmd/tailscaled with -tags ts_debug_websockets. The local test
+coordinator interrupts the map stream after one browser approval.
+Check for one application call and the same node after recovery (#58).
+Drop this patch when upstream has equivalent checks.
+
+diff --git a/cmd/tailscaled/recovery_linux_test.go b/cmd/tailscaled/recovery_linux_test.go
+new file mode 100644
+index 0000000..6bd66dc
+--- /dev/null
++++ b/cmd/tailscaled/recovery_linux_test.go
+@@ -0,0 +1,154 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && ts_debug_websockets
++
++package main
++
++import (
++	"context"
++	"errors"
++	"net/http/httptest"
++	"os"
++	"strings"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"tailscale.com/client/local"
++	"tailscale.com/ipn/store/mem"
++	"tailscale.com/tailcfg"
++	"tailscale.com/tsnet"
++	"tailscale.com/tstest/integration/testcontrol"
++	"tailscale.com/types/logger"
++)
++
++func TestRelayPatchP27Recovery(t *testing.T) {
++	quietLogin(t)
++	var outage time.Duration
++	if os.Getenv("TS_TEST_RECOVERY_40S") == "1" {
++		outage = 40 * time.Second
++	}
++	ctx, cancel := context.WithTimeout(t.Context(), outage+30*time.Second)
++
++	cut, restore := make(chan struct{}), make(chan struct{})
++	var streams, registrations, followups, calls atomic.Int32
++	control := &testcontrol.Server{
++		RequireAuth: true, Ephemeral: new(true), DERPMap: &tailcfg.DERPMap{}, Logf: logger.Discard,
++		OnEphemeralRegister: func(requested, follow bool) {
++			if !requested {
++				t.Error("missing ephemeral request")
++			}
++			if follow {
++				followups.Add(1)
++			} else {
++				registrations.Add(1)
++			}
++		},
++	}
++	control.AltMapStream = func(reqCtx context.Context, w testcontrol.MapStreamWriter, req *tailcfg.MapRequest) {
++		if !req.Stream {
++			w.SendMapMessage(&tailcfg.MapResponse{})
++			return
++		}
++		first := streams.Add(1) == 1
++		if !first {
++			select {
++			case <-restore:
++			case <-reqCtx.Done():
++				return
++			case <-ctx.Done():
++				return
++			}
++		}
++		m, err := control.MapResponse(req)
++		if err != nil || m == nil || w.SendMapMessage(m) != nil {
++			t.Error("cannot send map")
++			return
++		}
++		var stop <-chan struct{}
++		if first {
++			stop = cut
++		}
++		select {
++		case <-stop:
++		case <-reqCtx.Done():
++		case <-ctx.Done():
++		}
++	}
++	control.HTTPTestServer = httptest.NewUnstartedServer(control)
++	control.HTTPTestServer.Start()
++	defer control.HTTPTestServer.Close()
++	defer cancel()
++	origin := control.HTTPTestServer.URL
++	s := &tsnet.Server{BrowserOnly: true, Ephemeral: true, Store: new(mem.Store), ControlURL: origin, Dir: t.TempDir(), Logf: logger.Discard, UserLogf: logger.Discard}
++	approvals := 0
++	private := approvalSink(func(p []byte) (int, error) {
++		approvals++
++		if !control.CompleteAuth(strings.TrimSpace(string(p))) {
++			return 0, errors.New("approval failed")
++		}
++		return len(p), nil
++	})
++	states := make(chan string, 4)
++	var diagnostics strings.Builder
++	status := approvalSink(func(p []byte) (int, error) {
++		if line := strings.TrimSpace(string(p)); strings.HasPrefix(line, "map=") {
++			select {
++			case states <- line:
++			default:
++				t.Error("unexpected map transition")
++			}
++		}
++		return diagnostics.Write(p)
++	})
++	err := serveBrowser(ctx, s, outage+15*time.Second, true, origin, private, status, func(ctx context.Context, s *tsnet.Server, _ *local.Client) error {
++		if calls.Add(1) != 1 {
++			return errors.New("application replay")
++		}
++		expect := func(want string) bool {
++			select {
++			case got := <-states:
++				return got == want
++			case <-ctx.Done():
++				return false
++			}
++		}
++		nodes := control.AllNodes()
++		if !expect("map=fresh") || !s.MapFresh() || len(nodes) != 1 {
++			return errors.New("missing initial map or node")
++		}
++		key := nodes[0].Key
++		close(cut)
++		delay := time.NewTimer(outage)
++		defer delay.Stop()
++		if !expect("map=stale reconnect=pending") || s.MapFresh() {
++			return errors.New("closed stream still fresh")
++		}
++		select {
++		case <-delay.C:
++		case <-ctx.Done():
++			return ctx.Err()
++		}
++		start := time.Now()
++		close(restore)
++		if !expect("map=fresh") || !s.MapFresh() || streams.Load() != 2 {
++			return errors.New("map stream did not recover once")
++		}
++		t.Logf("map recovery after release of local stream = %v", time.Since(start))
++		if control.NumNodes() != 1 || control.Node(key) == nil {
++			return errors.New("node changed during recovery")
++		}
++		return nil
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if approvals != 1 || registrations.Load() != 1 || followups.Load() != 1 || calls.Load() != 1 {
++		t.Fatal("expected one approval, registration, follow-up and application call")
++	}
++	report := diagnostics.String()
++	if strings.Contains(report, origin) || !strings.Contains(report, "logout=acknowledged") || control.NumNodes() != 0 {
++		t.Fatal("private URL in diagnostics or incomplete cleanup")
++	}
++}
+diff --git a/control/controlclient/direct.go b/control/controlclient/direct.go
+index 1e07469..676dd75 100644
+--- a/control/controlclient/direct.go
++++ b/control/controlclient/direct.go
+@@ -1385,11 +1385,14 @@ func (c *Direct) sendMapRequest(ctx context.Context, isStreaming bool, nu Netmap
+ 			c.logf("initial MapResponse lacked Node")
+ 			return errors.New("initial MapResponse lacked node")
+ 		}
+-		gotNonKeepAliveMessage = true
+ 
+ 		if err := sess.HandleNonKeepAliveMapResponse(ctx, &resp); err != nil {
+ 			return err
+ 		}
++		if isStreaming && !gotNonKeepAliveMessage {
++			c.health.GotInitialMap()
++		}
++		gotNonKeepAliveMessage = true
+ 	}
+ 	if ctx.Err() != nil {
+ 		return ctx.Err()
+diff --git a/health/health.go b/health/health.go
+index b2ddcf7..6497a75 100644
+--- a/health/health.go
++++ b/health/health.go
+@@ -80,6 +80,7 @@ type Tracker struct {
+ 	applyUpdates    opt.Bool
+ 
+ 	inMapPoll                   bool
++	pollHasMap                  bool
+ 	inMapPollSince              time.Time
+ 	lastMapPollEndedAt          time.Time
+ 	lastStreamedMapResponse     time.Time
+@@ -731,15 +732,27 @@ func (t *Tracker) SetOutOfPollNetMap() {
+ 		return
+ 	}
+ 	t.inMapPoll = false
++	t.pollHasMap = false
+ 	t.lastMapPollEndedAt = t.now()
+ 	t.selfCheckLocked()
+ }
+ 
+-// MapFresh reports whether a live stream delivered a recent response.
++// GotInitialMap records the first accepted map of a streaming poll.
++// A keepalive can precede this map after a reconnect.
++func (t *Tracker) GotInitialMap() {
++	if t.nil() {
++		return
++	}
++	t.mu.Lock()
++	defer t.mu.Unlock()
++	t.pollHasMap = t.inMapPoll
++}
++
++// MapFresh requires a map and a recent response on the current stream.
+ func (t *Tracker) MapFresh(limit time.Duration) bool {
+ 	t.mu.Lock()
+ 	defer t.mu.Unlock()
+-	return t.inMapPoll && !t.lastStreamedMapResponse.IsZero() && t.now().Sub(t.lastStreamedMapResponse) < limit
++	return t.pollHasMap && t.inMapPoll && !t.lastStreamedMapResponse.IsZero() && t.now().Sub(t.lastStreamedMapResponse) < limit
+ }
+ 
+ // GetInPollNetMap reports whether the client has an open
+diff --git a/health/health_test.go b/health/health_test.go
+index e027f89..f8c6fa8 100644
+--- a/health/health_test.go
++++ b/health/health_test.go
+@@ -1183,3 +1183,32 @@ func TestIPForwardingState(t *testing.T) {
+ 		}
+ 	})
+ }
++
++func TestRelayPatchP27MapFresh(t *testing.T) {
++	synctest.Test(t, func(t *testing.T) {
++		ht := NewTracker(eventbustest.NewBus(t))
++		const limit = 2 * time.Minute
++		ht.GotStreamedMapResponse()
++		ht.GotInitialMap()
++		if !ht.MapFresh(limit) {
++			t.Fatal("first map is stale")
++		}
++		ht.SetOutOfPollNetMap()
++		ht.GotStreamedMapResponse() // A keepalive on the next stream.
++		if ht.MapFresh(limit) {
++			t.Fatal("keepalive restored a map from a closed stream")
++		}
++		ht.GotStreamedMapResponse()
++		ht.GotInitialMap()
++		time.Sleep(time.Minute)
++		ht.GotStreamedMapResponse()
++		time.Sleep(time.Minute)
++		if !ht.MapFresh(limit) {
++			t.Fatal("keepalive did not refresh the current map")
++		}
++		time.Sleep(time.Minute)
++		if ht.MapFresh(limit) {
++			t.Fatal("idle map did not expire")
++		}
++	})
++}

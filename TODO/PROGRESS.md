@@ -27,7 +27,7 @@
   `tailscale-ws-1.106.4.2` (the fix of the installer, `T-039`) is
   published (2026-12-10).
 - The scheduled release `tailscale-ws-1.106.5` has P1 to P19. The new
-  queue adds P20 to P26. No release of that queue exists yet.
+  queue adds P20 to P30. No release of that queue exists yet.
 - The done entries stay in `TODO/INDEX.md` and in their area files.
 
 ## Work order

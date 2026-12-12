@@ -49,7 +49,7 @@ State (2026-12-12):
   projects (`T-034`). Ask the owner in the chat of the session.
 * The [scheduled update](https://github.com/PodUtils/static-pkgs/actions/runs/48901954310)
   to v1.106.5 and the [release](https://github.com/PodUtils/static-pkgs/actions/runs/48903596415)
-  passed. That release has P1 to P19. P20 to P26 need a new release.
+  passed. That release has P1 to P19. P20 to P30 need a new release.
   See [the acceptance record](../pkgs/tailscale-ws/acceptance.md)
   and [T-045 to T-051](../TODO/tailscale.md). Keep GitHub #55 to #58
   open for the remaining checks. The standard route returned HTTP 403

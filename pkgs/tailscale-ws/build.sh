@@ -165,7 +165,7 @@ grep -h '^+++ b/' /recipe/patches/*.patch | sed 's|^+++ b/||; s|/[^/]*$||' | sor
 tarch=$garch tarm=$garm
 [ -z "${PKG_CROSS:-}" ] || tarch=amd64 tarm=
 # shellcheck disable=SC2046 # one word for each package.
-GOARCH=$tarch GOARM=$tarm GOFLAGS="$GOFLAGS -tags=ts_debug_websockets" go test -count=1 -run '^TestRelayPatch' -v \
+TS_DISABLE_FEATURE=captiveportal,portmapper TS_PANIC_IF_HIT_MAIN_CONTROL=1 GOARCH=$tarch GOARM=$tarm GOFLAGS="$GOFLAGS -tags=ts_debug_websockets" go test -count=1 -run '^TestRelayPatch' -v \
     $(cat /work/testpkgs.txt) > /work/test.log 2>&1 || { tail -n 80 /work/test.log >&2; die "a test of the patches fails"; }
 grep -E '^(--- |ok |FAIL|PASS)' /work/test.log
 # A patch can have several parts. Require a passing test per logical

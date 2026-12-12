@@ -58,5 +58,5 @@ func main() {
 		}
 	}
 	test := "/fixtures/tailscaled.test"
-	log.Fatal(unix.Exec(test, []string{test, "-test.run=^TestRelayPatchP24Browser$", "-test.v", "-test.timeout=60s"}, os.Environ()))
+	log.Fatal(unix.Exec(test, []string{test, "-test.run=^TestRelayPatchP(24Browser|28Transfer|30Trial)$", "-test.v", "-test.timeout=120s"}, os.Environ()))
 }
