@@ -93,6 +93,21 @@ fixed newstyle NBD protocol. `nbdinfo` reads the size of the export,
 `nbdinfo --version` in a `scratch` container, and `scripts/pkg.py
 linked`.
 
+## Check a mounted export as a user
+
+Run `sh pkgs/libnbd/check.sh --interop LIBNBD_BIN NTFS_BIN`. Give the
+two `bin` directories from the libnbd and ntfs-3g releases. Install
+`nbdkit` with its file plugin and `fusermount3`. The user needs access
+to `/dev/fuse`, not root, a loop device, or a kernel NBD device.
+
+The check uses a private Unix socket and a 64 MiB NTFS disk. It reads
+the disk through nbdfuse, writes a file with ntfscp, then unmounts. It
+compares the whole export and reads the file from the backing disk.
+A read-only export must refuse a write and keep the same digest.
+When the host permits a new user namespace, the NTFS mount check also
+runs. The workflow checks the published archives on native amd64 and
+arm64. It does not build or publish a release.
+
 ## Licence
 
 libnbd and its programs are LGPL-2.1-or-later (`COPYING.LIB`). libfuse3

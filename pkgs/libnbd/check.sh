@@ -14,6 +14,7 @@
 # container.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
+if [ "${1:-}" = --interop ]; then shift; exec sh "$here/interop.sh" "$@"; fi
 # shellcheck source=/dev/null # scripts/pkgchecklib.sh of the repository.
 . "$here/../../scripts/pkgchecklib.sh"
 ck_start "$here" "$@"
