@@ -147,9 +147,7 @@ diff --git a/wgengine/magicsock/magicsock.go b/wgengine/magicsock/magicsock.go
 index 4b0ec01..2c3265b 100644
 --- a/wgengine/magicsock/magicsock.go
 +++ b/wgengine/magicsock/magicsock.go
-@@ -1887,6 +1887,8 @@ func (c *Conn) mkReceiveFunc(cfg udpReceiveConfig) conn.ReceiveFunc {
- 				readErrsSince = time.Time{}
- 				healthItem.SetBroken(false)
+@@ -1889,4 +1889,6 @@ func (c *Conn) mkReceiveFunc(cfg udpReceiveConfig) conn.ReceiveFunc {
  			}
 +			// tailscale-ws: log the kernel drops of the sockets (P9).
 +			maybeLogRXQOverflows(c.logf)
